@@ -1,0 +1,26 @@
+package qplanner
+
+// FloatSidecar is an insert-only open-addressing map from a docId byte key to
+// a float64, used for the per-document distance/score sidecars of vector and
+// full-text plans. It replaces a map[string]float64 whose every insert
+// allocated a string key: here keys are appended to one grow-only arena and
+// slots carry (hash, offset, length), so a plan's whole sidecar costs a
+// handful of amortized allocations. Same flat-table pattern as
+// internal/vivf's u32fmap and the FTS read path's ftsScoreAcc, adapted to
+// variable-length byte keys.
+type FloatSidecar struct {
+	hash  []uint64 // cached FNV-1a of the slot's key
+	koff  []uint32 // key start in arena
+	klen  []uint32 // key length; 0 = empty slot (docIds are never empty)
+	val   []float64
+	arena []byte
+	mask  uint32
+	n     int
+}
+
+// fnv1a64 hashes key with FNV-1a (inlined to keep the hot path
+// dependency-free and allocation-free).
+func fnv1a64(key []byte) uint64 {
+	const offset64, prime64 = 14695981039346656037, 1099511628211
+	h := uint64(offset64)
+	for _, b := range key {

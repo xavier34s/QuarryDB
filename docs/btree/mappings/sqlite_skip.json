@@ -1,0 +1,429 @@
+[
+  {
+    "group": "shared_cache",
+    "category": "feature-not-ported",
+    "reason": "quarrydb has no shared-cache mode; WAL + per-connection pcache provide multi-reader concurrency without BtShared locking, sharing-list bookkeeping, or the enable_shared_cache global.",
+    "funcs": [
+      {
+        "file": "btree.c",
+        "func": "clearAllSharedCacheTableLocks"
+      },
+      {
+        "file": "btree.c",
+        "func": "cursorHoldsMutex",
+        "reason": "shared-cache mutex assertion helper; quarrydb serializes via writerOpMu + per-connection caches, so the invariant is trivially satisfied."
+      },
+      {
+        "file": "btree.c",
+        "func": "cursorOwnsBtShared",
+        "reason": "shared-cache mutex assertion; quarrydb has no BtShared mutex so the check is vacuous."
+      },
+      {
+        "file": "btree.c",
+        "func": "downgradeAllSharedCacheTableLocks"
+      },
+      {
+        "file": "btree.c",
+        "func": "hasSharedCacheTableLock"
+      },
+      {
+        "file": "btree.c",
+        "func": "querySharedCacheTableLock"
+      },
+      {
+        "file": "btree.c",
+        "func": "removeFromSharingList"
+      },
+      {
+        "file": "btree.c",
+        "func": "setSharedCacheTableLock"
+      },
+      {
+        "file": "btree.c",
+        "func": "sharedLockTrace"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeLockTable"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeSharable"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3_enable_shared_cache"
+      }
+    ]
+  },
+  {
+    "group": "auto_vacuum_ptrmap",
+    "category": "feature-not-ported",
+    "reason": "quarrydb does not implement auto-vacuum or incremental-vacuum; there is no ptrmap page, no page relocation, and no vacuum driver.",
+    "funcs": [
+      {
+        "file": "btree.c",
+        "func": "autoVacuumCommit"
+      },
+      {
+        "file": "btree.c",
+        "func": "checkPtrmap"
+      },
+      {
+        "file": "btree.c",
+        "func": "finalDbSize"
+      },
+      {
+        "file": "btree.c",
+        "func": "incrVacuumStep"
+      },
+      {
+        "file": "btree.c",
+        "func": "modifyPagePointer"
+      },
+      {
+        "file": "btree.c",
+        "func": "ptrmapCheckPages"
+      },
+      {
+        "file": "btree.c",
+        "func": "ptrmapGet"
+      },
+      {
+        "file": "btree.c",
+        "func": "ptrmapPageno"
+      },
+      {
+        "file": "btree.c",
+        "func": "ptrmapPut"
+      },
+      {
+        "file": "btree.c",
+        "func": "ptrmapPutOvflPtr"
+      },
+      {
+        "file": "btree.c",
+        "func": "relocatePage"
+      },
+      {
+        "file": "btree.c",
+        "func": "setChildPtrmaps"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeGetAutoVacuum"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeIncrVacuum"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeSetAutoVacuum"
+      }
+    ]
+  },
+  {
+    "group": "incrblob_only",
+    "category": "feature-not-ported",
+    "reason": "quarrydb exposes no incremental BLOB I/O API (sqlite3_blob_open/read/write/close); the BtCursor overflow cache and incrblob-cursor invalidation bookkeeping are unneeded. Note: online backup IS ported — see internal/btree/backup.go and quarrydb-tests:docs/quarrydb/btree/plans/2026-04-22-sqlite-backup-port.md.",
+    "funcs": [
+      {
+        "file": "btree.c",
+        "func": "invalidateAllOverflowCache",
+        "reason": "overflow page cache on BtCursor exists only to accelerate incrblob random access; quarrydb cursors stream payload without a persistent overflow index."
+      },
+      {
+        "file": "btree.c",
+        "func": "invalidateIncrblobCursors"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeIncrblobCursor"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreePutData"
+      }
+    ]
+  },
+  {
+    "group": "table_btree_variants",
+    "category": "feature-not-ported",
+    "reason": "quarrydb uses only index-style btrees keyed by opaque byte strings; rowid/table-btree integer-key cell variants and their moveto/transfer helpers are not used.",
+    "funcs": [
+      {
+        "file": "btree.c",
+        "func": "btreeParseCellPtr"
+      },
+      {
+        "file": "btree.c",
+        "func": "btreeParseCellPtrNoPayload"
+      },
+      {
+        "file": "btree.c",
+        "func": "cellSizePtrNoPayload"
+      },
+      {
+        "file": "btree.c",
+        "func": "cellSizePtrTableLeaf"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeIntegerKey"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeTableMoveto"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeTransferRow"
+      }
+    ]
+  },
+  {
+    "group": "debug_assert",
+    "category": "debug-only",
+    "reason": "SQLITE_DEBUG / integrity-check-only assertions and progress callbacks; quarrydb relies on Go's race detector and test coverage instead of compile-gated invariants.",
+    "funcs": [
+      {
+        "file": "btree.c",
+        "func": "assertCellInfo"
+      },
+      {
+        "file": "btree.c",
+        "func": "assertParentIndex"
+      },
+      {
+        "file": "btree.c",
+        "func": "btreeCellSizeCheck",
+        "reason": "SQLITE_NOINLINE slow-path used only when CELLSIZE_PRAGMA debug assertions fire."
+      },
+      {
+        "file": "btree.c",
+        "func": "cellInfoEqual"
+      },
+      {
+        "file": "btree.c",
+        "func": "checkOom"
+      },
+      {
+        "file": "btree.c",
+        "func": "checkProgress"
+      },
+      {
+        "file": "btree.c",
+        "func": "corruptPageError",
+        "reason": "wraps SQLITE_CORRUPT with a __LINE__ trace for debug builds; quarrydb returns typed corruption errors directly."
+      },
+      {
+        "file": "btree.c",
+        "func": "cursorIsAtLastEntry"
+      },
+      {
+        "file": "btree.c",
+        "func": "cursorOnLastPage"
+      },
+      {
+        "file": "pager.c",
+        "func": "assertTruncateConstraint"
+      },
+      {
+        "file": "pager.c",
+        "func": "assertTruncateConstraintCb"
+      },
+      {
+        "file": "pager.c",
+        "func": "assert_pager_state"
+      },
+      {
+        "file": "pager.c",
+        "func": "checkPage"
+      },
+      {
+        "file": "pager.c",
+        "func": "disable_simulated_io_errors"
+      },
+      {
+        "file": "pager.c",
+        "func": "enable_simulated_io_errors"
+      },
+      {
+        "file": "pager.c",
+        "func": "pager_datahash"
+      },
+      {
+        "file": "pager.c",
+        "func": "pager_pagehash"
+      },
+      {
+        "file": "pager.c",
+        "func": "pager_set_pagehash"
+      },
+      {
+        "file": "pager.c",
+        "func": "print_pager_state"
+      },
+      {
+        "file": "pcache.c",
+        "func": "numberOfCachePages",
+        "reason": "resolves the szCache sign convention (negative = KB budget, positive = page count) from PRAGMA cache_size; quarrydb's cache capacity is a plain page count with no KB fallback, so the helper has no caller."
+      },
+      {
+        "file": "pcache.c",
+        "func": "pcacheDump"
+      },
+      {
+        "file": "pcache.c",
+        "func": "pcachePageTrace"
+      },
+      {
+        "file": "pcache.c",
+        "func": "sqlite3PcachePageSanity"
+      }
+    ]
+  },
+  {
+    "group": "cursor_save_restore",
+    "category": "divergent",
+    "reason": "quarrydb cursors do not survive concurrent writes; MVCC snapshots plus re-seek replace SQLite's saveCursorPosition / restore / pin / hint / trip machinery.",
+    "funcs": [
+      {
+        "file": "btree.c",
+        "func": "anotherValidCursor"
+      },
+      {
+        "file": "btree.c",
+        "func": "btreeRestoreCursorPosition"
+      },
+      {
+        "file": "btree.c",
+        "func": "countValidCursors"
+      },
+      {
+        "file": "btree.c",
+        "func": "hasReadConflicts"
+      },
+      {
+        "file": "btree.c",
+        "func": "saveAllCursors"
+      },
+      {
+        "file": "btree.c",
+        "func": "saveCursorKey"
+      },
+      {
+        "file": "btree.c",
+        "func": "saveCursorPosition"
+      },
+      {
+        "file": "btree.c",
+        "func": "saveCursorsOnList"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeClearCursor"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeClosesWithCursor"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeCursorHasHint"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeCursorHasMoved"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeCursorHint"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeCursorHintFlags"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeCursorPin"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeCursorRestore"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeCursorSize"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeCursorUnpin"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeCursorZero"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeFakeValidCursor"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeTripAllCursors"
+      }
+    ]
+  },
+  {
+    "group": "config_surface",
+    "category": "config-surface",
+    "reason": "tuning/config setters SQLite exposes via PRAGMA; quarrydb hardcodes these knobs (page size, sync flags, mmap, spill, cache size, reserve bytes, secure-delete) and does not expose runtime reconfiguration.",
+    "funcs": [
+      {
+        "file": "btree.c",
+        "func": "setDefaultSyncFlag"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeClearCache"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeConnectionCount"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeGetJournalname"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeGetRequestedReserve"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeGetReserveNoMutex"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeIsReadonly"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeMaxPageCount"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeMaxRecordSize"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeSecureDelete"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeSetCacheSize"
+      },
+      {
+        "file": "btree.c",
+        "func": "sqlite3BtreeSetMmapLimit"
