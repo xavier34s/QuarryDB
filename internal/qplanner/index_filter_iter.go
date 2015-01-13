@@ -1,0 +1,17 @@
+package qplanner
+
+import (
+	"bytes"
+	"fmt"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
+
+// IndexFieldFilter specifies a single field to check from the compound index key.
+type IndexFieldFilter struct {
+	FieldIdx   int    // 0-based position in the index tuple
+	MatchValue []byte // encoded value to match (pre-inverted for reverse fields)
+}
+
+// IndexFilterIter filters entries from an index scan by checking field values
+// directly from the compound index key tuple, without fetching the document.
