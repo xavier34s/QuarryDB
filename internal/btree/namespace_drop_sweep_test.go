@@ -1,0 +1,17 @@
+package btree
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+// TestDeleteNamespaceMasterRootCollapse sweeps namespace-create/delete layouts
+// whose final master-leaf merge lands in the window where the child cannot
+// absorb page 1's 100-byte header offset, so collapseSingleChild must skip the
+// balance-shallower collapse (SQLite's hdrOffset<=nFree gate, btree.c:8942)
+// instead of overwriting cell content. The degenerate 0-cell interior root
+// this leaves behind must stay fully readable and self-heal.
+func TestDeleteNamespaceMasterRootCollapse(t *testing.T) {
+	for _, tc := range []struct {

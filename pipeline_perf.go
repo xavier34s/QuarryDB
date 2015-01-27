@@ -1,0 +1,16 @@
+package quarrydb
+
+import (
+	"sync/atomic"
+	"time"
+
+	"github.com/xavier34s/QuarryDB/v2/internal/qplanner"
+)
+
+// PipelinePerfCounters aggregates iterator and Doc() fallback profiling counters.
+type PipelinePerfCounters struct {
+	Planner qplanner.PerfCounters
+
+	DocCalls          uint64
+	DocParsedHits     uint64
+	DocFallbacks      uint64
