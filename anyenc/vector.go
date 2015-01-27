@@ -1,0 +1,12 @@
+package anyenc
+
+import (
+	"fmt"
+	"unsafe"
+)
+
+// TypeVectorF32 stores an embedding as a packed little-endian []float32 blob.
+// On little-endian hosts (amd64/arm64) encode and decode are a single bulk copy
+// and reads are zero-copy. NOTE (prototype): the packed bytes use host byte
+// order; a production version should encode/decode explicit little-endian and
+// guarantee 4-byte alignment of the decode buffer.

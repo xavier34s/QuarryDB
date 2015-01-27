@@ -1,0 +1,29 @@
+package btree_test
+
+// Tests for the package init() function in btree.go (lines 38-55).
+// The init() function reads the BTREE_TRACE environment variable and
+// configures debug tracing. Since init() runs once at package load time,
+// we must use subprocess tests with os/exec to exercise each branch.
+//
+// Note: coverage from subprocess tests does NOT appear in the main
+// test process's coverage profile. These tests verify correctness
+// (the subprocess doesn't crash/panic) rather than boosting coverage %.
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// findModuleRoot walks up from the current directory until it finds go.mod.
+func findModuleRoot(t *testing.T) string {
+	t.Helper()
+	dir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+			return dir
