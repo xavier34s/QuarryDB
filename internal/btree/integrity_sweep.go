@@ -1,0 +1,41 @@
+package btree
+
+import (
+	"context"
+	"encoding/binary"
+	"fmt"
+
+	"github.com/zeebo/xxh3"
+)
+
+// IntegrityErrorKind discriminates per-page failure modes returned by
+// VerifyIntegrity.
+type IntegrityErrorKind int
+
+const (
+	IntegrityKindUnknown      IntegrityErrorKind = 0
+	IntegrityChecksumMismatch IntegrityErrorKind = 1 // cksum codec
+	IntegrityAEADAuthFail     IntegrityErrorKind = 2 // AES-GCM / ChaCha-Poly1305
+)
+
+// IntegrityMode is the codec mode currently installed on a DB.
+type IntegrityMode int
+
+const (
+	IntegrityNone     IntegrityMode = 0
+	IntegrityChecksum IntegrityMode = 1
+	IntegrityAEAD     IntegrityMode = 2
+)
+
+// SweepError describes a single page that failed integrity verification.
+type SweepError struct {
+	PageNo uint32
+	Kind   IntegrityErrorKind
+	Inner  error
+}
+
+// SweepResult is the outcome of VerifyIntegrity.
+type SweepResult struct {
+	Mode   IntegrityMode
+	Pages  int
+	Errors []SweepError

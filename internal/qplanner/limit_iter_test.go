@@ -1,0 +1,44 @@
+package qplanner
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
+
+// TestLimitIter covers all branches: offset skipping, limit truncation, and
+// error propagation from the source.
+func TestLimitIter(t *testing.T) {
+	a := &anyenc.Arena{}
+	makeHit := func(id string) fakeHit {
+		return fakeHit{docId: anyenc.AppendAnyValue(nil, id), doc: a.NewObject()}
+	}
+
+	t.Run("offset_skips", func(t *testing.T) {
+		src := &fakeIter{hits: []fakeHit{makeHit("a"), makeHit("b"), makeHit("c")}}
+		it := &LimitIter{Source: src, Offset: 2, Limit: 0}
+		var seen []string
+		for {
+			_, docId, _, err := it.Next()
+			require.NoError(t, err)
+			if docId == nil {
+				break
+			}
+			seen = append(seen, string(anyenc.MustParse(docId).GetStringBytes()))
+		}
+		assert.Equal(t, []string{"c"}, seen, "first 2 skipped by Offset")
+	})
+	t.Run("limit_truncates", func(t *testing.T) {
+		src := &fakeIter{hits: []fakeHit{makeHit("a"), makeHit("b"), makeHit("c")}}
+		it := &LimitIter{Source: src, Limit: 2}
+		var got []string
+		for {
+			_, docId, _, err := it.Next()
+			require.NoError(t, err)
+			if docId == nil {
+				break
+			}
