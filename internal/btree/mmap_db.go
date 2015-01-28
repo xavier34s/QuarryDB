@@ -1,0 +1,29 @@
+//go:build (linux || darwin) && (amd64 || arm64)
+
+package btree
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"sync"
+	"syscall"
+)
+
+// errMmapNotRealFile signals that the active fileHandle is not the real OS
+// file (e.g. a custom VFS File injected for fault injection), so there is no
+// raw fd whose bytes are guaranteed to equal its ReadAt. Mmap is disabled and
+// reads fall back to File.ReadAt — the analogue of SQLite leaving bUseFetch=0
+// when the VFS lacks xFetch (pager.c:3536-3539 pagerFixMaplimit).
+var errMmapNotRealFile = errors.New("btree: mmap unavailable: file is not a real OS file")
+
+// dbMmap holds the optional mmap region for the database file. When
+// enabled, reads of any offset within [0, curSize) memcpy from the
+// mapping instead of calling pread. Writes go through WriteAt and are
+// coherent via the OS unified page cache (linux/darwin).
+//
+// Modeled on SQLite's unixFile mmap fields (sqlitec/src/os_unix.c:272-275):
+//   - maxSize   ~ mmapSizeMax   (configured cap; 0 disables)
+//   - region    ~ pMapRegion    (the base pointer of the mapping)
+//   - len(region) ~ mmapSize    (bytes currently addressable)
+//
