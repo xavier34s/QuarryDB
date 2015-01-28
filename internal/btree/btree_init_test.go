@@ -27,3 +27,5 @@ func findModuleRoot(t *testing.T) string {
 	for {
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
 			return dir
+		}
+		parent := filepath.Dir(dir)
