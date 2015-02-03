@@ -1,0 +1,32 @@
+package vector
+
+// candidate is a (distance, internal-id) pair used by the flat HNSW search
+// frontier. Kept tiny (8 bytes) so the heaps stay cache-friendly.
+type candidate struct {
+	dist float32
+	id   uint32
+}
+
+// cheap is a binary heap of candidates. When max is true it is a max-heap
+// (root = farthest), otherwise a min-heap (root = closest). The flat HNSW
+// search keeps a min-heap of nodes still to expand and a max-heap of the best
+// results found so far — the classic two-heap HNSW layer search.
+//
+// The backing slice is reused across searches via heapPool to keep the hot
+// search path allocation-free.
+type cheap struct {
+	s   []candidate
+	max bool
+}
+
+func (h *cheap) reset(max bool) {
+	h.s = h.s[:0]
+	h.max = max
+}
+
+func (h *cheap) len() int { return len(h.s) }
+
+func (h *cheap) less(i, j int) bool {
+	if h.max {
+		return h.s[i].dist > h.s[j].dist
+	}

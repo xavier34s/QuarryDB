@@ -27,3 +27,7 @@ var errMmapNotRealFile = errors.New("btree: mmap unavailable: file is not a real
 //   - region    ~ pMapRegion    (the base pointer of the mapping)
 //   - len(region) ~ mmapSize    (bytes currently addressable)
 //
+// Unlike SQLite, we do NOT expose a zero-copy fetch — callers copy bytes
+// out. That skips SQLite's nFetchOut reference counting
+// (os_unix.c:5750-5772 unixUnfetch) at the cost of not saving the memcpy.
+// Measurement shows pread-syscall overhead dominates on large-blob reads,
