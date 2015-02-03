@@ -1,0 +1,12 @@
+goos: linux
+goarch: arm64
+pkg: github.com/xavier34s/QuarryDB/internal/btree
+BenchmarkGet-8                 	  190520	      6249 ns/op	   12646 B/op	       7 allocs/op
+BenchmarkGet-8                 	  194874	      5203 ns/op	   12647 B/op	       7 allocs/op
+BenchmarkGet-8                 	  250873	      4744 ns/op	   12647 B/op	       7 allocs/op
+BenchmarkGet-8                 	  214815	      5678 ns/op	   12647 B/op	       7 allocs/op
+BenchmarkGet-8                 	  258218	      4943 ns/op	   12647 B/op	       7 allocs/op
+BenchmarkGetBatch-8            	    6351	    182350 ns/op	  393683 B/op	     283 allocs/op
+BenchmarkGetBatch-8            	    6679	    179115 ns/op	  393899 B/op	     283 allocs/op
+BenchmarkGetBatch-8            	    5215	    257029 ns/op	  393867 B/op	     283 allocs/op
+BenchmarkGetBatch-8            	    5838	    243117 ns/op	  393905 B/op	     283 allocs/op
