@@ -527,3 +527,5 @@ func testSavepointOverflowWithSeed(t *testing.T, seed int64) {
 			require.NoError(t, outerTx.Commit(), "tx %d: outer commit", txIdx)
 		}
 
+		verifySavepointData(t, ctx, coll, expected, txIdx)
+	}
