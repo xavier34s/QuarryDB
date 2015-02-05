@@ -1,0 +1,5 @@
+package quarrydb
+
+import "github.com/xavier34s/QuarryDB/v2/internal/fts"
+
+// fulltext_export.go exposes the full-text analyzer and scoring parameters so

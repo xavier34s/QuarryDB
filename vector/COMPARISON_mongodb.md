@@ -1,0 +1,30 @@
+# Comparison: this spike vs MongoDB Atlas Vector Search
+
+Branch `btree-vector-search`. Companion to [README.md](./README.md),
+[DELETE_UPDATE.md](./DELETE_UPDATE.md), and
+[COMPARISON_pgvector.md](./COMPARISON_pgvector.md).
+
+MongoDB is the most relevant comparison for quarrydb's **external design**:
+both are **document stores with a MongoDB-style query language** (quarrydb ships
+`$in`/`$inc`/comparison/logical operators). So MongoDB is the natural template
+for *how a vector index is exposed and queried* on a collection — even though,
+as it turns out, its *internal* architecture is **further** from quarrydb than
+pgvector's is.
+
+Facts below are sourced from MongoDB's docs (`$vectorSearch`, vector-search-type,
+automated-embedding, vector-quantization), the "now source-available" mongot
+engineering post, Apache Lucene's `Lucene99HnswVectorsFormat`, and Elastic/Lucene
+HNSW write-ups (see Sources).
+
+---
+
+## The headline: closest in API, furthest in architecture
+
+| | This spike (in quarrydb) | MongoDB Atlas Vector Search |
+|--|---------------------------|-----------------------------|
+| Process model | **Single process, embedded** — index lives in the same engine as the data | **Two processes**: `mongod` (docs, WiredTiger) + **`mongot`** (vectors, Apache Lucene) |
+| Index ↔ data sync | **Synchronous, same transaction** | **Asynchronous** — `mongot` tails the change stream / oplog |
+| Consistency | **Read-your-writes** possible | **Eventually consistent** — a just-written doc isn't immediately searchable |
+| Query | one engine, one hop | two-hop: `mongot` returns ids+scores → `mongod` fetches docs |
+
+This is the crux. Atlas deliberately **disaggregates** vector search into a
