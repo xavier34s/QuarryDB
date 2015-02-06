@@ -1,0 +1,19 @@
+package anyenc
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const testHex = "0123456789abcdef01234567"
+
+func TestExtJSON_ObjectID_RoundTrip(t *testing.T) {
+	id := mustOID(t, testHex)
+
+	// decode a wrapper into a typed value
+	v, err := ParseJson(`{"id":{"$oid":"` + testHex + `"}}`)
+	require.NoError(t, err)
+	assert.Equal(t, TypeObjectID, v.Get("id").Type())
+	assert.Equal(t, id, v.GetObjectID("id"))
