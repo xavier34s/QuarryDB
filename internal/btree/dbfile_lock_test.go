@@ -1,0 +1,21 @@
+//go:build unix
+
+package btree
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestDBFileLock_SharedAllowsShared(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "db")
+	f1, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f1.Close()
+	f2, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		t.Fatal(err)

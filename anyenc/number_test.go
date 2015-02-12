@@ -1,0 +1,19 @@
+package anyenc
+
+import (
+	"bytes"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+type floats struct {
+	a, b float64
+}
+
+var testData = []floats{
+	{1, -1},
+	{1.11112, 1.1111111},
+	{36.6, 8.8},
+	{0, -0.00000001},
+	{0.00000001, 0},
