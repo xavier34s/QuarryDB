@@ -1,0 +1,35 @@
+package btree
+
+import (
+	"bytes"
+	"crypto/rand"
+	"errors"
+	"testing"
+)
+
+func TestAESCodec_Overhead(t *testing.T) {
+	key := make([]byte, 32)
+	c, err := NewAESCodec(key)
+	if err != nil {
+		t.Fatalf("NewAESCodec: %v", err)
+	}
+	if got := c.Overhead(); got != 32 {
+		t.Fatalf("Overhead = %d, want 32", got)
+	}
+}
+
+func TestAESCodec_RoundTrip(t *testing.T) {
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		t.Fatal(err)
+	}
+	c, err := NewAESCodec(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pageSize := 4096
+	src := make([]byte, pageSize)
+	if _, err := rand.Read(src[:pageSize-c.Overhead()]); err != nil {
+		t.Fatal(err)
+	}
