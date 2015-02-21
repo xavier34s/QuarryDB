@@ -1,0 +1,47 @@
+package quarrydb
+
+import (
+	"errors"
+	"math/bits"
+	"math/rand"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/xavier34s/QuarryDB/v2/internal/btree"
+	"github.com/xavier34s/QuarryDB/v2/internal/fts"
+)
+
+func TestFtsDocTable(t *testing.T) {
+	tab := ftsGetDocTable()
+	defer ftsPutDocTable(tab)
+
+	// Insertion order defines the slots; a repeat returns the existing slot.
+	for i := uint64(0); i < 5000; i++ {
+		slot, inserted := tab.insert(i * 7)
+		assert.True(t, inserted)
+		assert.Equal(t, int(i), slot)
+	}
+	slot, inserted := tab.insert(21)
+	assert.False(t, inserted)
+	assert.Equal(t, 3, slot)
+	assert.Equal(t, 5000, tab.len())
+	for i := uint64(0); i < 5000; i++ {
+		s, ok := tab.lookup(i * 7)
+		require.True(t, ok, i)
+		assert.Equal(t, int(i), s)
+		assert.Equal(t, i*7, tab.ids[s])
+	}
+	_, ok := tab.lookup(1)
+	assert.False(t, ok)
+
+	// reset forgets everything in O(1) and keeps the (grown) arrays.
+	tab.reset()
+	assert.Equal(t, 0, tab.len())
+	_, ok = tab.lookup(21)
+	assert.False(t, ok)
+	slot, inserted = tab.insert(21)
+	assert.True(t, inserted)
+	assert.Equal(t, 0, slot)
+}
