@@ -1,0 +1,32 @@
+// Package vecf holds the float32-vector storage helpers shared by
+// internal/vindex and internal/vivf: unsafe f32<->byte reinterpretation and
+// the int8 offset-binary scalar-quantization core. Byte layouts are the host
+// float32 layout (amd64 and arm64 are both little-endian); a cross-endian
+// build would need an explicit swap.
+package vecf
+
+import (
+	"math"
+	"unsafe"
+)
+
+// F32Bytes reinterprets a []float32 as its host byte view (write path).
+func F32Bytes(v []float32) []byte {
+	if len(v) == 0 {
+		return nil
+	}
+	return unsafe.Slice((*byte)(unsafe.Pointer(&v[0])), len(v)*4)
+}
+
+// BytesAsF32 reinterprets a byte slice (length dim*4, 4-byte aligned) as
+// []float32 without copying (read path).
+func BytesAsF32(b []byte, dim int) []float32 {
+	if len(b) < dim*4 {
+		return nil
+	}
+	return unsafe.Slice((*float32)(unsafe.Pointer(&b[0])), dim)
+}
+
+// Int8Bias is the offset-binary bias: a quantized component q ∈ [-127,127] is
+// stored as the unsigned byte q+128 ∈ [1,255]. Offset-binary (rather than
+// signed two's-complement) lets the UNSIGNED SIMD float×byte kernel compute

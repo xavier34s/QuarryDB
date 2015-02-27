@@ -46,3 +46,6 @@ LBB0_3:
 	WORD $0x6e3320e4 // usubl2	v4.8h, v7.16b, v19.16b
 	WORD $0x0e748280 // smlal	v0.4s, v20.4h, v20.4h
 	WORD $0x0e7582a2 // smlal	v2.4s, v21.4h, v21.4h
+	WORD $0x0e7682c3 // smlal	v3.4s, v22.4h, v22.4h
+	WORD $0x0e7782e1 // smlal	v1.4s, v23.4h, v23.4h
+	WORD $0x4e748280 // smlal2	v0.4s, v20.8h, v20.8h
