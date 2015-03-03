@@ -1,0 +1,16 @@
+package qplanner
+
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+	"github.com/xavier34s/QuarryDB/v2/internal/btree"
+)
+
+// closeTrackingIter is a minimal Iterator whose Close call is observable.
+type closeTrackingIter struct {
+	closed int
+}

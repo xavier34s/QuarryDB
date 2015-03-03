@@ -1,0 +1,38 @@
+package qplanner
+
+import (
+	"bytes"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+	"github.com/xavier34s/QuarryDB/v2/query"
+)
+
+// encNum returns the ascending anyenc encoding of an integer (as a query bound
+// value would carry it).
+func encNum(n int) []byte {
+	return anyenc.AppendAnyValue(nil, int64(n))
+}
+
+func invAll(b []byte) []byte {
+	out := make([]byte, len(b))
+	for i, c := range b {
+		out[i] = ^c
+	}
+	return out
+}
+
+// TestComputeIndexBounds_ReverseSingleField (Group B) verifies the reverse
+// bound transform: for a reverse single field each operator's ascending-space
+// bound is bitwise-inverted AND Start/End swapped, with open ends swapping
+// sides. The result must be sorted/merged so IndexIter walks it in cursor order.
+func TestComputeIndexBounds_ReverseSingleField(t *testing.T) {
+	idx := &IndexInfo{FieldNames: []string{"b"}, Reverse: []bool{true}}
+	k := encNum(5)
+
+	t.Run("eq", func(t *testing.T) {
+		bounds, _ := ComputeIndexBounds(idx, buildBoundsResult(idx, query.MustParseCondition(`{"b":5}`)))
+		require.Len(t, bounds, 1)
