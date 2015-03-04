@@ -1,0 +1,28 @@
+package aggregate
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
+
+func TestFacetStage(t *testing.T) {
+	rows := []string{
+		`{"id":1,"cat":"a","v":10,"tags":["x","y"]}`,
+		`{"id":2,"cat":"b","v":20,"tags":["x"]}`,
+		`{"id":3,"cat":"a","v":30,"tags":[]}`,
+		`{"id":4,"cat":"b","v":40}`,
+	}
+	t.Run("dashboard fan-out", func(t *testing.T) {
+		got := runPipeline(t, newSliceSource(rows...), `[{"$facet": {
+			"count": [{"$count": "n"}],
+			"sums": [{"$group": {"_id": "$cat", "total": {"$sum": "$v"}}}],
+			"top2": [{"$sort": {"v": -1}}, {"$limit": 2}, {"$project": {"v": 1}}],
+			"big": [{"$match": {"v": {"$gte": 30}}}, {"$count": "n"}]
+		}}]`, Limits{})
+		assert.Equal(t, jsonRows(t, `{
+			"count": [{"n":4}],
+			"sums": [{"id":"a","total":40},{"id":"b","total":60}],
