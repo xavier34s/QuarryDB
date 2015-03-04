@@ -1,0 +1,24 @@
+package anyenc
+
+import (
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+func testObject(a *Arena) *Value {
+	arr := a.NewArray()
+	arr.SetArrayItem(0, a.NewNumberFloat64(1))
+	arr.SetArrayItem(1, a.NewNumberFloat64(2))
+	obj := a.NewObject()
+	obj.Set("s", a.NewString("string"))
+	obj.Set("n", a.NewNumberFloat64(4.4))
+	obj.Set("i", a.NewNumberInt(5))
+	obj.Set("a", arr)
+	obj.Set("b", a.NewBinary([]byte("binary")))
+	return obj
+}
+
+func TestArena_Reset(t *testing.T) {
+	ap := &ArenaPool{}
