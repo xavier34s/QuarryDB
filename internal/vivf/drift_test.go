@@ -1,0 +1,34 @@
+package vivf
+
+import (
+	"testing"
+
+	"github.com/xavier34s/QuarryDB/v2/internal/btree"
+	"github.com/stretchr/testify/require"
+)
+
+// shiftAll returns a copy of vecs with delta added to every component (moves them
+// far from the original space → high reconstruction error against frozen centroids).
+func shiftAll(vecs [][]float32, delta float32) [][]float32 {
+	out := make([][]float32, len(vecs))
+	for i, v := range vecs {
+		c := make([]float32, len(v))
+		for d := range v {
+			c[d] = v[d] + delta
+		}
+		out[i] = c
+	}
+	return out
+}
+
+func driftScore(t *testing.T, db *btree.DB) float64 {
+	t.Helper()
+	rtx, err := db.BeginRead()
+	require.NoError(t, err)
+	defer rtx.Rollback()
+	ix, err := OpenTx(rtx, "ivf")
+	require.NoError(t, err)
+	s, err := ix.DriftScore(rtx)
+	require.NoError(t, err)
+	return s
+}

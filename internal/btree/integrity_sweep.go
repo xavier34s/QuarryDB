@@ -39,3 +39,7 @@ type SweepResult struct {
 	Mode   IntegrityMode
 	Pages  int
 	Errors []SweepError
+}
+
+// IntegrityMode returns the codec mode currently installed on the DB.
+// Plain DBs (no codec) report IntegrityNone.
