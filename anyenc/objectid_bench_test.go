@@ -1,0 +1,22 @@
+package anyenc
+
+import "testing"
+
+func BenchmarkObjectID_New(b *testing.B) {
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		sinkOID = NewObjectID()
+	}
+}
+
+func BenchmarkObjectID_Marshal(b *testing.B) {
+	a := &Arena{}
+	v := a.NewObjectID(NewObjectID())
+	dst := make([]byte, 0, 1+objectIDLen)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		sinkBytes = v.MarshalTo(dst[:0])
+	}
+}
+
