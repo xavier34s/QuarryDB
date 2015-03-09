@@ -72,3 +72,7 @@ func main() {
 	dir := flag.String("dir", "docs/btree/mappings", "directory holding all mapping files")
 	flag.Parse()
 
+	goActual := loadFuncSet(filepath.Join(*dir, "any_store_funcs.gen.json"))
+	cActual := loadFuncSet(filepath.Join(*dir, "sqlite_funcs.gen.json"))
+	forward := loadForward(filepath.Join(*dir, "go_to_sqlite.json"))
+	skipped := loadSkipSet(filepath.Join(*dir, "sqlite_skip.json"))
