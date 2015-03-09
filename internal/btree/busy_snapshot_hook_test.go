@@ -1,0 +1,21 @@
+//go:build btreetesthooks
+
+package btree
+
+// ErrBusySnapshot fault-injection tests for the BeginWrite retry loop
+// (db.go busySnapshotInnerRetries). Run with -tags btreetesthooks, which
+// enables the forceBusySnapshotForTest hook in wal.beginWriteWithSnapshot.
+
+import (
+	"errors"
+	"path/filepath"
+	"testing"
+)
+
+// TestBeginWrite_SurfacesBusySnapshotAfterBoundedRetries ensures the
+// internal retry budget is bounded and ErrBusySnapshot surfaces to the
+// caller so the app can throttle or fail fast.
+func TestBeginWrite_SurfacesBusySnapshotAfterBoundedRetries(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "t.db")
+
