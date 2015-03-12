@@ -49,3 +49,6 @@ func (m *MemFS) OpenFile(name string, flag int, perm fs.FileMode) (quarrydb.File
 		if dir != "." && dir != "/" {
 			for _, seg := range mkdirSegments(dir) {
 				if _, ok := m.files[seg]; !ok {
+					m.files[seg] = &fileData{isDir: true, mode: 0755, modTime: time.Now()}
+				}
+			}
