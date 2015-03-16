@@ -1,0 +1,36 @@
+package btree
+
+import (
+	"encoding/binary"
+	"math/rand/v2"
+	"testing"
+)
+
+// BenchmarkSeekKey compares AppendSeekKey (single-shot traversal) vs
+// Cursor Seek+Key (allocates cursor with stack) for point lookups.
+//
+// Three sub-benchmarks per approach:
+//   - Random: uniformly random keys (cache-unfriendly, deep traversal)
+//   - Sequential: keys accessed in order (cache-friendly)
+//   - Missing: keys beyond the max (rightmost-leaf fast path for AppendSeekKey)
+
+func BenchmarkSeekKey(b *testing.B) {
+	const N = 100_000
+	const valSize = 100
+
+	dir := b.TempDir()
+	db, err := Open(dir+"/bench.db", DefaultOptions())
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer db.Close()
+
+	// Create namespace and insert N keys.
+	tx, err := db.BeginWrite()
+	if err != nil {
+		b.Fatal(err)
+	}
+	ns, err := tx.CreateNamespace("bench")
+	if err != nil {
+		b.Fatal(err)
+	}

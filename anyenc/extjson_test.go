@@ -17,3 +17,7 @@ func TestExtJSON_ObjectID_RoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, TypeObjectID, v.Get("id").Type())
 	assert.Equal(t, id, v.GetObjectID("id"))
+
+	// render back to the same wrapper, and re-parse to an equal value
+	assert.Equal(t, `{"id":{"$oid":"`+testHex+`"}}`, v.String())
+	v2, err := ParseJson(v.String())
