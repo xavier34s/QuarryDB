@@ -42,3 +42,5 @@ func TestGroupStage(t *testing.T) {
 	})
 
 	t.Run("missing key groups as null", func(t *testing.T) {
+		src := newSliceSource(
+			`{"id":1,"v":1}`,

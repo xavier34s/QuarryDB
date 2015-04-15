@@ -24,3 +24,4 @@ func fnv1a64(key []byte) uint64 {
 	const offset64, prime64 = 14695981039346656037, 1099511628211
 	h := uint64(offset64)
 	for _, b := range key {
+		h ^= uint64(b)
