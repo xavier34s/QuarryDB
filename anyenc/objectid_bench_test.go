@@ -20,3 +20,7 @@ func BenchmarkObjectID_Marshal(b *testing.B) {
 	}
 }
 
+func BenchmarkObjectID_Parse(b *testing.B) {
+	a := &Arena{}
+	enc := a.NewObjectID(NewObjectID()).MarshalTo(nil)
+	p := &Parser{}
