@@ -1,0 +1,19 @@
+package vindex
+
+import "github.com/xavier34s/QuarryDB/v2/internal/btree"
+
+// Stats summarises a vector index: graph parameters, node counts (live vs
+// tombstoned), and the physical size of each backing namespace.
+type Stats struct {
+	Dim          int
+	Metric       Metric
+	Quantization Quantization
+	M            int
+	M0           int
+	EfSearch     int
+	NodeCount    int // physical nodes ever allocated (incl. tombstones)
+	LiveCount    int // non-deleted nodes
+	DeletedCount int // tombstones (compaction reclaims these)
+	TopLayer     int
+
+	Vec  btree.NamespaceSize // vectors (immutable)
