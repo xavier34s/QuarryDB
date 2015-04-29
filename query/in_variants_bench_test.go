@@ -44,3 +44,4 @@ func (e inV1) indexBounds() Bounds {
 	for val := range e.values {
 		b := []byte(val)
 		result = append(result, Bound{Start: b, End: b, StartInclude: true, EndInclude: true})
+	}

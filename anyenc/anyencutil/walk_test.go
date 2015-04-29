@@ -27,3 +27,4 @@ func TestWalk(t *testing.T) {
 			assert.Nil(t, value)
 			return a.NewTrue(), nil
 		}))
+		assert.Equal(t, `{"a":{"b":true}}`, v.String())
