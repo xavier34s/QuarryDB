@@ -17,3 +17,5 @@ type Stats struct {
 	TopLayer     int
 
 	Vec  btree.NamespaceSize // vectors (immutable)
+	Adj  btree.NamespaceSize // graph adjacency
+	Doc  btree.NamespaceSize // docId -> label
