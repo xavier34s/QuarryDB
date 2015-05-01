@@ -8,3 +8,4 @@ import (
 )
 
 // FlushMode represents how to flush data during idle periods
+type FlushMode string
