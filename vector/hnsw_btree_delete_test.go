@@ -33,3 +33,5 @@ func TestBtreeHNSWDeletePersist(t *testing.T) {
 		del[keys[i]] = true
 	}
 	require.NoError(t, idx.Flush())
+	require.Equal(t, n-len(del), idx.Len())
+

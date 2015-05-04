@@ -1,0 +1,28 @@
+package quarrydb
+
+import (
+	"fmt"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
+
+// statsDoc builds a document whose marshaled size comfortably exceeds
+// anyenc.CompressMinSize and whose payload is highly compressible.
+func statsDoc(id int) *anyenc.Value {
+	filler := strings.Repeat("compressible-", 64)
+	return anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"k":%d,"filler":%q}`, id, id%10, filler))
+}
+
+func TestCollection_Stats(t *testing.T) {
+	const docCount = 200
+
+	t.Run("compression enabled", func(t *testing.T) {
+		fx := newFixture(t)
+		coll, err := fx.CreateCollection(ctx, "test")
+		require.NoError(t, err)

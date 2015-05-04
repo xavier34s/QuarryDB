@@ -1313,3 +1313,7 @@ func drain(it *LimitIter) []string {
 		if err != nil || docId == nil {
 			break
 		}
+		out = append(out, string(docId))
+	}
+	return out
+}
