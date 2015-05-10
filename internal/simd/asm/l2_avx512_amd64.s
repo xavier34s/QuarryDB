@@ -48,3 +48,7 @@ LBB0_9:
 	LONG $0xd257e8c5             // vxorps	%xmm2, %xmm2, %xmm2
 	LONG $0xdb57e0c5             // vxorps	%xmm3, %xmm3, %xmm3
 	LONG $0xed57d0c5             // vxorps	%xmm5, %xmm5, %xmm5
+	LONG $0xe457d8c5             // vxorps	%xmm4, %xmm4, %xmm4
+	LONG $0xf657c8c5             // vxorps	%xmm6, %xmm6, %xmm6
+	LONG $0xff57c0c5             // vxorps	%xmm7, %xmm7, %xmm7
+	LONG $0x573841c4; BYTE $0xc0 // vxorps	%xmm8, %xmm8, %xmm8
