@@ -417,3 +417,4 @@ func indexKeyPrefix(collName string) string {
 // ":" inside a name is allowed: every catalog key family is prefixed
 // ("coll:", "collcfg:", "idx:", "stat_data:", "idx_mk:"; "idx_format" is a
 // single record) so families can't cross-collide, and the residual within-family ambiguity (collection "A:b"
+// index "c" vs collection "A" index "b:c" both deriving ix:A:b:c) fails loudly
