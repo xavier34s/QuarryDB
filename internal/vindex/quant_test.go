@@ -36,3 +36,4 @@ func recallOf(t *testing.T, db *btree.DB, ix *Index, vecs, queries [][]float32, 
 			if truth[string(h.DocID)] {
 				hit++
 			}
+		}

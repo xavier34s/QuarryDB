@@ -1,0 +1,68 @@
+//go:build (linux || darwin) && (amd64 || arm64)
+
+package btree
+
+import (
+	"bytes"
+	"encoding/binary"
+	"encoding/hex"
+	"fmt"
+	"math/rand"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	testDMSProbeEnv          = "TEST_SHM_DMS_PROBE_PATH"
+	testRefusedOpenReaderEnv = "TEST_REFUSED_OPEN_READER_DIR"
+)
+
+// shmProbe is what ANOTHER process sees of the live handle's shm: the
+// lock type on the DMS byte (F_RDLCK while a live attacher holds it,
+// F_UNLCK once nobody does) and the wal-index header plus checkpoint
+// info (region 0, first 136 bytes). Same-process probes always report
+// F_UNLCK, and opening the shm in-process drops the live handle's record
+// locks, hence the child.
+type shmProbe struct {
+	dms    string
+	size   int
+	header []byte
+}
+
+func (p shmProbe) String() string {
+	u := func(off int) uint32 { return binary.LittleEndian.Uint32(p.header[off:]) }
+	return fmt.Sprintf("dms=%s size=%d mxFrame=%d nBackfill=%d aReadMark=[%d %d %d %d %d] nBackfillAttempted=%d",
+		p.dms, p.size, u(16), u(96), u(100), u(104), u(108), u(112), u(116), u(128))
+}
+
+func probeShmFromChild(t *testing.T, shmPath string) shmProbe {
+	t.Helper()
+	cmd := exec.Command(os.Args[0], "-test.run=^TestMmap_RefusedSameProcessOpenLeavesLiveShmIntact$", "-test.v")
+	cmd.Env = append(os.Environ(), testDMSProbeEnv+"="+shmPath)
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(out))
+	var p shmProbe
+	for _, line := range strings.Split(string(out), "\n") {
+		switch {
+		case strings.HasPrefix(line, "DMS="):
+			p.dms = strings.TrimSpace(strings.TrimPrefix(line, "DMS="))
+		case strings.HasPrefix(line, "SIZE="):
+			_, err = fmt.Sscanf(line, "SIZE=%d", &p.size)
+			require.NoError(t, err)
+		case strings.HasPrefix(line, "HDR="):
+			p.header, err = hex.DecodeString(strings.TrimSpace(strings.TrimPrefix(line, "HDR=")))
+			require.NoError(t, err)
+		}
+	}
+	require.NotEmpty(t, p.dms, "no DMS line in child output:\n%s", out)
+	require.Len(t, p.header, 136)
+	return p
+}
