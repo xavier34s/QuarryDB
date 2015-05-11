@@ -1,0 +1,27 @@
+package btree
+
+import (
+	"bytes"
+	"errors"
+	"sync/atomic"
+	"testing"
+
+	"github.com/zeebo/xxh3"
+)
+
+func TestCksumCodec_Overhead(t *testing.T) {
+	c := newCksumCodec()
+	if got := c.Overhead(); got != 16 {
+		t.Fatalf("Overhead() = %d, want 16", got)
+	}
+}
+
+func TestCksumCodec_RoundTrip(t *testing.T) {
+	c := newCksumCodec()
+	pageSize := 4096
+	src := make([]byte, pageSize)
+	for i := range src {
+		src[i] = byte(i)
+	}
+	dst := make([]byte, pageSize)
+	var s aeadScratch

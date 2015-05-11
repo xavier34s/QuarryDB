@@ -1,0 +1,35 @@
+package vector
+
+import (
+	"encoding/binary"
+	"runtime"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// objectID-like 12-byte ids, the quarrydb default shape.
+func docIDs(n int) [][]byte {
+	ids := make([][]byte, n)
+	for i := range ids {
+		b := make([]byte, 12)
+		binary.BigEndian.PutUint64(b[:8], uint64(i+1))
+		binary.BigEndian.PutUint32(b[8:], 0xABCD0000^uint32(i))
+		ids[i] = b
+	}
+	return ids
+}
+
+func TestIDDictRoundTrip(t *testing.T) {
+	d := NewIDDict(8)
+	ids := docIDs(100)
+	for _, id := range ids {
+		l, isNew := d.Intern(id)
+		require.True(t, isNew)
+		require.Equal(t, id, d.ID(l))
+	}
+	require.Equal(t, 100, d.Len())
+	// re-intern is stable, not new
+	l0, isNew := d.Intern(ids[0])
+	require.False(t, isNew)

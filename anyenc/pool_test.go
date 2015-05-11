@@ -1,0 +1,27 @@
+package anyenc
+
+import (
+	"runtime"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestParserPool_GetPut pins the sync.Pool wrappers for Parser and proves the
+// retrieved parser is functional (can Parse encoded bytes) — not just non-nil.
+// Also verifies round-trip pointer identity: when a parser is Put back and a
+// Get happens shortly after, under GOMAXPROCS(1) it is very likely (not
+// guaranteed — sync.Pool drains during GC) that the exact same pointer is
+// returned. We retry a bounded number of times before relaxing to a
+// functional-only assertion.
+func TestParserPool_GetPut(t *testing.T) {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+
+	pp := &ParserPool{}
+	p := pp.Get()
+	require.NotNil(t, p, "empty pool returns a fresh Parser")
+
+	// Prove the fresh parser actually works.
+	encoded := MustParseJson(`"hello"`).MarshalTo(nil)
+	v, err := p.Parse(encoded)

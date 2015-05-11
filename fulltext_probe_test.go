@@ -115,3 +115,6 @@ func ftsProbeQueries() []map[string]any {
 		text("$search", `"alpha beta"`),
 		text("$search", `"alpha"`), // quoted SINGLE token: driver routes to scanTerm
 		text("$search", "prefix*"),
+		text("$search", "alpha prefixon*"), // expansion overlapping a plain-term family
+		text("$search", "alpha", "$exclude", "beta"),
+		text("$search", "alpha", "$exclude", "prefix*"), // negated prefix
