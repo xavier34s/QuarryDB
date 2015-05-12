@@ -1,0 +1,17 @@
+package anyencutil
+
+import (
+	"fmt"
+	"strconv"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
+
+// Walk walks to the given path and calls the "finalize" function that can replace the value.
+// If create == true path will be created
+func Walk(a *anyenc.Arena, v *anyenc.Value, fieldPath []string, create bool, finalize func(prevValue *anyenc.Value, value *anyenc.Value) (res *anyenc.Value, err error)) (err error) {
+	prevField := v
+	for i, path := range fieldPath {
+		field := prevField.Get(path)
+		if i == len(fieldPath)-1 {
+			var newVal *anyenc.Value

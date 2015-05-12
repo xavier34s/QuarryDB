@@ -1,0 +1,50 @@
+package btree
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+const (
+	benchWALRows = 30000
+	benchValSize = 128
+)
+
+func prepareBenchDBWithLargeWAL(b *testing.B, disableAutoCheckpoint bool) (*DB, *Namespace, [][]byte, string) {
+	b.Helper()
+
+	dir := b.TempDir()
+	path := filepath.Join(dir, "bench.db")
+
+	opts := DefaultOptions()
+	opts.InProcess = true
+	opts.NoCommitSync = true
+	opts.DisableAutoCheckpoint = disableAutoCheckpoint
+	if !disableAutoCheckpoint {
+		opts.AutoCheckpointAfter = 64
+	}
+
+	db, err := Open(path, opts)
+	requireNoErrorB(b, err)
+	b.Cleanup(func() { _ = db.Close() })
+
+	wtx, err := db.BeginWrite()
+	requireNoErrorB(b, err)
+	ns, err := wtx.CreateNamespace("bench")
+	requireNoErrorB(b, err)
+	requireNoErrorB(b, wtx.Commit())
+
+	keys := make([][]byte, benchWALRows)
+	val := make([]byte, benchValSize)
+	for i := range benchWALRows {
+		keys[i] = []byte(fmt.Sprintf("k-%08d", i))
+		wtx, err = db.BeginWrite()
+		requireNoErrorB(b, err)
+		ns2, err := wtx.GetNamespace("bench")
+		requireNoErrorB(b, err)
+		requireNoErrorB(b, wtx.Put(ns2, keys[i], val))
+		requireNoErrorB(b, wtx.Commit())
+	}
+	return db, ns, keys, path
