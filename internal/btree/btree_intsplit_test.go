@@ -181,3 +181,7 @@ func TestIntSplit_NonPathRandomOrderSplits(t *testing.T) {
 		require.NoError(t, bt.insertIntoPage(pg, k, v))
 		p.releasePage(pg)
 	}
+
+	count, cerr := bt.Count()
+	require.NoError(t, cerr)
+	assert.Equal(t, n, count)
