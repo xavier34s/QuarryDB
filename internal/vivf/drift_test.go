@@ -32,3 +32,6 @@ func driftScore(t *testing.T, db *btree.DB) float64 {
 	require.NoError(t, err)
 	return s
 }
+
+func recallAt(t *testing.T, db *btree.DB, queries, all [][]float32, k int) float64 {
+	t.Helper()
