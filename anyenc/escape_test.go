@@ -1,0 +1,70 @@
+package anyenc
+
+import (
+	"bytes"
+	"encoding/binary"
+	"fmt"
+	"math"
+	"strings"
+	"testing"
+
+	"github.com/klauspost/compress/s2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestEscapeStringRoundTrip(t *testing.T) {
+	cases := []string{
+		"",
+		"plain",
+		"\x00",
+		"\x00\x00\x00",
+		"a\x00b",
+		"\x00leading",
+		"trailing\x00",
+		"a\x00\xffb", // data that looks like an escape pair
+		"\xff",
+		"\x1f",
+		strings.Repeat("x\x00", 100),
+	}
+	for _, s := range cases {
+		a := &Arena{}
+		enc := a.NewString(s).MarshalTo(nil)
+		v, err := Parse(enc)
+		require.NoError(t, err, "%q", s)
+		assert.Equal(t, s, v.GetString(), "%q", s)
+	}
+}
+
+func TestEscapeKeyRoundTrip(t *testing.T) {
+	cases := []string{
+		"",
+		"plain",
+		"\x00",
+		"a\x00b",
+		"\x1f\x1f", // leading 0x1F keys keep their old-format literal encoding
+		"\x1fkey",
+		"\xff", // reserved first byte, emptyKey-prefixed
+		"\xffkey",
+		"\x00key",
+		"key\x1f", // reserved bytes are only special at position 0
+		"key\xff",
+	}
+	for _, key := range cases {
+		a := &Arena{}
+		obj := a.NewObject()
+		obj.Set(key, a.NewNumberInt(42))
+		enc := obj.MarshalTo(nil)
+		v, err := Parse(enc)
+		require.NoError(t, err, "%q", key)
+		o, err := v.Object()
+		require.NoError(t, err, "%q", key)
+		require.Equal(t, 1, o.Len(), "%q", key)
+		o.Visit(func(k []byte, vv *Value) {
+			assert.Equal(t, key, string(k), "%q", key)
+			n, _ := vv.Int()
+			assert.Equal(t, 42, n)
+		})
+	}
+}
+

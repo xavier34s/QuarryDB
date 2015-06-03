@@ -13,3 +13,7 @@ import (
 // The payload is the signed Unix-millisecond timestamp as a big-endian int64
 // with the sign bit flipped (offset-binary, same trick AppendFloat64 uses for
 // positive floats), so the byte order equals chronological order for the full
+// signed range — pre-1970 values included — and the encoding stays
+// bytes.Compare-orderable in index keys.
+const dateTimeLen = 8
+

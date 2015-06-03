@@ -119,3 +119,5 @@ func makeRecord(path string, data []byte, isDir bool, mode fs.FileMode, modTime 
 		rec.Set("data", js.Null())
 	}
 	rec.Set("isDir", isDir)
+	rec.Set("mode", int(mode))
+	rec.Set("modTime", float64(modTime.UnixMilli()))
