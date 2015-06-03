@@ -42,3 +42,5 @@ func TestInProcess_CrossProcessLockRejected(t *testing.T) {
 		"peer should acquire exclusive lock on the closed DB")
 
 	// Opening in-process now must fail with the clear cross-process error.
+	_, err = testOpen(t, path, inProcessOpts())
+	require.ErrorIs(t, err, ErrInProcessLocked)
