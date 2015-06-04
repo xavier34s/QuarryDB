@@ -1,0 +1,15 @@
+package anyenc
+
+import (
+	"encoding/binary"
+	"fmt"
+	"slices"
+	"time"
+)
+
+// dateTimeLen is the fixed on-wire payload width of a dateTime (no length
+// header): the encoding is [TypeDateTime][8 bytes] = 9 bytes total.
+//
+// The payload is the signed Unix-millisecond timestamp as a big-endian int64
+// with the sign bit flipped (offset-binary, same trick AppendFloat64 uses for
+// positive floats), so the byte order equals chronological order for the full
