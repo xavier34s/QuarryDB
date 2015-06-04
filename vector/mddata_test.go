@@ -1,0 +1,27 @@
+package vector
+
+import (
+	"testing"
+	"time"
+
+	"github.com/xavier34s/QuarryDB/v2/internal/btree"
+)
+
+// TestMDDataset is the realistic-scale capstone: 50–100k topic-clustered
+// markdown-document embeddings (see mddata.go), run through the in-memory arena,
+// the paged (Option B) index, and the route-in-RAM/rerank hybrid.
+func TestMDDataset(t *testing.T) {
+	if testing.Short() {
+		t.Skip("realistic dataset is large; skipped in -short")
+	}
+	const (
+		n   = 75000 // bump to 100000 for the top of the range
+		dim = 768   // representative doc-embedding width (e5/bge-base class)
+		k   = 10
+	)
+
+	t0 := time.Now()
+	vecs, ids, _, avgBytes := GenMDDataset(n, dim, 2024)
+	queries, _, _, _ := GenMDDataset(2000, dim, 7) // held-out, same distribution
+	t.Logf("generated %d markdown docs (avg %.0f bytes/doc) + embedded dim=%d in %s",
+		n, avgBytes, dim, time.Since(t0).Round(time.Millisecond))
