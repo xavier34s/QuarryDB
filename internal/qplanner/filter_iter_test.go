@@ -40,3 +40,6 @@ func TestFilterIter_RejectsNonMatching(t *testing.T) {
 		},
 	}
 	it := &FilterIter{
+		Source: source,
+		Data:   &CursorSource{Tx: rtx, Ns: ns},
+		Filter: query.MustParseCondition(`{"id":"a"}`),
