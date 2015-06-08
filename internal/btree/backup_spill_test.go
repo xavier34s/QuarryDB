@@ -23,3 +23,4 @@ func TestBackupWriterCacheBounded(t *testing.T) {
 	src, err := Open(filepath.Join(dir, "src.db"), opts)
 	require.NoError(t, err)
 	defer src.Close()
+

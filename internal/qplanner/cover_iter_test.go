@@ -1,0 +1,42 @@
+package qplanner
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+	"github.com/xavier34s/QuarryDB/v2/query"
+)
+
+// TestCoverIter_Next covers all branches of CoverIter.Next:
+// - empty-start bound → skip (continue)
+// - AppendSeekKey error → skip (continue)
+// - seek result doesn't have prefix → skip
+// - happy path → return key + extracted docId
+func TestCoverIter_Next(t *testing.T) {
+	db, ns := coverageBtree(t, "cover_iter", []string{"alpha", "beta"})
+	rtx, err := db.BeginRead()
+	require.NoError(t, err)
+	defer func() { _ = rtx.Rollback() }()
+
+	cs := &CursorSource{Tx: rtx, Ns: ns}
+	info := &IndexInfo{Name: "ci", FieldNames: []string{"id"}}
+
+	t.Run("empty_start_skip", func(t *testing.T) {
+		// First bound has empty Start → loop takes continue at line 26.
+		// Second bound is a real hit.
+		it := &CoverIter{
+			Source:  cs,
+			IdxInfo: info,
+			Bounds: query.Bounds{
+				{Start: nil, End: nil},
+				{Start: anyenc.AppendAnyValue(nil, "alpha")},
+			},
+		}
+		_, docId, _, err := it.Next()
+		require.NoError(t, err)
+		assert.NotNil(t, docId, "second bound must yield")
+	})
+	t.Run("prefix_mismatch_skip", func(t *testing.T) {
