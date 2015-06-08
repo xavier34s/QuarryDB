@@ -1,0 +1,28 @@
+package vindex
+
+import (
+	"encoding/binary"
+	"math/rand"
+	"testing"
+
+	"github.com/xavier34s/QuarryDB/v2/internal/btree"
+	"github.com/stretchr/testify/require"
+)
+
+func rbVec(rng *rand.Rand, dim int, base float32) []float32 {
+	v := make([]float32, dim)
+	for i := range v {
+		v[i] = base + rng.Float32()
+	}
+	return v
+}
+
+func rbID(i int) []byte {
+	b := make([]byte, 8)
+	binary.BigEndian.PutUint64(b, uint64(i+1))
+	return b
+}
+
+// A search inside a write tx must see the tx's own (uncommitted) inserts via
+// direct btree reads — the hybrid RAM caches are bypassed on a writer's view.
+func TestSearchInsideWriteTxSeesOwnInsert(t *testing.T) {
