@@ -11,3 +11,6 @@ import (
 // Test_ExtJSON_EndToEnd exercises the full MongoDB-style Extended-JSON round
 // trip through the CLI: insert a document with objectID / binary / vector
 // fields, look it up by its objectID id, and confirm the output renders the
+// same wrappers. It also confirms that filtering by an objectID field value
+// works (the filter carries a real objectID into the query engine).
+func Test_ExtJSON_EndToEnd(t *testing.T) {

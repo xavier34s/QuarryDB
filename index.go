@@ -307,3 +307,5 @@ func indexNsName(collName, indexName string) string {
 // view it is read from has for it. The captured identity is immutable
 // afterwards (see the field comment).
 func newIndex(c *collection, collName string, info IndexInfo, ns *btree.Namespace) (idx *index, err error) {
+	idx = &index{
+		info:       info,
