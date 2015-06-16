@@ -19,3 +19,7 @@ type Stats struct {
 	Vec  btree.NamespaceSize // vectors (immutable)
 	Adj  btree.NamespaceSize // graph adjacency
 	Doc  btree.NamespaceSize // docId -> label
+	Lbl  btree.NamespaceSize // label -> docId
+	Meta btree.NamespaceSize // params + entry point
+}
+

@@ -27,3 +27,7 @@ const (
 	// iTypeVectorF32 below).
 	TypeVectorF32 = Type(10)
 	// TypeObjectID stores a 12-byte ObjectID as a fixed-width, memcmp-orderable
+	// value: the tag followed by the 12 raw big-endian bytes (no length prefix),
+	// 13 bytes total. Unlike vectors, ObjectIDs are orderable and appear in
+	// index keys, so an inverted form (iTypeObjectID) exists for reverse indexes.
+	TypeObjectID = Type(11)

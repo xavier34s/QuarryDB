@@ -16,3 +16,7 @@ iOS, Android, and increasingly Graviton servers — all arm64). So: how does thi
 vector index behave there?
 
 ## Short answer
+
+It **builds and runs correctly** on arm64 — the binary is pure-Go/no-CGO and
+cross-compiles to a static aarch64 executable in one command:
+
