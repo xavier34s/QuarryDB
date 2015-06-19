@@ -15,3 +15,4 @@ var (
 	osOpenFile = defaultOpenFile
 	osRemove   = defaultRemove
 	fdatasync  = defaultFdatasync
+)

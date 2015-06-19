@@ -60,3 +60,4 @@ type CountableIterator interface {
 //   - After skipOffset returns, subsequent Next() calls MUST resume the
 //     stream exactly where the skip stopped: the next Next() yields the
 //     first row that was NOT skipped. This makes the handoff to the
+//     per-row remainder skip seamless.
