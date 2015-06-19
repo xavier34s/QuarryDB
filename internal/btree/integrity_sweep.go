@@ -43,3 +43,7 @@ type SweepResult struct {
 
 // IntegrityMode returns the codec mode currently installed on the DB.
 // Plain DBs (no codec) report IntegrityNone.
+func (db *DB) IntegrityMode() IntegrityMode {
+	if db.pager.codec == nil {
+		return IntegrityNone
+	}

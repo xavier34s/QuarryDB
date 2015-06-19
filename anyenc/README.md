@@ -18,3 +18,5 @@ Each serialized item starts with a byte that defines its type. Supported data ty
 - **0x09** — Compressed object (S2)
 - **0x0A** — Vector (packed little-endian float32)
 - **0x0B** — ObjectID (12-byte identifier)
+- **0x0C** — DateTime (Unix-millisecond timestamp)
+

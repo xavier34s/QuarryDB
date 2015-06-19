@@ -1,0 +1,53 @@
+package durability
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/xavier34s/QuarryDB/v2/internal/btree"
+)
+
+type Options struct {
+	AutoFlushEnable    bool
+	AutoFlushIdleAfter time.Duration
+	AutoFlushFunc      func(ctx context.Context, db *btree.DB) error
+
+	// AcquireWrite acquires write access to the database
+	AcquireWrite func(ctx context.Context, fn func(db *btree.DB) error) error
+	Sentinel     Sentinel
+	Logger       *log.Logger
+}
+
+type Sentinel interface {
+	OnOpen(ctx context.Context) (dirty bool, err error)
+	MarkDirty()
+	MarkClean()
+}
+
+type Controller struct {
+	opts            Options
+	timer           *time.Timer
+	timerMu         sync.Mutex
+	running         atomic.Bool
+	autoFlushCtx    context.Context
+	autoFlushCancel context.CancelFunc
+	autoFlushWG     sync.WaitGroup
+	lastWriteTime   atomic.Int64
+}
+
+func NewController(opts Options) *Controller {
+	if opts.AutoFlushIdleAfter <= 0 {
+		opts.AutoFlushIdleAfter = 20 * time.Second
+	}
+
+	if opts.AutoFlushFunc == nil {
+		flush, _ := NewFlushFunc(FlushModeCheckpointPassive)
+		opts.AutoFlushFunc = flush
+	}
+
+	c := &Controller{
+		opts: opts,
