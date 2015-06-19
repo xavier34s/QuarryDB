@@ -24,3 +24,5 @@ func BenchmarkObjectID_Parse(b *testing.B) {
 	a := &Arena{}
 	enc := a.NewObjectID(NewObjectID()).MarshalTo(nil)
 	p := &Parser{}
+	b.ReportAllocs()
+	b.ResetTimer()
