@@ -645,3 +645,6 @@ func TestIndex_UpsertMutation_UpsertOneUniqueConstraint(t *testing.T) {
 func TestIndex_UpsertMutation_UpsertIdInsert(t *testing.T) {
 	// UpsertId creates a new document when id doesn't exist
 	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
