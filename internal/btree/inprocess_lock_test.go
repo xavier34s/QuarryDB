@@ -44,3 +44,4 @@ func TestInProcess_CrossProcessLockRejected(t *testing.T) {
 	// Opening in-process now must fail with the clear cross-process error.
 	_, err = testOpen(t, path, inProcessOpts())
 	require.ErrorIs(t, err, ErrInProcessLocked)
+

@@ -65,3 +65,6 @@ func parseSortString(ss string) (Sort, error) {
 // full-text results by descending BM25 score. The field name is cosmetic.
 func parseSortJSON(ss string) (Sort, error) {
 	v, err := anyenc.ParseJson(ss)
+	if err != nil {
+		return nil, fmt.Errorf("invalid sort object: %w", err)
+	}
