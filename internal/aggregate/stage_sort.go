@@ -68,3 +68,7 @@ func (s *SortStage) Next(ctx *Ctx) (*anyenc.Value, error) {
 	return s.p.Parse(s.arena[start : start+e.docLen])
 }
 
+func (s *SortStage) collectAndSort(ctx *Ctx) error {
+	cmpEntry := func(a, b sortEntry) int {
+		return bytes.Compare(
+			s.arena[a.off:a.off+a.keyLen],
