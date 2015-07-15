@@ -177,3 +177,7 @@ func TestSearchCorrupt_SearchLeafWithOverflow_KeyFitsLocallyEndBeyondData(t *tes
 func TestSearchCorrupt_SearchLeafWithOverflow_LeafFullKeyError(t *testing.T) {
 	p := tempPager(t)
 	pg, err := p.allocatePage()
+	require.NoError(t, err)
+	bt := &btree{pager: p, rootPage: pg.pgno, writable: true}
+	usableSize := bt.usablePageSize()
+	maxLocal := maxLocalPayload(usableSize)

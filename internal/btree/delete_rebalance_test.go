@@ -113,3 +113,4 @@ func TestDeleteRebalance_FillFactor(t *testing.T) {
 			db, err := Open(filepath.Join(dir, "test.db"), Options{PageSize: pageSize})
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = db.Close() })
+
