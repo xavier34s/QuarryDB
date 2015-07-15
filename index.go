@@ -309,3 +309,4 @@ func indexNsName(collName, indexName string) string {
 func newIndex(c *collection, collName string, info IndexInfo, ns *btree.Namespace) (idx *index, err error) {
 	idx = &index{
 		info:       info,
+		c:          c,

@@ -1,0 +1,21 @@
+package qplanner
+
+import "sync/atomic"
+
+// PerfCounters provides coarse-grained hot-path counters for planner iterators.
+// Intended for local profiling and regression diagnosis.
+type PerfCounters struct {
+	IndexNextCalls uint64
+	IndexYields    uint64
+	IndexNextNs    uint64
+
+	FetchNextCalls uint64
+	FetchYields    uint64
+	FetchNextNs    uint64
+	FetchLookupNs  uint64
+	FetchParseNs   uint64
+
+	FilterNextCalls uint64
+	FilterYields    uint64
+	FilterNextNs    uint64
+	FilterEvalNs    uint64
