@@ -36,3 +36,7 @@ type cksumCodec struct {
 	// checksum_verification.
 	verify atomic.Uint32
 	// onErrorField provides SetOnError + fire. Shared across all codecs.
+	onErrorField
+}
+
+// newCksumCodec returns a cksumCodec with verify-on-read enabled.
