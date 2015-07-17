@@ -24,3 +24,6 @@ func TestBackupWriterCacheBounded(t *testing.T) {
 	require.NoError(t, err)
 	defer src.Close()
 
+	stx, err := src.BeginWrite()
+	require.NoError(t, err)
+	ns, err := stx.CreateNamespace("data")

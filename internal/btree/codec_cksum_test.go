@@ -25,3 +25,7 @@ func TestCksumCodec_RoundTrip(t *testing.T) {
 	}
 	dst := make([]byte, pageSize)
 	var s aeadScratch
+	out, err := c.Encrypt(dst, src, 2, &s)
+	if err != nil {
+		t.Fatalf("Encrypt: %v", err)
+	}
