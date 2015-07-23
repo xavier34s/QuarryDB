@@ -15,3 +15,6 @@ import (
 // this leaves behind must stay fully readable and self-heal.
 func TestDeleteNamespaceMasterRootCollapse(t *testing.T) {
 	for _, tc := range []struct {
+		n       int
+		chunk   int
+		pattern string

@@ -1,0 +1,40 @@
+//                           _       _
+// __      _____  __ ___   ___  __ _| |_ ___
+// \ \ /\ / / _ \/ _` \ \ / / |/ _` | __/ _ \
+//  \ V  V /  __/ (_| |\ V /| | (_| | ||  __/
+//   \_/\_/ \___|\__,_| \_/ |_|\__,_|\__\___|
+//
+//  Copyright © 2016 - 2026 Weaviate B.V. All rights reserved.
+//
+//  CONTACT: hello@weaviate.io
+//
+
+package asm
+
+// To generate the asm code, run:
+//   go install github.com/gorse-io/goat@v0.1.0
+//   go generate
+
+//// go:generate goat ../c/dot_arm64.c -O3 -e="-mfpu=neon-fp-armv8" -e="-mfloat-abi=hard" -e="--target=arm64" -e="-march=armv8-a+simd+fp"
+//go:generate goat ../c/dot_neon_arm64.c -O3 -e="--target=arm64" -e="-march=armv8-a+simd+fp"
+//go:generate goat ../c/dot_sve_arm64.c -O3 -e="-mcpu=neoverse-v1" -e="--target=arm64" -e="-march=armv8-a+sve"
+//go:generate goat ../c/dot_byte_arm64.c -O3 -e="-mfpu=neon-fp-armv8" -e="-mfloat-abi=hard" -e="--target=arm64" -e="-march=armv8-a+simd+fp"
+
+import (
+	"unsafe"
+)
+
+// Dot calculates the dot product between two vectors
+// using SIMD instructions.
+func Dot_Neon(x []float32, y []float32) float32 {
+	switch len(x) {
+	case 2:
+		return dot2[float32, float32](x, y)
+	case 4:
+		return dot4[float32, float32](x, y)
+	case 6:
+		return dot6[float32, float32](x, y)
+	case 8:
+		// manually inlined dot8(x, y)
+		sum := x[7]*y[7] + x[6]*y[6]
+		return dot6[float32, float32](x, y) + sum
