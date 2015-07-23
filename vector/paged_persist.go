@@ -54,3 +54,5 @@ func ensureNS(wtx *btree.WriteTx, name string) (*btree.Namespace, error) {
 		return ns, nil
 	}
 	if !errors.Is(err, btree.ErrNamespaceNotFound) {
+		return nil, err
+	}
