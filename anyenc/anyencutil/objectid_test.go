@@ -6,3 +6,6 @@ import (
 	"github.com/xavier34s/QuarryDB/v2/anyenc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+)
+
+func TestEqual_ObjectID(t *testing.T) {
