@@ -1,0 +1,39 @@
+//go:build (linux || darwin) && (amd64 || arm64)
+
+package btree
+
+import (
+	"path/filepath"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+// TestDBMmap_DisabledUsesReadAt verifies that with MmapSize=0 the
+// reader reports disabled. readDBPage falls through to ReadAt.
+func TestDBMmap_DisabledUsesReadAt(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "t.db")
+	db, err := Open(dbPath, Options{MmapSize: 0})
+	require.NoError(t, err)
+	defer db.Close()
+
+	if db.pager.dbMmap.enabled() {
+		t.Fatal("MmapSize=0 should leave dbMmap disabled")
+	}
+}
+
+// TestDBMmap_EnabledSmallDB verifies the mapping is populated on demand
+// after a read when MmapSize > DB size.
+func TestDBMmap_EnabledSmallDB(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "t.db")
+	db, err := Open(dbPath, Options{MmapSize: 16 << 20}) // 16 MiB
+	require.NoError(t, err)
+	defer db.Close()
+
+	// Drive a write + checkpoint so there's something in the DB file.
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)

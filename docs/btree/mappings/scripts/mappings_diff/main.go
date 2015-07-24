@@ -76,3 +76,5 @@ func main() {
 	cActual := loadFuncSet(filepath.Join(*dir, "sqlite_funcs.gen.json"))
 	forward := loadForward(filepath.Join(*dir, "go_to_sqlite.json"))
 	skipped := loadSkipSet(filepath.Join(*dir, "sqlite_skip.json"))
+	codecActual, codecCtx := loadCodecBlocks(filepath.Join(*dir, "sqlcipher_codec_blocks.gen.json"))
+	codecMapped := loadCodecMap(filepath.Join(*dir, "sqlcipher_codec.json"))
