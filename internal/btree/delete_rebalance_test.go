@@ -114,3 +114,5 @@ func TestDeleteRebalance_FillFactor(t *testing.T) {
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = db.Close() })
 
+			tx, err := db.BeginWrite()
+			require.NoError(t, err)
