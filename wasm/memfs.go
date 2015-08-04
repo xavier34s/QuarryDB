@@ -52,3 +52,6 @@ func (m *MemFS) OpenFile(name string, flag int, perm fs.FileMode) (quarrydb.File
 					m.files[seg] = &fileData{isDir: true, mode: 0755, modTime: time.Now()}
 				}
 			}
+		}
+		fd = &fileData{mode: perm, modTime: time.Now()}
+		m.files[name] = fd
