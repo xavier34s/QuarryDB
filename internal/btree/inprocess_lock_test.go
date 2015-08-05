@@ -45,3 +45,5 @@ func TestInProcess_CrossProcessLockRejected(t *testing.T) {
 	_, err = testOpen(t, path, inProcessOpts())
 	require.ErrorIs(t, err, ErrInProcessLocked)
 
+	// And it must NOT be misreported as the same-process error.
+	require.NotErrorIs(t, err, ErrDatabaseOpen)

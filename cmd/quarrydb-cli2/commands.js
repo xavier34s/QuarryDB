@@ -110,3 +110,5 @@ Query.prototype.accumArrayLimit = function (n) {
 
 Query.prototype.memoryLimit = function (bytes) {
     this.query.memoryLimit = bytes;
+    return this
+}
