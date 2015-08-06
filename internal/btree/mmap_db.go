@@ -31,3 +31,6 @@ var errMmapNotRealFile = errors.New("btree: mmap unavailable: file is not a real
 // out. That skips SQLite's nFetchOut reference counting
 // (os_unix.c:5750-5772 unixUnfetch) at the cost of not saving the memcpy.
 // Measurement shows pread-syscall overhead dominates on large-blob reads,
+// so the memcpy cost is secondary.
+type dbMmap struct {
+	mu      sync.RWMutex
