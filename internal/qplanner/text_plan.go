@@ -101,3 +101,7 @@ func buildTextPlan(params *PlanParams) *Plan {
 		pOther = pResidual / idScope
 	}
 	if pOther > 1 {
+		pOther = 1
+	}
+	if pOther <= 0 {
+		pOther = 0.0001

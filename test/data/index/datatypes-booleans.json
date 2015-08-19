@@ -11,3 +11,5 @@
     {"id": 8, "active": true},
     {"id": 9, "active": false}
   ],
+  "indexes": [["active"]],
+  "tests": [
