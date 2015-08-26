@@ -17,3 +17,6 @@ import (
 // bytes.Compare-orderable in index keys.
 const dateTimeLen = 8
 
+func appendDateTimeMillis(dst []byte, ms int64) []byte {
+	return binary.BigEndian.AppendUint64(dst, uint64(ms)^(1<<63))
+}

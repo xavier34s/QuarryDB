@@ -36,3 +36,5 @@ func TestComputeIndexBounds_ReverseSingleField(t *testing.T) {
 	t.Run("eq", func(t *testing.T) {
 		bounds, _ := ComputeIndexBounds(idx, buildBoundsResult(idx, query.MustParseCondition(`{"b":5}`)))
 		require.Len(t, bounds, 1)
+		assert.Equal(t, invAll(k), []byte(bounds[0].Start))
+		assert.Equal(t, invAll(k), []byte(bounds[0].End))
