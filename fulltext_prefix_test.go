@@ -45,3 +45,6 @@ func TestFtsDocTable(t *testing.T) {
 	assert.True(t, inserted)
 	assert.Equal(t, 0, slot)
 }
+
+func TestFtsDocTable_GenerationWrap(t *testing.T) {
+	tab := ftsGetDocTable()

@@ -40,3 +40,5 @@ func TestCoverIter_Next(t *testing.T) {
 		assert.NotNil(t, docId, "second bound must yield")
 	})
 	t.Run("prefix_mismatch_skip", func(t *testing.T) {
+		// Start prefix doesn't match any key → HasPrefix false → skip.
+		it := &CoverIter{

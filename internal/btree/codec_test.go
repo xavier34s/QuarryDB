@@ -20,3 +20,7 @@ func TestCodec_EncryptPlainNil(t *testing.T) {
 	if err != nil {
 		t.Fatalf("encryptWith(nil) error: %v", err)
 	}
+	if !bytes.Equal(out, src) {
+		t.Fatalf("nil codec must pass-through: got %q want %q", out, src)
+	}
+}
