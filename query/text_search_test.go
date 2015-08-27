@@ -52,3 +52,6 @@ func TestParseTextSearch(t *testing.T) {
 		{
 			"star inside phrase is literal (not a prefix clause)",
 			`"east tokyo*"`,
+			[]TextClause{{Raw: "east tokyo*", Phrase: true, Op: TextShould}},
+		},
+		{
