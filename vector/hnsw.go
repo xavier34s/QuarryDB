@@ -1,0 +1,45 @@
+package vector
+
+import (
+	"math"
+	"math/rand"
+	"slices"
+)
+
+// HNSW is a map-based, fully in-memory Hierarchical Navigable Small World
+// graph. It is a close adaptation of github.com/coder/hnsw with the generic key
+// fixed to uint64 and the distance function pluggable. Adjacency is stored as a
+// map[uint64]*hnswNode per node, which makes deletes cheap but costs an
+// allocation per node and chases pointers during search.
+//
+// This is the "pure in-memory, idiomatic Go" baseline that FlatHNSW is measured
+// against.
+type HNSW struct {
+	// M is the maximum number of neighbours kept per node per layer.
+	M int
+	// Ml is the level-generation factor (layer i is ~Ml× the size of i-1).
+	Ml float64
+	// EfSearch is the size of the dynamic candidate list during search.
+	EfSearch int
+
+	dim  int
+	dist DistanceFunc
+	rng  *rand.Rand
+
+	layers []*hnswLayer
+}
+
+type hnswNode struct {
+	key       uint64
+	vec       []float32
+	neighbors map[uint64]*hnswNode
+}
+
+type hnswLayer struct {
+	nodes map[uint64]*hnswNode
+}
+
+func (l *hnswLayer) entry() *hnswNode {
+	for _, n := range l.nodes {
+		return n
+	}
