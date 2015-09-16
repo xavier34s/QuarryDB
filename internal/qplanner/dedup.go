@@ -1,0 +1,26 @@
+package qplanner
+
+// DocDedup is a zero-cost dedup helper for iterator-chain consumers.
+// Stack-allocate one per query loop; the seen-set map is created lazily
+// on the first multiKey=true entry.
+//
+// Usage:
+//
+//	var dedup DocDedup
+//	for {
+//	    _, docId, multiKey, err := iter.Next()
+//	    if err != nil { return err }
+//	    if docId == nil { break }
+//	    if !dedup.Accept(docId, multiKey) { continue }
+//	    // ... count or yield docId
+//	}
+//
+// Properties:
+//   - Zero allocation when every entry has multiKey=false (a single-bound
+//     scalar or unique-index stream). The seen field stays nil.
+//   - One map allocation (initial cap 64) on the first multiKey=true entry.
+//   - O(distinct multi-key results) memory thereafter.
+//
+// Not safe for concurrent use; callers own the lifetime.
+type DocDedup struct {
+	seen map[string]struct{}

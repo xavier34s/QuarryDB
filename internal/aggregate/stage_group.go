@@ -1,0 +1,37 @@
+package aggregate
+
+import (
+	"unsafe"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
+
+var nullValue = anyenc.MustParseJson(`null`)
+
+// groupRec is one group's state: the key's span in GroupStage.keyBuf and the
+// group's accumulator instances.
+type groupRec struct {
+	keyOff, keyLen uint32
+	accs           []Accumulator
+}
+
+// GroupStage implements $group: a blocking hash aggregation.
+//
+// Group keys are the marshaled anyenc bytes of the key expression (missing →
+// null, Mongo semantics); the byte encoding is canonical, so byte equality is
+// value equality. Lookups are alloc-free (map[string]X with a string(bytes)
+// conversion the compiler elides); new keys are interned into a grow-only
+// buffer with unsafe.String map keys (the query.In pattern). Group states
+// live in one slab slice in first-seen order, which is also the emit order
+// (unspecified for callers).
+type GroupStage struct {
+	Src    Stage
+	Spec   GroupSpec
+	Limits Limits
+
+	factories []accFactory
+
+	idx    map[string]uint32
+	groups []groupRec
+	keyBuf []byte
+

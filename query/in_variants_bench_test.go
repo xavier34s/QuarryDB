@@ -45,3 +45,6 @@ func (e inV1) indexBounds() Bounds {
 		b := []byte(val)
 		result = append(result, Bound{Start: b, End: b, StartInclude: true, EndInclude: true})
 	}
+	return result.SortAndMerge()
+}
+
