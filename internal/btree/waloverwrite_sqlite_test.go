@@ -68,3 +68,5 @@ func sumValueLengths(t *testing.T, db *DB, nsName string) int {
 
 // randomBlob returns a slice of n bytes filled with random data.
 func randomBlob(n int) []byte {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
