@@ -48,3 +48,6 @@ func TestFtsDocTable(t *testing.T) {
 
 func TestFtsDocTable_GenerationWrap(t *testing.T) {
 	tab := ftsGetDocTable()
+	defer ftsPutDocTable(tab)
+	tab.insert(5)
+	tab.gen = ^uint32(0) // next reset wraps
