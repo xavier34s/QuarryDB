@@ -48,3 +48,4 @@ func (e inV1) indexBounds() Bounds {
 	return result.SortAndMerge()
 }
 
+// --- variant 3: sorted arena, binary search, no map ---
