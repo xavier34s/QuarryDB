@@ -138,3 +138,4 @@ func (v *Value) Bytes() ([]byte, error) {
 		return nil, fmt.Errorf("value doesn't contain binary; it contains %s", v.Type())
 	}
 	return v.v, nil
+}
