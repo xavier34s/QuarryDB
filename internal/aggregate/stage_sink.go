@@ -63,3 +63,5 @@ type MergeSpec struct {
 // OutSpec is a parsed $out stage: replace the contents of collection Coll
 // with the pipeline results.
 type OutSpec struct {
+	Coll string
+}
