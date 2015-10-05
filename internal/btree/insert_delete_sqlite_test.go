@@ -236,3 +236,6 @@ func TestSqlite_InsertDelete_LargeScaleMultiNamespace(t *testing.T) {
 	tx, err = db.BeginWrite()
 	require.NoError(t, err)
 	ns2, err = db.getNamespaceLocked("t2")
+	require.NoError(t, err)
+	require.NoError(t, tx.Put(ns2, key2, make([]byte, 8)))
+	require.NoError(t, tx.Commit())
