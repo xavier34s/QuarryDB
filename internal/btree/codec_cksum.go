@@ -40,3 +40,4 @@ type cksumCodec struct {
 }
 
 // newCksumCodec returns a cksumCodec with verify-on-read enabled.
+func newCksumCodec() *cksumCodec {
