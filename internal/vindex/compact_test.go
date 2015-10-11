@@ -41,3 +41,4 @@ func TestVindexCompact(t *testing.T) {
 			live[i] = repl[i]
 		}
 	}
+	require.NoError(t, wtx.Commit())

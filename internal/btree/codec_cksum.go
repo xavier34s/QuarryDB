@@ -41,3 +41,7 @@ type cksumCodec struct {
 
 // newCksumCodec returns a cksumCodec with verify-on-read enabled.
 func newCksumCodec() *cksumCodec {
+	c := &cksumCodec{}
+	c.verify.Store(1)
+	return c
+}
