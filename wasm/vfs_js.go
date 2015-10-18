@@ -20,3 +20,7 @@ func awaitPromise(promise js.Value) (js.Value, error) {
 	})
 	catch := js.FuncOf(func(this js.Value, args []js.Value) any {
 		jsErr = fmt.Errorf("%s", args[0].Call("toString").String())
+		close(ch)
+		return nil
+	})
+	promise.Call("then", then).Call("catch", catch)

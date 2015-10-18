@@ -27,3 +27,5 @@ func TestParserPool_GetPut(t *testing.T) {
 	v, err := p.Parse(encoded)
 	require.NoError(t, err)
 	assert.Equal(t, "hello", string(v.GetStringBytes()))
+
+	// Seed p with observable state before Put so any returned pointer that
