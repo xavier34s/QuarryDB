@@ -25,3 +25,5 @@ func TestParserPool_GetPut(t *testing.T) {
 	// Prove the fresh parser actually works.
 	encoded := MustParseJson(`"hello"`).MarshalTo(nil)
 	v, err := p.Parse(encoded)
+	require.NoError(t, err)
+	assert.Equal(t, "hello", string(v.GetStringBytes()))

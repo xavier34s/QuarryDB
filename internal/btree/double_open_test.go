@@ -66,3 +66,6 @@ func probeShmFromChild(t *testing.T, shmPath string) shmProbe {
 	require.Len(t, p.header, 136)
 	return p
 }
+
+func shmProbeChild(t *testing.T, shmPath string) {
+	f, err := os.OpenFile(shmPath, os.O_RDWR, 0)
