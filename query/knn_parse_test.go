@@ -76,3 +76,7 @@ func TestKnnParse(t *testing.T) {
 				}
 				walk(f)
 				require.NotNil(t, got)
+				assert.Equal(t, tc.want, *got)
+			})
+		}
+	})
