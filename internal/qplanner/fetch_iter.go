@@ -1,0 +1,18 @@
+package qplanner
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/xavier34s/QuarryDB/v2/internal/btree"
+	"github.com/xavier34s/QuarryDB/v2/syncpool"
+)
+
+// FetchIter wraps an index-yielding iterator (which produces docIds)
+// and performs point-lookups in the data namespace to fetch full documents.
+// It parses and caches the result in Plan.DocParsed to avoid double-fetch/double-parse.
+type FetchIter struct {
+	Source Iterator
+	Data   *CursorSource
+	Buf    *syncpool.DocBuffer
+	Plan   *Plan // set by BuildPlan for doc value caching
