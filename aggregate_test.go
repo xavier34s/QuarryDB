@@ -178,3 +178,6 @@ func TestCollection_Aggregate_IndexPushdown(t *testing.T) {
 	assert.True(t, used, "prefix $match/$sort must use the cat,v index:\n%s", explain.Plan)
 	assert.Contains(t, explain.Plan, "Pushdown: filter=")
 	assert.Contains(t, explain.Plan, "limit=3")
+	assert.Contains(t, explain.Plan, "Stages:")
+	assert.Contains(t, explain.Plan, "$group")
+
