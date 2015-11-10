@@ -26,3 +26,6 @@ func TestFacetStage(t *testing.T) {
 		assert.Equal(t, jsonRows(t, `{
 			"count": [{"n":4}],
 			"sums": [{"id":"a","total":40},{"id":"b","total":60}],
+			"top2": [{"v":40},{"v":30}],
+			"big": [{"n":2}]
+		}`), got)
