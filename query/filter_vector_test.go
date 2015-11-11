@@ -37,3 +37,6 @@ func TestComp_VectorIsNotOrdered(t *testing.T) {
 		// NOTE: the operand-side family ({"n":{"$lt":{"$vector":[..]}}}) is not here
 		// because it no longer PARSES — see TestParse_VectorOperandNotOrderable. Its
 		// eval-time guard, which is what protects hand-built filters, is exercised by
+		// TestComp_VectorIsNotOrdered_HandBuilt.
+
+		// --- equality stays byte equality: a vector IS comparable for $eq/$ne ---

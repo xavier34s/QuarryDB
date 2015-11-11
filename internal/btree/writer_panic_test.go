@@ -1,0 +1,61 @@
+package btree
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// A panic inside Commit/Rollback (btree code can panic on corrupt pages) must
+// not leak writeMu/db.mu: the tx has already marked itself closed, so a later
+// Rollback is an ErrTxClosed no-op and no caller-side recover can release the
+// locks — every subsequent BeginWrite and Close would deadlock permanently.
+// The release lives in a defer; these tests panic at the exact pre-pager spot
+// via testWriterFinishHook and then require the DB to keep working.
+
+func testWriterPanicReleasesLocks(t *testing.T, finish func(tx *WriteTx) error) {
+	db := tempDB(t)
+
+	// A committed row from before the panic must survive it.
+	wtx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns, err := wtx.CreateNamespace("t")
+	require.NoError(t, err)
+	require.NoError(t, wtx.Put(ns, []byte("k0"), []byte("v0")))
+	require.NoError(t, wtx.Commit())
+
+	wtx, err = db.BeginWrite()
+	require.NoError(t, err)
+	ns, err = wtx.GetNamespace("t")
+	require.NoError(t, err)
+	require.NoError(t, wtx.Put(ns, []byte("k1"), []byte("v1")))
+
+	testWriterFinishHook = func() { panic("injected pager panic") }
+	defer func() { testWriterFinishHook = nil }()
+	func() {
+		defer func() {
+			require.NotNil(t, recover(), "the injected panic must propagate to the caller")
+		}()
+		_ = finish(wtx)
+	}()
+	testWriterFinishHook = nil
+
+	// The headline symptom: BeginWrite and Close deadlocked forever. Run the
+	// full cycle in a goroutine and require it to finish.
+	done := make(chan error, 1)
+	go func() {
+		wtx2, werr := db.BeginWrite()
+		if werr != nil {
+			done <- werr
+			return
+		}
+		ns2, werr := wtx2.GetNamespace("t")
+		if werr != nil {
+			_ = wtx2.Rollback()
+			done <- werr
+			return
+		}
+		if werr = wtx2.Put(ns2, []byte("k2"), []byte("v2")); werr != nil {
+			_ = wtx2.Rollback()
