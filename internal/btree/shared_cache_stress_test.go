@@ -270,3 +270,6 @@ func TestSharedCache_WriterGetWritablePageAfterSpillEvict(t *testing.T) {
 
 // -------------------------------------------------------------------
 // Flow 3: Concurrent dirty flag observation
+//
+// Writer dirties pages while readers read via their private caches.
+// Verify per-connection isolation prevents data races.

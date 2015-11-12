@@ -93,3 +93,6 @@ func TestCacheInvalidation_MultiProcess_DetectsExternalWrite(t *testing.T) {
 	// DB2 should detect staleness (external write)
 	rtx2, err = db2.BeginRead()
 	require.NoError(t, err)
+	assert.True(t, rtx2.IsDataStale(), "db2 should be stale after db1's write")
+	require.NoError(t, rtx2.Rollback())
+}
