@@ -30,3 +30,5 @@ func TestBackupWriterCacheBounded(t *testing.T) {
 	require.NoError(t, err)
 	fat := make([]byte, 400)
 	for i := 0; i < 2000; i++ {
+		require.NoError(t, stx.Put(ns, fmt.Appendf(nil, "key-%05d", i), fat))
+	}

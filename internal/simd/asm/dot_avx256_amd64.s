@@ -43,3 +43,7 @@ LBB0_9:
 	LONG $0x20f98341               // cmpl	$32, %r9d
 	JB   LBB0_10
 	LONG $0xe0498d41               // leal	-32(%r9), %ecx
+	WORD $0xc1f6; BYTE $0x20       // testb	$32, %cl
+	JNE  LBB0_12
+	LONG $0x1f10fcc5               // vmovups	(%rdi), %ymm3
+	LONG $0x5710fcc5; BYTE $0x20   // vmovups	32(%rdi), %ymm2
