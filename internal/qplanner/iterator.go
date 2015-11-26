@@ -61,3 +61,5 @@ type CountableIterator interface {
 //     stream exactly where the skip stopped: the next Next() yields the
 //     first row that was NOT skipped. This makes the handoff to the
 //     per-row remainder skip seamless.
+//
+//   - CORRECTNESS: an implementation must only count a skipped index
