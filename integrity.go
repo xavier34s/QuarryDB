@@ -18,3 +18,5 @@ import (
 // (https://sqlite.org/cksumvfs.html), generalized to also surface AEAD
 // authentication failures via VerifyIntegrity / IntegrityMode.
 
+// IntegrityErrorKind discriminates per-page failure types.
+type IntegrityErrorKind int

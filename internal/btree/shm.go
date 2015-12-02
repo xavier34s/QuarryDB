@@ -43,3 +43,7 @@ func newHeapShm() shm {
 	return &inProcessShm{
 		regions: make([][]byte, 0, shmMaxRegions),
 	}
+}
+
+// inProcessShm implements shm using heap memory with in-process locks only.
+// No file I/O or syscalls are needed, making it much faster for single-process use.

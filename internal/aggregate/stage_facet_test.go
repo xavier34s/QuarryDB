@@ -29,3 +29,4 @@ func TestFacetStage(t *testing.T) {
 			"top2": [{"v":40},{"v":30}],
 			"big": [{"n":2}]
 		}`), got)
+	})
