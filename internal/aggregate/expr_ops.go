@@ -255,3 +255,7 @@ func (e *ArithExpr) Eval(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, err
 }
 
 // evalAdd sums numeric operands; at most one dateTime operand shifts by that
+// sum of millis (fraction truncated). Two dateTimes, any other non-numeric
+// operand and overflow → null.
+func (e *ArithExpr) evalAdd(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, error) {
+	var (

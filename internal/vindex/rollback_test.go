@@ -26,3 +26,7 @@ func rbID(i int) []byte {
 // A search inside a write tx must see the tx's own (uncommitted) inserts via
 // direct btree reads — the hybrid RAM caches are bypassed on a writer's view.
 func TestSearchInsideWriteTxSeesOwnInsert(t *testing.T) {
+	const dim = 8
+	db, err := btree.Open(":memory:", btree.Options{InMemory: true})
+	require.NoError(t, err)
+	defer db.Close()
