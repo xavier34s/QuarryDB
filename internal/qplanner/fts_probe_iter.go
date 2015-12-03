@@ -80,3 +80,4 @@ type FtsProbeIter struct {
 	TopK int
 	Rank bool
 
+	inited bool

@@ -29,3 +29,4 @@ func TestParserPool_GetPut(t *testing.T) {
 	assert.Equal(t, "hello", string(v.GetStringBytes()))
 
 	// Seed p with observable state before Put so any returned pointer that
+	// equals p definitionally came from the pool.
