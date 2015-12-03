@@ -48,3 +48,7 @@ func prepareBenchDBWithLargeWAL(b *testing.B, disableAutoCheckpoint bool) (*DB, 
 		requireNoErrorB(b, wtx.Commit())
 	}
 	return db, ns, keys, path
+}
+
+func reportWALMetrics(b *testing.B, db *DB, path string) {
+	b.Helper()
