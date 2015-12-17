@@ -90,3 +90,6 @@ func jsonRows(t *testing.T, jsons ...string) []string {
 func TestMatchStage(t *testing.T) {
 	src := newSliceSource(`{"id":1,"a":1}`, `{"id":2,"a":5}`, `{"id":3,"a":10}`)
 	got := runPipeline(t, src, `[{"$match": {"a": {"$gte": 5}}}]`, Limits{})
+	assert.Equal(t, jsonRows(t, `{"id":2,"a":5}`, `{"id":3,"a":10}`), got)
+}
+

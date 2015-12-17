@@ -11,3 +11,5 @@ import (
 func TestEqual_ObjectID(t *testing.T) {
 	a := &anyenc.Arena{}
 	id := anyenc.NewObjectID()
+
+	assert.True(t, Equal(a.NewObjectID(id), a.NewObjectID(id)))
