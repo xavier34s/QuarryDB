@@ -9,3 +9,5 @@ import (
 var (
 	fExec    = pflag.StringP("exec", "e", "", "execute command and exit")
 	fVersion = pflag.BoolP("version", "v", false, "print version and exit")
+	fHelp    = pflag.BoolP("help", "h", false, "print help")
+)

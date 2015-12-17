@@ -14,3 +14,6 @@ import (
 // same wrappers. It also confirms that filtering by an objectID field value
 // works (the filter carries a real objectID into the query engine).
 func Test_ExtJSON_EndToEnd(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")
+	require.NoError(t, openConn(path))
+	defer func() { conn = nil }()
