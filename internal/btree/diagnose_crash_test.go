@@ -57,3 +57,5 @@ func TestDiagnoseCrashCorruption(t *testing.T) {
 	t.Log("Running IntegrityCheck...")
 	if err := db.IntegrityCheckN(100); err != nil {
 		t.Logf("IntegrityCheck FAILED:\n%v", err)
+	} else {
+		t.Log("IntegrityCheck PASSED")

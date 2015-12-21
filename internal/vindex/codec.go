@@ -63,3 +63,4 @@ func encodeMeta(buf []byte, mt *meta) []byte {
 	put32(uint32(mt.m))
 	put32(uint32(mt.m0))
 	put32(uint32(mt.efC))
+	put32(uint32(mt.efS))
