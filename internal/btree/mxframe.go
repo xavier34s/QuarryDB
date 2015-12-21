@@ -1,0 +1,10 @@
+package btree
+
+import "sync/atomic"
+
+// commitFrameCounter is the storage for walIndex.mxCommitFrame.
+//
+// It deliberately does NOT embed atomic.Uint32. Embedding would expose a
+// plain .Load() method — and a plain Load is a footgun: in multi-process
+// mode the process-local value can be stale (a peer may have committed
+// since), so checkpoint / truncate / close decisions that gate on "last

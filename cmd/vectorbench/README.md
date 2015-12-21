@@ -1,0 +1,14 @@
+# vectorbench
+
+A self-contained benchmark for the experimental quarrydb vector (HNSW) search
+package. Builds to a single **static, CGO-free** binary you can copy to slow or
+low-power hardware and run without the repo, a network, or the Go toolchain on
+the target.
+
+## Build
+
+```bash
+# for the host
+go build -o vectorbench ./cmd/vectorbench
+
+# cross-compile (no CGO, so this just works from any host)

@@ -39,3 +39,7 @@ func testChachaRoundTrip(t *testing.T, c Codec) {
 	srcCopy := make([]byte, pageSize)
 	copy(srcCopy, src)
 	dst := make([]byte, pageSize)
+	ct, err := c.Encrypt(dst, src, 7, &aeadScratch{})
+	if err != nil {
+		t.Fatalf("Encrypt: %v", err)
+	}
