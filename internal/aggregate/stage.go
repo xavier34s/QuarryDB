@@ -1,0 +1,36 @@
+package aggregate
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+	"github.com/xavier34s/QuarryDB/v2/syncpool"
+)
+
+// ctxCheckEvery is how often (in consumed rows) blocking stages poll
+// Ctx.Context for cancellation while draining upstream.
+const ctxCheckEvery = 4096
+
+// Stage is a pull-driven aggregation operator over anyenc documents.
+//
+// The chain is strictly synchronous: a stage produces a row only when its
+// consumer asks for one, so row lifetimes are phase-locked across the chain.
+type Stage interface {
+	// Next returns the next document, or (nil, nil) at the end of the stream.
+	// The returned value is valid only until the next Next call on this stage.
+	Next(ctx *Ctx) (*anyenc.Value, error)
+
+	// Close releases stage resources. It must be safe to call multiple times
+	// and after a mid-stream abort.
+	Close()
+
+	// String describes the stage for Explain output. Never called on the hot
+	// path.
+	fmt.Stringer
+}
+
+// Ctx carries per-pipeline shared state through the stage chain.
+//
+// RowArena ownership: the arena is reset only by the current "row owner" —
+// the source stage (once per source row), a blocking stage on its output side

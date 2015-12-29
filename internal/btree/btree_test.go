@@ -593,3 +593,6 @@ func TestDeleteAllKeys(t *testing.T) {
 		require.NoError(t, err)
 		assert.False(t, has)
 	}
+	require.NoError(t, tx.Commit())
+}
+
