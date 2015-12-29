@@ -30,3 +30,4 @@ func TestFacetStage(t *testing.T) {
 			"big": [{"n":2}]
 		}`), got)
 	})
+	t.Run("empty input", func(t *testing.T) {
