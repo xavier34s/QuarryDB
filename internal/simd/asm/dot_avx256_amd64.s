@@ -47,3 +47,7 @@ LBB0_9:
 	JNE  LBB0_12
 	LONG $0x1f10fcc5               // vmovups	(%rdi), %ymm3
 	LONG $0x5710fcc5; BYTE $0x20   // vmovups	32(%rdi), %ymm2
+	LONG $0x4f10fcc5; BYTE $0x40   // vmovups	64(%rdi), %ymm1
+	LONG $0x4710fcc5; BYTE $0x60   // vmovups	96(%rdi), %ymm0
+	LONG $0xe457d8c5               // vxorps	%xmm4, %xmm4, %xmm4
+	LONG $0x985de2c4; BYTE $0x1e   // vfmadd132ps	(%rsi), %ymm4, %ymm3
