@@ -72,3 +72,7 @@ func TestEncryption_WrongPassphraseFails(t *testing.T) {
 		defer db2.Close()
 		_, openErr := db2.OpenCollection(context.Background(), "any")
 		assert.Error(t, openErr, "expected failure when opening collection with wrong key")
+	}
+}
+
+func TestEncryption_MissingPassphraseFails(t *testing.T) {

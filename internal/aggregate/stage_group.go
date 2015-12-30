@@ -35,3 +35,6 @@ type GroupStage struct {
 	groups []groupRec
 	keyBuf []byte
 
+	scratch   []byte
+	keyParser anyenc.Parser
+

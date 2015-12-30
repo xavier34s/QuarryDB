@@ -65,3 +65,5 @@ func initPageBufferPool(pageSize uint32) error {
 			return nil
 		}
 	}
+}
+
