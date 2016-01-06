@@ -39,3 +39,5 @@ LBB0_3:
 	WORD $0xeb0901df // cmp	x14, x9
 	WORD $0x4cdf29b0 // ld1	{ v16.4s, v17.4s, v18.4s, v19.4s }, [x13],
 	WORD $0x6e30dc94 // fmul	v20.4s, v4.4s, v16.4s
+	WORD $0x6e31dcb5 // fmul	v21.4s, v5.4s, v17.4s
+	WORD $0x6e32dcd6 // fmul	v22.4s, v6.4s, v18.4s

@@ -181,3 +181,4 @@ func TestSearchCorrupt_SearchLeafWithOverflow_LeafFullKeyError(t *testing.T) {
 	bt := &btree{pager: p, rootPage: pg.pgno, writable: true}
 	usableSize := bt.usablePageSize()
 	maxLocal := maxLocalPayload(usableSize)
+
