@@ -38,3 +38,5 @@ type GroupStage struct {
 	scratch   []byte
 	keyParser anyenc.Parser
 
+	built bool
+	emit  int
