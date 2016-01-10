@@ -38,3 +38,4 @@ func Dot_Neon(x []float32, y []float32) float32 {
 		// manually inlined dot8(x, y)
 		sum := x[7]*y[7] + x[6]*y[6]
 		return dot6[float32, float32](x, y) + sum
+	case 10:

@@ -1,0 +1,28 @@
+package btree
+
+import (
+	"encoding/binary"
+	"fmt"
+
+	"golang.org/x/crypto/chacha20poly1305"
+)
+
+// chachaCodec wraps either ChaCha20-Poly1305 (12-byte nonce) or
+// XChaCha20-Poly1305 (24-byte nonce). Per-page layout:
+//
+//	[ciphertext][tag (16)][nonce (nonceLen)][padding]
+//
+// Total overhead is rounded up to a multiple of 16 for AES-block-aligned
+// reserved-area semantics inherited from SQLCipher conventions.
+type chachaCodec struct {
+	aead interface {
+		Seal(dst, nonce, plaintext, additionalData []byte) []byte
+		Open(dst, nonce, ciphertext, additionalData []byte) ([]byte, error)
+		NonceSize() int
+		Overhead() int
+	}
+	nonces   *noncePool
+	nonceLen int
+	overhead int
+	onErrorField
+}
