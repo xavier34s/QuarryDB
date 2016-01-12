@@ -459,3 +459,7 @@ func (db *DB) releaseWriterLocks(pager *pager, slot int, pre, post func()) bool 
 }
 
 // writerUnwind returns the panic-unwind discard step for releaseWriterLocks:
+// pager.unwindWriter behind a shield. The shield does NOT swallow silently —
+// a secondary failure here means the WAL write lock may still be held
+// (blocking every future writer in every process), so it is recorded for
+// monitoring (LastWriterUnwindError) while the ORIGINAL panic, which the

@@ -30,3 +30,5 @@ func TestSearchInsideWriteTxSeesOwnInsert(t *testing.T) {
 	db, err := btree.Open(":memory:", btree.Options{InMemory: true})
 	require.NoError(t, err)
 	defer db.Close()
+
+	rng := rand.New(rand.NewSource(7))
