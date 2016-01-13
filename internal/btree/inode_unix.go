@@ -10,3 +10,6 @@ import (
 
 // fileIdentityKey derives a process-stable identity key for a file from its
 // os.FileInfo, using the (device, inode) pair — the same identity os.SameFile
+// compares. Two paths that resolve to the same physical file (symlink,
+// hardlink, bind-mount, distinct mount paths, /proc/self/fd aliases, …) yield
+// the same key even though their lexical paths differ. This is what SQLite's
