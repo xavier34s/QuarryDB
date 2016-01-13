@@ -249,3 +249,6 @@ func TestQRM_SingleField_MixedTypeOrdering(t *testing.T) {
 		`{"id":5,"a":"abc"}`,
 		`{"id":6,"a":true}`,
 		`{"id":7,"a":false}`,
+		`{"id":8,"a":2.5}`,
+	}
+	for _, field := range []string{"a", "-a"} {
