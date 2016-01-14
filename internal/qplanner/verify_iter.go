@@ -1,0 +1,15 @@
+package qplanner
+
+import (
+	"fmt"
+
+	"github.com/xavier34s/QuarryDB/v2/internal/btree"
+)
+
+// VerifyIter wraps an index-yielding iterator and verifies each candidate docId
+// against a secondary index. For each docId from the source, it builds a
+// verification key (prefix + docId) and checks if it exists in the verify namespace.
+// This avoids document fetches for count queries where the chosen index doesn't
+// cover all filter fields but single-field indexes exist for uncovered fields.
+type VerifyIter struct {
+	Source   Iterator
