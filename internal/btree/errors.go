@@ -1,0 +1,34 @@
+package btree
+
+import "errors"
+
+var (
+	// ErrCorrupt indicates the database file is corrupted.
+	ErrCorrupt = errors.New("btree: database is corrupt")
+
+	// ErrSQLiteFormat reports a file carrying SQLite's header magic — an
+	// quarrydb v1 database. Deliberately NOT wrapping ErrCorrupt: the file is
+	// intact, only older, and a caller that responds to corruption by discarding
+	// and rebuilding the database must not be told to throw it away.
+	ErrSQLiteFormat = errors.New("btree: SQLite-format file (quarrydb v1 database)")
+
+	// ErrReadOnly indicates a write was attempted on a read-only transaction.
+	ErrReadOnly = errors.New("btree: read-only transaction")
+
+	// ErrTxClosed indicates the transaction has already been closed.
+	ErrTxClosed = errors.New("btree: transaction closed")
+
+	// ErrKeyNotFound indicates the requested key was not found.
+	ErrKeyNotFound = errors.New("btree: key not found")
+
+	// ErrKeyExists indicates the key already exists (for unique insert).
+	ErrKeyExists = errors.New("btree: key already exists")
+
+	// ErrNamespaceNotFound indicates the namespace does not exist.
+	ErrNamespaceNotFound = errors.New("btree: namespace not found")
+
+	// ErrNamespaceExists indicates the namespace already exists.
+	ErrNamespaceExists = errors.New("btree: namespace already exists")
+
+	// ErrInvalidSavepoint indicates an invalid savepoint ID was used.
+	ErrInvalidSavepoint = errors.New("btree: invalid savepoint")

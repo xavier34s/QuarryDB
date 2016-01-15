@@ -71,3 +71,5 @@ document from a counter in `fts:meta`.
 
 ## Postings layout: bounded chunks
 
+Two obvious layouts are both traps:
+

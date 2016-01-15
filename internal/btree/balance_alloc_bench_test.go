@@ -1,0 +1,18 @@
+package btree
+
+import (
+	"encoding/binary"
+	"path/filepath"
+	"testing"
+)
+
+// numIVFCells approximates an IVF nlist for ~40k vectors (sqrt(n)-ish).
+const numIVFCells = 196
+
+// BenchmarkBalanceAlloc_IVFCellInterleaved reproduces the IVF-SQ :cell write
+// path allocation profile. The :cell key is cellID‖label and the build loop
+// iterates by label (build order), assigning each vector to its IVF cell — so
+// inserts are INTERLEAVED across many cell prefixes, not globally ascending.
+// That scatters inserts across many active rightmost-of-prefix leaves and drives
+// the GENERAL balanceNonroot sibling-gather path (collectLeafCells x3 per balance
+// + rewriteParentAfterBalance) — not the splitLeafRightmostAppend fast path a
