@@ -104,3 +104,4 @@ func (s *IndexSketch) NumLevels() int { return s.Levels }
 // and should be re-accrued by a full rescan.
 func (s *IndexSketch) NeedsRebuild() bool { return s.needsRebuild.Load() }
 
+// MarkRebuilt clears the rebuild flag after a rescan has repopulated the

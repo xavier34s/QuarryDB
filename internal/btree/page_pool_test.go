@@ -57,3 +57,7 @@ func TestPagePoolRecycling(t *testing.T) {
 	rtx3, err := db.BeginRead()
 	require.NoError(t, err)
 	for i := 0; i < 100; i++ {
+		v, err := rtx3.Get(ns, []byte(fmt.Sprintf("key-%04d", i)))
+		require.NoError(t, err)
+		assert.Equal(t, fmt.Sprintf("val-%04d", i), string(v))
+	}
