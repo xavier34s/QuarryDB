@@ -1,0 +1,14 @@
+package anyencutil
+
+import (
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
+
+// Copy deep-copies v onto arena a and returns the new value. The result is
+// valid until Reset is called on a; it shares no memory with v, so v may come
+// from a transient parser/arena that is reused afterwards.
+//
+// A nil v returns nil.
+func Copy(a *anyenc.Arena, v *anyenc.Value) *anyenc.Value {
+	if v == nil {
+		return nil
