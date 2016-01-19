@@ -81,3 +81,4 @@ type FtsProbeIter struct {
 	Rank bool
 
 	inited bool
+	prober FtsProber

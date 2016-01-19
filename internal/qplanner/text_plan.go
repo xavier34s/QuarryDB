@@ -105,3 +105,4 @@ func buildTextPlan(params *PlanParams) *Plan {
 	}
 	if pOther <= 0 {
 		pOther = 0.0001
+	}

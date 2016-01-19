@@ -41,3 +41,7 @@ var dmsMPOpts = Options{
 //  3. Parent verifies the shm was never reset (size still > 3), reads the
 //     child's row, and commits again over the intact index.
 func TestMultiProcessDMSLiveAttachDoesNotTruncate(t *testing.T) {
+	if dbPath := os.Getenv("TEST_DMS_LIVE_DB_PATH"); dbPath != "" {
+		// === CHILD ===
+		db, err := testOpen(t, dbPath, dmsMPOpts)
+		require.NoError(t, err)
