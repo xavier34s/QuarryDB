@@ -1,0 +1,17 @@
+# IVF-SQ: Production Assessment & TODOs
+
+IVF-SQ (`VectorModeIVFSQ`) is the IVF mode (IVF-PQ was removed) and what
+Anytype-style local-first workloads run. Assessment from the quarrydb-tests cross-machine runs
+on f414ff6 (r9950x, r3900x Win+Linux dual-boot, p14, hp; real embeddinggemma
+corpus, 20k × 768 unless noted). Result files:
+quarrydb-tests `results/dist-runs/`, findings in PERF-1..3.
+
+## Why it is the favourite (measured)
+
+- Fastest indexed build: ~9.7k docs/s bulk at 20k×768 (11.9k/s at dim 128);
+  incremental inserts don't pay HNSW graph maintenance.
+- Smallest index: ~3.5x smaller than f32 HNSW (int8 vectors per cell,
+  no graph).
+- Plain kNN 1.2–1.5 ms/q at 20k×768 on every machine, on par with HNSW-int8 —
+  and OS-neutral: no Windows penalty (f32 HNSW is ~2.5x slower on Windows on
+  identical hardware; see quarrydb-tests PERF-2).
