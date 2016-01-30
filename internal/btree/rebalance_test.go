@@ -33,3 +33,4 @@ func TestRebalanceEmptyPageRemoval(t *testing.T) {
 	require.NoError(t, tx2.Commit())
 
 	// Tree should still be consistent (root page exists)
+	rtx, err := db.BeginRead()
