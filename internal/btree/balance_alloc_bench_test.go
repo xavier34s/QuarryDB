@@ -16,3 +16,6 @@ const numIVFCells = 196
 // That scatters inserts across many active rightmost-of-prefix leaves and drives
 // the GENERAL balanceNonroot sibling-gather path (collectLeafCells x3 per balance
 // + rewriteParentAfterBalance) — not the splitLeafRightmostAppend fast path a
+// single ascending stream would hit. Records are ~772 bytes (4 + 768 int8, fits
+// locally). Run with -benchmem / -memprofile to inspect the balance subtree.
+func BenchmarkBalanceAlloc_IVFCellInterleaved(b *testing.B) {

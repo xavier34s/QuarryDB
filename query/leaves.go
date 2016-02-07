@@ -55,3 +55,7 @@ func okElem(f Filter, v *anyenc.Value, docBuf *syncpool.DocBuffer) bool {
 	}
 	return f.Ok(v, docBuf)
 }
+
+// okLeaves is the positive rule: any leaf satisfies f.
+func okLeaves(f Filter, leaves []anyenc.Leaf, docBuf *syncpool.DocBuffer) bool {
+	if lf, ok := f.(LeafFilter); ok {
