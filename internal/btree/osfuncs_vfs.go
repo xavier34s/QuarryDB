@@ -17,3 +17,7 @@ var (
 	fdatasync  = defaultFdatasync
 )
 
+// SetVFS replaces OS-level operations for testing. Nil fields keep defaults.
+func SetVFS(vfs VFS) {
+	if vfs.OpenFile != nil {
+		osOpenFile = vfs.OpenFile

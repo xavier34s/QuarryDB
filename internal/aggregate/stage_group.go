@@ -40,3 +40,4 @@ type GroupStage struct {
 
 	built bool
 	emit  int
+}

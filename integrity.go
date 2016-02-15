@@ -20,3 +20,6 @@ import (
 
 // IntegrityErrorKind discriminates per-page failure types.
 type IntegrityErrorKind int
+
+const (
+	// IntegrityKindUnknown is reserved.
