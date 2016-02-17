@@ -209,3 +209,6 @@ func (bt *btree) balanceNonroot(parentPg *page, parentIdx int, isRoot bool, pare
 	} else {
 		if parentIdx == 0 {
 			nxDiv = 0
+		} else if parentIdx == i {
+			nxDiv = i - 2
+		} else {

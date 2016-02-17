@@ -91,3 +91,4 @@ func AppendChunk(dst []byte, postings []Posting) []byte {
 		}
 
 		var prevPos uint32
+		for j, pos := range p.Positions {
