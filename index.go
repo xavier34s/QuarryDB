@@ -310,3 +310,5 @@ func newIndex(c *collection, collName string, info IndexInfo, ns *btree.Namespac
 	idx = &index{
 		info:       info,
 		c:          c,
+		ns:         ns,
+		nsName:     indexNsName(collName, info.Name),

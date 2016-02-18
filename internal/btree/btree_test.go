@@ -596,3 +596,6 @@ func TestDeleteAllKeys(t *testing.T) {
 	require.NoError(t, tx.Commit())
 }
 
+// === Transaction Tests ===
+
+func TestRollback(t *testing.T) {
