@@ -133,3 +133,5 @@ func newFtsIndex(c *collection, collName string, info IndexInfo) (*ftsIndex, err
 		if slices.Contains(fields, "") {
 			return nil, errors.New("fts: invalid index field: '" + field + "'")
 		}
+		fx.fieldPaths = append(fx.fieldPaths, fields)
+	}
