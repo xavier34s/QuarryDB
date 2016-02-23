@@ -1,0 +1,152 @@
+package btree
+
+import (
+	"bytes"
+	"fmt"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestOverflowPutGet(t *testing.T) {
+	db, ns := tempDBWithNS(t, "data")
+
+	// Create a 10KB value (much larger than maxLocal ~1001 bytes for 4KB pages)
+	bigValue := bytes.Repeat([]byte("ABCDEFGHIJ"), 1024) // 10KB
+
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns2, _ := db.getNamespaceLocked("data")
+	require.NoError(t, tx.Put(ns2, []byte("bigkey"), bigValue))
+	require.NoError(t, tx.Commit())
+
+	// Read it back
+	rtx, err := db.BeginRead()
+	require.NoError(t, err)
+	ns3, _ := db.getNamespaceLocked("data")
+	got, err := rtx.Get(ns3, []byte("bigkey"))
+	require.NoError(t, err)
+	assert.Equal(t, bigValue, got)
+	require.NoError(t, rtx.Rollback())
+	require.NoError(t, db.IntegrityCheck())
+	_ = ns
+}
+
+func TestOverflowUpdateLargeToSmall(t *testing.T) {
+	db, ns := tempDBWithNS(t, "data")
+
+	bigValue := bytes.Repeat([]byte("X"), 5000)
+	smallValue := []byte("tiny")
+
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns2, _ := db.getNamespaceLocked("data")
+
+	// Insert large value
+	require.NoError(t, tx.Put(ns2, []byte("key"), bigValue))
+
+	// Update to small value (should free overflow pages)
+	require.NoError(t, tx.Put(ns2, []byte("key"), smallValue))
+
+	got, err := tx.Get(ns2, []byte("key"))
+	require.NoError(t, err)
+	assert.Equal(t, smallValue, got)
+	require.NoError(t, tx.Commit())
+	require.NoError(t, db.IntegrityCheck())
+	_ = ns
+}
+
+func TestOverflowUpdateSmallToLarge(t *testing.T) {
+	db, ns := tempDBWithNS(t, "data")
+
+	smallValue := []byte("tiny")
+	bigValue := bytes.Repeat([]byte("Y"), 8000)
+
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns2, _ := db.getNamespaceLocked("data")
+
+	require.NoError(t, tx.Put(ns2, []byte("key"), smallValue))
+	require.NoError(t, tx.Put(ns2, []byte("key"), bigValue))
+
+	got, err := tx.Get(ns2, []byte("key"))
+	require.NoError(t, err)
+	assert.Equal(t, bigValue, got)
+	require.NoError(t, tx.Commit())
+	require.NoError(t, db.IntegrityCheck())
+	_ = ns
+}
+
+func TestOverflowDelete(t *testing.T) {
+	db, ns := tempDBWithNS(t, "data")
+
+	bigValue := bytes.Repeat([]byte("Z"), 10000)
+
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns2, _ := db.getNamespaceLocked("data")
+	require.NoError(t, tx.Put(ns2, []byte("bigkey"), bigValue))
+	require.NoError(t, tx.Commit())
+
+	// Delete the key (should free overflow pages)
+	tx2, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns3, _ := db.getNamespaceLocked("data")
+	require.NoError(t, tx2.Delete(ns3, []byte("bigkey")))
+	require.NoError(t, tx2.Commit())
+
+	// Verify it's deleted
+	rtx, err := db.BeginRead()
+	require.NoError(t, err)
+	ns4, _ := db.getNamespaceLocked("data")
+	_, err = rtx.Get(ns4, []byte("bigkey"))
+	assert.ErrorIs(t, err, ErrKeyNotFound)
+	require.NoError(t, rtx.Rollback())
+
+	// Verify overflow pages were freed (freelist should have entries)
+	assert.True(t, db.pager.header.TotalFreelistPgs > 0)
+	_ = ns
+}
+
+func TestOverflowCursor(t *testing.T) {
+	db, ns := tempDBWithNS(t, "data")
+
+	// Insert a mix of normal and overflow values
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns2, _ := db.getNamespaceLocked("data")
+
+	for i := range 20 {
+		k := fmt.Appendf(nil, "key-%02d", i)
+		var v []byte
+		if i%3 == 0 {
+			// Large value (overflow)
+			v = bytes.Repeat([]byte(fmt.Sprintf("%02d", i)), 3000)
+		} else {
+			// Small value (no overflow)
+			v = fmt.Appendf(nil, "val-%02d", i)
+		}
+		require.NoError(t, tx.Put(ns2, k, v))
+	}
+	require.NoError(t, tx.Commit())
+
+	// Iterate with cursor and verify all values
+	rtx, err := db.BeginRead()
+	require.NoError(t, err)
+	ns3, _ := db.getNamespaceLocked("data")
+	cur := rtx.NewCursor(ns3)
+
+	count := 0
+	for err := cur.First(); err == nil && cur.Valid(); err = cur.Next() {
+		k, kerr := cur.Key()
+		require.NoError(t, kerr)
+		v, verr := cur.Value()
+		require.NoError(t, verr)
+
+		i := count
+		expectedKey := fmt.Appendf(nil, "key-%02d", i)
+		assert.Equal(t, expectedKey, k)
+
+		if i%3 == 0 {

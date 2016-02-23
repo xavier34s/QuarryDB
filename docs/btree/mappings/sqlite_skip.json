@@ -429,3 +429,4 @@
         "func": "sqlite3BtreeSetMmapLimit"
       },
       {
+        "file": "btree.c",
