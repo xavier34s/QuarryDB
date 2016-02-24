@@ -1,0 +1,13 @@
+{
+  "indexes": [["score"], ["age"], ["name"]],
+  "data": [
+    {"id": 1, "score": 10, "age": 20, "name": "alice"},
+    {"id": 2, "score": 20, "age": 30, "name": "bob"},
+    {"id": 3, "score": 10, "age": 30, "name": "charlie"},
+    {"id": 4, "score": 30, "age": 20, "name": "dave"},
+    {"id": 5, "score": 10, "age": 70, "name": "eve"},
+    {"id": 6, "score": 20, "age": 70, "name": "frank"},
+    {"id": 7, "score": 30, "age": 30, "name": "grace"},
+    {"id": 8, "score": 10, "age": 40, "name": "heidi"},
+    {"id": 9, "score": 20, "age": 20, "name": "ivan"},
+    {"id": 10, "score": 30, "age": 70, "name": "judy"}

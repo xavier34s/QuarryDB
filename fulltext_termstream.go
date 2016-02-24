@@ -35,3 +35,7 @@ func newTermStream(tx *btree.ReadTx, ns *btree.Namespace, term string) *termStre
 		term:   term,
 		prefix: postingsTermPrefix(nil, term),
 	}
+	if err := ts.cur.Seek(ts.prefix); err != nil {
+		ts.err = err
+		return ts
+	}
