@@ -127,3 +127,7 @@ func (fx *ftsIndex) newFtsProber(tx *btree.ReadTx, text query.Text) (*ftsProber,
 	if err != nil {
 		return nil, err
 	}
+	avgdl := float64(totalTokens) / float64(n)
+	if avgdl == 0 || math.IsNaN(avgdl) {
+		avgdl = 1
+	}

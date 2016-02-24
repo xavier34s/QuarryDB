@@ -43,3 +43,6 @@ func TestShmHashTableOverwrite(t *testing.T) {
 	// Should find the latest frame
 	assert.Equal(t, uint32(5), mustShmHashGet(t, wi, 10, 10, 1))
 
+	// With maxFrame=3, should find frame 1
+	assert.Equal(t, uint32(1), mustShmHashGet(t, wi, 10, 3, 1))
+}

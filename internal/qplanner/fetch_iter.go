@@ -16,3 +16,7 @@ type FetchIter struct {
 	Data   *CursorSource
 	Buf    *syncpool.DocBuffer
 	Plan   *Plan // set by BuildPlan for doc value caching
+}
+
+func (it *FetchIter) Next() (key []byte, docId []byte, multiKey bool, err error) {
+	perf := perfCountersEnabled()
