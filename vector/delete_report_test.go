@@ -36,3 +36,7 @@ func TestTombstoneLatencyReport(t *testing.T) {
 		for i := 0; i < iters; i++ {
 			g.Search(queries[i%len(queries)], k)
 		}
+		return float64(time.Since(start).Nanoseconds()) / iters
+	}
+	recallVs := func(live map[uint64]bool) float64 {
+		brute := NewBrute(dim, L2)

@@ -38,3 +38,7 @@ func BenchmarkSeekKey(b *testing.B) {
 		b.Fatal(err)
 	}
 
+	tx, err = db.BeginWrite()
+	if err != nil {
+		b.Fatal(err)
+	}

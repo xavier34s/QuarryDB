@@ -61,3 +61,4 @@ var validParserCases = []parserCase{
 	{
 		`{"a": {"$in": [1], "$nin": [3,4], "$all": [5,6]}}`,
 		`{"a": {"$and":[{"$in":[1]}, {"$nor":[{"$eq": 3}, {"$eq": 4}]}, {"$and":[{"$eq": 5}, {"$eq": 6}]}]}}`,
+	},
