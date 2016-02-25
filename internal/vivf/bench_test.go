@@ -17,3 +17,5 @@ func benchIndex(b *testing.B, n, dim int, normalize bool) (*btree.DB, *btree.Rea
 	b.Cleanup(func() { _ = db.Close() })
 	ids := make([][]byte, n)
 	for i := range vecs {
+		ids[i] = bid(i)
+	}

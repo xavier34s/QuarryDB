@@ -49,3 +49,5 @@ func TestPcacheGhostPage_ReleaseAfterRemovalWhilePinned(t *testing.T) {
 
 		// Late release of the ghost: must be a no-op for the LRU and accounting.
 		pc.release(pinned)
+		assert.Equal(t, 0, pinned.pinCount)
+		assert.False(t, pinned.inCache, "ghost must not be re-marked in-cache by release")
