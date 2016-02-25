@@ -73,3 +73,6 @@ document from a counter in `fts:meta`.
 
 Two obvious layouts are both traps:
 
+- **one key per `(term, docId)`** — no read-modify-write, but B-tree per-cell
+  framing on every word occurrence bloats the file 5–10×.
+- **one key per `term` with a monolithic posting blob** — appending one doc to a
