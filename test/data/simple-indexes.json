@@ -59,3 +59,7 @@
       ]
     },
     {
+      "cond": {
+        "b": 6
+      },
+      "expectedIds": [

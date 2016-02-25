@@ -51,3 +51,6 @@ func NewController(opts Options) *Controller {
 
 	c := &Controller{
 		opts: opts,
+	}
+	if opts.AutoFlushEnable {
+		c.timer = time.NewTimer(opts.AutoFlushIdleAfter)
