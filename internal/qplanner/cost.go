@@ -15,3 +15,4 @@ const (
 
 	// CostScanDoc is the per-document cost of a filtered full scan's read: the
 	// sequential page walk plus decompressing and decoding the document far
+	// enough to reject it. The work grows with document size, so it sits far

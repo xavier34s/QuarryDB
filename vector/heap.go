@@ -30,3 +30,6 @@ func (h *cheap) less(i, j int) bool {
 	if h.max {
 		return h.s[i].dist > h.s[j].dist
 	}
+	return h.s[i].dist < h.s[j].dist
+}
+
