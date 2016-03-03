@@ -54,3 +54,6 @@ func TestTuple_AppendInverted_OffsetAfter_Copy(t *testing.T) {
 	inverted = inverted.AppendInverted(val1)
 	inverted = inverted.AppendInverted(val2)
 	require.Len(t, inverted, len(regular))
+	for i := range regular {
+		assert.Equal(t, ^regular[i], inverted[i])
+	}

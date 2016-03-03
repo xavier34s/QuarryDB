@@ -1,0 +1,34 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	quarrydb "github.com/xavier34s/QuarryDB/v2"
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
+
+var ctx = context.Background()
+
+func main() {
+	// open database
+	db, err := quarrydb.Open(ctx, "/tmp/file.db", nil)
+	if err != nil {
+		log.Fatalf("unable to open db: %v", err)
+	}
+
+	defer func() {
+		if err = db.Close(); err != nil {
+			log.Fatalf("close db eroor: %v", err)
+		}
+	}()
+
+	coll, err := db.Collection(ctx, "users")
+	if err != nil {
+		log.Fatalf("unable to open collection: %v", err)
+	}
+
+	// insert document, convert from json
+	doc := anyenc.MustParseJson(`{"id":1, "name": "John"}`)
+	err = coll.Insert(ctx, doc)
