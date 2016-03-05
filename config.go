@@ -81,3 +81,6 @@ type Config struct {
 	// UseGlobalPageBuffer opts this DB into the global pre-allocated page
 	// buffer pool. The pool must be initialized beforehand via InitPageBuffer.
 	// When false (default), page buffers use sync.Pool (GC-managed, like
+	// SQLite's default malloc mode).
+	UseGlobalPageBuffer bool
+
