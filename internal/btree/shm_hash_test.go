@@ -46,3 +46,5 @@ func TestShmHashTableOverwrite(t *testing.T) {
 	// With maxFrame=3, should find frame 1
 	assert.Equal(t, uint32(1), mustShmHashGet(t, wi, 10, 3, 1))
 }
+
+func TestShmHashTableCollision(t *testing.T) {

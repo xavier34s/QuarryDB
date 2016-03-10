@@ -1,0 +1,21 @@
+package aggregate
+
+import (
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
+
+// SkipStage drops the first N upstream rows.
+type SkipStage struct {
+	Src     Stage
+	N       int
+	skipped int
+}
+
+func (s *SkipStage) Next(ctx *Ctx) (*anyenc.Value, error) {
+	for s.skipped < s.N {
+		v, err := s.Src.Next(ctx)
+		if v == nil || err != nil {
+			return nil, err
+		}
+		s.skipped++
+	}

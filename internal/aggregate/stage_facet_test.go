@@ -31,3 +31,4 @@ func TestFacetStage(t *testing.T) {
 		}`), got)
 	})
 	t.Run("empty input", func(t *testing.T) {
+		got := runPipeline(t, newSliceSource(), `[{"$facet": {
