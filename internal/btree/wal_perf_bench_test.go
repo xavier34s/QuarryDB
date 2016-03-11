@@ -54,3 +54,5 @@ func reportWALMetrics(b *testing.B, db *DB, path string) {
 	b.Helper()
 	info, err := os.Stat(path + "-wal")
 	if err == nil {
+		b.ReportMetric(float64(info.Size())/1024.0/1024.0, "wal_mb")
+	}

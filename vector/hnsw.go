@@ -43,3 +43,7 @@ func (l *hnswLayer) entry() *hnswNode {
 	for _, n := range l.nodes {
 		return n
 	}
+	return nil
+}
+
+// NewHNSW builds an empty graph. seed makes level generation deterministic for
