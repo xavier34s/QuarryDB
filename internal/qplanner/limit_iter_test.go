@@ -45,3 +45,7 @@ func TestLimitIter(t *testing.T) {
 			got = append(got, string(anyenc.MustParse(docId).GetStringBytes()))
 		}
 		assert.Equal(t, []string{"a", "b"}, got)
+	})
+	t.Run("offset_plus_limit", func(t *testing.T) {
+		src := &fakeIter{hits: []fakeHit{makeHit("a"), makeHit("b"), makeHit("c"), makeHit("d")}}
+		it := &LimitIter{Source: src, Offset: 1, Limit: 2}

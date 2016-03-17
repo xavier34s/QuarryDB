@@ -19,3 +19,7 @@ func TestDistBytesMatchesDecode(t *testing.T) {
 			ix := &StoreIndex{dim: dim, normalize: normalize}
 			l2 := !normalize
 			scratch := make([]float32, dim)
+			for trial := 0; trial < 20; trial++ {
+				v := make([]float32, dim)
+				for i := range v {
+					v[i] = r.Float32()*2 - 1
