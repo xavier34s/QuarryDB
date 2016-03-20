@@ -1,0 +1,27 @@
+package vector
+
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/xavier34s/QuarryDB/v2/internal/btree"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func openTestDB(t testing.TB, inMemory bool) *btree.DB {
+	t.Helper()
+	opts := btree.Options{InMemory: inMemory}
+	path := ":memory:"
+	if !inMemory {
+		path = filepath.Join(t.TempDir(), "vec.db")
+	}
+	db, err := btree.Open(path, opts)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	return db
+}
+
+func TestBtreeHNSWPersistAndReload(t *testing.T) {
+	const (
+		n   = 1500
