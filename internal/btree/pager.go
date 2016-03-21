@@ -635,3 +635,7 @@ func (p *pager) open() (err error) {
 	// engine.
 	if p.header.PageSize < MinPageSize || p.header.PageSize > MaxPageSize ||
 		(p.header.PageSize&(p.header.PageSize-1)) != 0 {
+		return fmt.Errorf("%w: invalid on-disk page size %d", ErrCorrupt, p.header.PageSize)
+	}
+
+	// Reconcile the on-disk page size against the process-global page buffer
