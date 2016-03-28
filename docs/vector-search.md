@@ -102,3 +102,5 @@ coll.Insert(ctx, obj)
 coll.Insert(ctx, anyenc.MustParseJson(
     `{"id":2, "title":"dog", "lang":"en", "embedding":[0.12, -0.03, ...]}`))
 ```
+
+The two encodings are interchangeable within a collection — the index reads both,
