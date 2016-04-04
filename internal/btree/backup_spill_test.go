@@ -32,3 +32,7 @@ func TestBackupWriterCacheBounded(t *testing.T) {
 	for i := 0; i < 2000; i++ {
 		require.NoError(t, stx.Put(ns, fmt.Appendf(nil, "key-%05d", i), fat))
 	}
+	require.NoError(t, stx.Commit())
+	require.NoError(t, src.Checkpoint(CheckpointFull))
+	require.Greater(t, src.DatabaseSize(), uint32(3*opts.CacheSize),
+		"source must be several times larger than the cache to force spilling")
