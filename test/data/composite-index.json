@@ -1,0 +1,10 @@
+{
+  "tests" : [
+    { "cond" : {"a": 1}, "expectedIds": [1,2,3] },
+    { "cond" : {"a": 1}, "expectedIds": [3,2,1], "sort" : ["-id"] },
+    { "cond" : {"a": 1, "b": {"$gt": 1}}, "expectedIds": [2,3] },
+    { "cond" : {"b": 2}, "expectedIds": [2,5] },
+    { "cond" : {"b": {"$lt": 2}}, "expectedIds": [1,4] },
+
+    { "cond": {"a": 2}, "expectedIds": [4,5,6] },
+    { "cond": {"a": 1}, "sort": ["-b"], "expectedIds": [3,2,1] },
