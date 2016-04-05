@@ -171,3 +171,5 @@ func readMultikey(t *testing.T, c *collection, name string) []byte {
 
 const legacyDocs = 20
 
+// legacyFixture builds a collection with a sparse, a dotted-path and a plain
+// index, all made to look pre-versioning, and closes the db. The caller
