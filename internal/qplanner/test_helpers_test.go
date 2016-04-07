@@ -14,3 +14,5 @@ import (
 type closeTrackingIter struct {
 	closed int
 }
+
+func (c *closeTrackingIter) Next() ([]byte, []byte, bool, error) { return nil, nil, false, nil }

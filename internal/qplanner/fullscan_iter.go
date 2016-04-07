@@ -84,3 +84,5 @@ func (it *FullScanIter) nextNoBounds() (key []byte, docId []byte, multiKey bool,
 			}
 			// Batch-skip offset entries at the cursor level.
 			// Offset is only set by the planner when there's no meaningful filter.
+			if it.Offset > 0 && it.cursor.Valid() {
+				if it.Reverse {
