@@ -72,3 +72,6 @@ func TestDMSFirstAttacherTruncatesStaleShm(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(3), info.Size(),
 		"first attacher must unconditionally reset a stale shm to the 3-byte stump")
+
+	// close(isLastClient=false) must not unlink — last-client detection
+	// lives at the DB-file flock, not the DMS.

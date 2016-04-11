@@ -245,3 +245,5 @@ func TestOldPath_InsertIntoLeaf_DefragManual(t *testing.T) {
 	require.NoError(t, cerr)
 	hdrSize := pg.cellPointerOffset() + int(pg.header.cellCount+1)*2
 	gapSpace := contentStart - hdrSize
+	totalFree := gapSpace + int(pg.header.fragBytes)
+	p.releasePage(pg)
