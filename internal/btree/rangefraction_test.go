@@ -1,0 +1,31 @@
+package btree
+
+import (
+	"encoding/binary"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// k encodes n as a 4-byte big-endian key (byte order == numeric order).
+func k(n uint32) []byte { return binary.BigEndian.AppendUint32(nil, n) }
+
+// TestRangeFraction_Interpolation checks that B-tree page interpolation estimates
+// range fractions within a usable tolerance for the planner. A small page size
+// forces a multi-level tree so the interior-node interpolation path is exercised.
+func TestRangeFraction_Interpolation(t *testing.T) {
+	db := tempDBWithPageSize(t, 512)
+
+	const N = 2000
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns, err := tx.CreateNamespace("t")
+	require.NoError(t, err)
+	for i := uint32(1); i <= N; i++ {
+		require.NoError(t, tx.Put(ns, k(i), []byte{0}))
+	}
+	require.NoError(t, tx.Commit())
+
+	rtx, err := db.BeginRead()
+	require.NoError(t, err)

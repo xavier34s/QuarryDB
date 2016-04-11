@@ -76,3 +76,4 @@ func TestCompOkScalar_MatchesMarshalReference(t *testing.T) {
 		a.NewObjectID(anyenc.ObjectID{0xff, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}),
 		a.NewDateTimeMillis(0),
 		a.NewDateTimeMillis(1756058400000),
+		a.NewDateTimeMillis(-1),
