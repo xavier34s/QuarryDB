@@ -1,0 +1,22 @@
+package vindex
+
+import (
+	"sync"
+
+	"github.com/xavier34s/QuarryDB/v2/internal/btree"
+)
+
+// vecTier is a process-wide, append-only RAM cache of the :vec namespace for a
+// hybrid index — the "vector tier". It removes the dominant search cost: reading
+// each neighbour's vector from the btree (with its tree-descent overhead) to
+// compute a distance. With both the adjacency mirror and this tier, a layer-0
+// hop is pure RAM (array index + SIMD distance), like a fully in-memory HNSW.
+//
+// It is far simpler than the adjacency mirror because **vectors are immutable**:
+// a label's vector never changes once written, and labels are dense and
+// monotonic. So the tier is only ever GROWN to cover newly inserted labels —
+// existing entries are never invalidated or rewritten. A reader whose snapshot
+// references labels < N only needs the tier to cover [0, N); a tier that already
+// covers more (because a newer reader extended it) is harmless, since the extra
+// labels are immutable and simply unreferenced by the older adjacency. This
+// makes it safe to share one growing tier across readers at different snapshots
