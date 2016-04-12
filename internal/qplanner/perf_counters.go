@@ -19,3 +19,7 @@ type PerfCounters struct {
 	FilterYields    uint64
 	FilterNextNs    uint64
 	FilterEvalNs    uint64
+}
+
+var qpPerf struct {
+	enabled atomic.Bool
