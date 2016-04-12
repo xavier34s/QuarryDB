@@ -43,3 +43,4 @@ func TestFilterIter_RejectsNonMatching(t *testing.T) {
 		Source: source,
 		Data:   &CursorSource{Tx: rtx, Ns: ns},
 		Filter: query.MustParseCondition(`{"id":"a"}`),
+		Buf:    buf,
