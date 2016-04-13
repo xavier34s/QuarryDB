@@ -33,3 +33,4 @@ func (t Tuple) ReadValues(p *Parser, f func(v *Value) error) error {
 		}
 		return nil
 	})
+}
