@@ -108,3 +108,6 @@ func TestReader_ReadSizes(t *testing.T) {
 	encs := sampleEncodings(t)
 	stream := bytes.Join(encs, nil)
 	want := decoded(encs)
+	escaped := []byte{byte(TypeString), 'a', 0, 0xff, 'b', 0, byte(TypeString), 'c', 0}
+	for n := 1; n <= 64; n++ {
+		got := readAll(t, NewReader(&chunkReader{r: bytes.NewReader(stream), n: n}))
