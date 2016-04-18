@@ -35,3 +35,4 @@ func TestBtreeHNSWDeletePersist(t *testing.T) {
 	require.NoError(t, idx.Flush())
 	require.Equal(t, n-len(del), idx.Len())
 
+	pre := make([][]SearchResult, len(queries))
