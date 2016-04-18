@@ -19,3 +19,7 @@ func TestDBFileLock_SharedAllowsShared(t *testing.T) {
 	f2, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
 		t.Fatal(err)
+	}
+	defer f2.Close()
+
+	if err := acquireSharedDBLock(f1); err != nil {
