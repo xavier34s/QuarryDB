@@ -1,0 +1,36 @@
+package query
+
+import (
+	"github.com/xavier34s/QuarryDB/v2/syncpool"
+)
+
+// RawFilter is an optional fast path implemented by filters that can evaluate
+// against the raw encoded document (as stored, root already decoded — see
+// anyenc.Parser.DecodedDoc) without building the full Value tree. Unindexed
+// scans use it to REJECT documents cheaply: the field walk skips unrelated
+// values length-only, so a low-selectivity scan avoids parsing ~everything it
+// discards (the full parse dominated the scan profile). Accepted documents are
+// re-parsed by the caller as before, so downstream semantics are unchanged.
+//
+// handled=false means this filter (or a required sub-filter) cannot decide
+// from the raw bytes — the caller must fall back to Ok on the parsed document.
+// Implementations must guarantee that when handled=true, ok equals what Ok
+// would return on the parsed document (TestFilterOkRawParity).
+type RawFilter interface {
+	OkRaw(doc []byte, buf *syncpool.DocBuffer) (ok bool, handled bool)
+}
+
+// OkRaw extracts the field's raw bytes with a length-only walk and evaluates
+// the inner filter on just that fragment. Falls back (handled=false) when the
+// walk cannot mirror Value.Get exactly (array container on the path, malformed
+// bytes) or when no scratch buffer is available.
+func (e Key) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
+	if buf == nil {
+		return false, false
+	}
+	raw, exact, err := buf.Parser.RawByPathChecked(doc, e.Path...)
+	if err != nil || !exact {
+		return false, false
+	}
+	if raw == nil {
+		// Absent path: identical to v.Get(...) returning nil.

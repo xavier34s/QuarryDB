@@ -639,3 +639,6 @@ func (p *pager) open() (err error) {
 	}
 
 	// Reconcile the on-disk page size against the process-global page buffer
+	// pool. Open already keyed the pool to opts.PageSize (db.go), so this
+	// returns ErrPageBufferPoolSizeMismatch when the on-disk size differs;
+	// propagate it rather than draw mis-sized buffers from the shared pool.
