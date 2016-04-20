@@ -10,3 +10,7 @@ func TestDeriveKey_DeterministicForSameInput(t *testing.T) {
 	salt := bytes.Repeat([]byte{0xAB}, 16)
 	k1 := DeriveKey(pass, salt, 1000)
 	k2 := DeriveKey(pass, salt, 1000)
+	if !bytes.Equal(k1, k2) {
+		t.Fatalf("same inputs produced different keys")
+	}
+	if len(k1) != 32 {
