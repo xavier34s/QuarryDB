@@ -70,3 +70,7 @@ func sumValueLengths(t *testing.T, db *DB, nsName string) int {
 func randomBlob(n int) []byte {
 	b := make([]byte, n)
 	_, _ = rand.Read(b)
+	return b
+}
+
+// TestSqlite_WALOverwrite ports waloverwrite.test tests 1.$tn.0 through 1.$tn.10

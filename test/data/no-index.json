@@ -1,0 +1,38 @@
+{
+  "tests" : [
+    {
+      "expectedIds": [1,2,3,4,5,6,7,8,9,10]
+    },
+    {
+      "limit": 2,
+      "expectedIds": [1,2]
+    },
+    {
+      "offset": 2,
+      "expectedIds": [3,4,5,6,7,8,9,10]
+    },
+    {
+      "limit": 2,
+      "offset": 2,
+      "expectedIds": [3,4]
+    },
+    {
+      "cond" : {"id": 2},
+      "expectedIds": [2]
+    },
+    {
+      "cond" : {"a": "3"},
+      "expectedIds": [3]
+    },
+    {
+      "cond" : {"b": 6},
+      "expectedIds": [1,2,3,6,8]
+    },
+    {
+      "cond" : {"b": {"$ne": 6}},
+      "expectedIds": [4,5,7,9,10]
+    },
+    {
+      "cond" : {"c": "3"},
+      "expectedIds": [4,5,6]
+    },
