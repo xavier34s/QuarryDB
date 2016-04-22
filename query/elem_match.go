@@ -60,3 +60,7 @@ func (e ElemMatch) Ok(v *anyenc.Value, buf *syncpool.DocBuffer) bool {
 // is provably empty (no element can satisfy Cond; the residual rejects every
 // row). The object form contributes nothing on its own field;
 // Key.IndexBounds re-keys its Cond under the sub-fields (elemMatchSubField).
+func (e ElemMatch) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
+	if !e.ValueForm || lastSegmentNumeric(fieldName) || ContainsElemMatch(e.Cond) {
+		return bs
+	}

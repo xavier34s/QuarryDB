@@ -12,3 +12,6 @@ func AppendFloat64(b []byte, f float64) []byte {
 	bits := math.Float64bits(f)
 	n := len(b)
 	bytes := binary.BigEndian.AppendUint64(b, bits)
+	// handle negative numbers
+	if bits&(1<<63) != 0 {
+		// Normalize -0 to +0: equal floats must encode to identical key bytes
