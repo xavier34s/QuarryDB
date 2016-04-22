@@ -32,3 +32,6 @@ func TestFacetStage(t *testing.T) {
 	})
 	t.Run("empty input", func(t *testing.T) {
 		got := runPipeline(t, newSliceSource(), `[{"$facet": {
+			"count": [{"$count": "n"}],
+			"docs": [{"$match": {}}]
+		}}]`, Limits{})

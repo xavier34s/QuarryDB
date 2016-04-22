@@ -259,3 +259,4 @@ func (e *ArithExpr) Eval(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, err
 // operand and overflow → null.
 func (e *ArithExpr) evalAdd(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, error) {
 	var (
+		acc    float64
