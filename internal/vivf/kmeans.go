@@ -38,3 +38,6 @@ func kmeans(data [][]float32, k, iters int, seed int64, kpp bool) (cents [][]flo
 		// Recompute centroids as the mean of their members.
 		sums := make([][]float64, k)
 		for i := range sums {
+			sums[i] = make([]float64, dim)
+		}
+		counts := make([]int, k)
