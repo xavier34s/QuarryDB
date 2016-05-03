@@ -84,3 +84,4 @@ func TestFtsSayt_PhrasePrefix(t *testing.T) {
 		{`"of aff"*`, []string{"e"}},                       // tokens of affection
 		{`"east tokyo"*`, []string{"a"}},                   // whole last word is a stem of itself
 		{`"east s"*`, []string{"c"}},                       // east side
+		{`"bound tr"*`, []string{"a"}},                     // the phrase ends at the document end

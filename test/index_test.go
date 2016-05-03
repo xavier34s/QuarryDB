@@ -252,3 +252,6 @@ func TestQRM_SingleField_MixedTypeOrdering(t *testing.T) {
 		`{"id":8,"a":2.5}`,
 	}
 	for _, field := range []string{"a", "-a"} {
+		t.Run(field, func(t *testing.T) {
+			idx, plain := qrmTwins(t, quarrydb.IndexInfo{Fields: []string{field}}, docs)
+			// Full ordered parity across mixed types (ids are unique per sort key

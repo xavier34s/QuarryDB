@@ -131,3 +131,7 @@ func BenchmarkGetBatch(b *testing.B) {
 // BenchmarkCursorScan measures full cursor iteration throughput.
 func BenchmarkCursorScan(b *testing.B) {
 	for _, numKeys := range []int{100, 1000, 10000} {
+		b.Run(fmt.Sprintf("keys=%d", numKeys), func(b *testing.B) {
+			db := benchDB(b)
+			ns := benchPopulate(b, db, numKeys, 100)
+
