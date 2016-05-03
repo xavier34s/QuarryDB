@@ -12,3 +12,4 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// captureStdout returns what fn prints: query results go straight to stdout.

@@ -26,3 +26,6 @@ type chachaCodec struct {
 	overhead int
 	onErrorField
 }
+
+const (
+	chacha20NonceLen  = chacha20poly1305.NonceSize  // 12

@@ -86,3 +86,5 @@ func (it *FullScanIter) nextNoBounds() (key []byte, docId []byte, multiKey bool,
 			// Offset is only set by the planner when there's no meaningful filter.
 			if it.Offset > 0 && it.cursor.Valid() {
 				if it.Reverse {
+					err = it.cursor.SkipBackward(it.Offset)
+				} else {
