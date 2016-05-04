@@ -28,3 +28,7 @@ HNSW write-ups (see Sources).
 | Query | one engine, one hop | two-hop: `mongot` returns ids+scores → `mongod` fetches docs |
 
 This is the crux. Atlas deliberately **disaggregates** vector search into a
+separate Lucene process to keep indexing off the transaction commit path — at the
+cost of eventual consistency. quarrydb, like pgvector-in-Postgres, is
+**single-process and embedded**, so it can offer **synchronous, read-your-writes
+vector indexing in the same write transaction** — a guarantee Atlas trades away.

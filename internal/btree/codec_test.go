@@ -24,3 +24,5 @@ func TestCodec_EncryptPlainNil(t *testing.T) {
 		t.Fatalf("nil codec must pass-through: got %q want %q", out, src)
 	}
 }
+
+func TestCodec_DecryptPlainNil(t *testing.T) {
