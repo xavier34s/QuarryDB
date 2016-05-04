@@ -49,3 +49,5 @@ func (e inV1) indexBounds() Bounds {
 }
 
 // --- variant 3: sorted arena, binary search, no map ---
+
+type inV3 struct{ sorted []string }
