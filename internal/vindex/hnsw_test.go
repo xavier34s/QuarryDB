@@ -56,3 +56,7 @@ func bruteTopK(vecs [][]float32, q []float32, k int) map[string]bool {
 	for i := 0; i < k && i < len(all); i++ {
 		out[string(docID(all[i].i))] = true
 	}
+	return out
+}
+
+func newTestIndex(t testing.TB, dim int, metric Metric) (*btree.DB, *Index) {
