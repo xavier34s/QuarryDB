@@ -42,3 +42,6 @@ func TestCacheStressConcurrentReaderAndSpillingWriter(t *testing.T) {
 
 	// 2. Start readers that continuously scan
 	var wg sync.WaitGroup
+	stop := make(chan struct{})
+	var readErrors atomic.Int64
+	var cacheMisses atomic.Int64
