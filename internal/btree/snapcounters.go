@@ -13,3 +13,4 @@ import (
 //
 // The key is what identifies a snapshot to this process (see DB.beginRead):
 // the WAL-index header, which is unique per commit when it comes from the
+// shared memory — change counter, frame checksum and salts — and for the

@@ -1,0 +1,19 @@
+package query
+
+import (
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+	"github.com/xavier34s/QuarryDB/v2/syncpool"
+)
+
+// RawSort is an optional fast path implemented by sorts that can build their
+// key from the raw encoded document (root already decoded — see
+// anyenc.Parser.DecodedDoc) without a full parse. The unindexed sort path
+// fetches and parses every candidate document just to read the sort fields;
+// seeking the fields' raw fragments instead skips the tree build and the
+// scanning of everything past them (see RawFilter for the same idea on the
+// filter side).
+//
+// handled=false means the key could not be built from the raw bytes (an array
+// container on a path, malformed bytes) — k is returned unchanged (any partial
+// append truncated) and the caller must fall back to AppendKey on the parsed
+// document. When handled=true, the appended bytes are identical to what
