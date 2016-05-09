@@ -33,3 +33,4 @@ func TestAESCodec_RoundTrip(t *testing.T) {
 	if _, err := rand.Read(src[:pageSize-c.Overhead()]); err != nil {
 		t.Fatal(err)
 	}
+	srcCopy := make([]byte, pageSize)

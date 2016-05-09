@@ -56,3 +56,7 @@ type Codec interface {
 //
 // Not safe for concurrent use: each caller (single-writer or per-reader-tx
 // pcache) owns one instance. Modeled after SQLCipher's reuse of
+// codec_ctx->iv and the EVP_CIPHER_CTX scratch.
+type aeadScratch struct {
+	aad   [16]byte
+	nonce [24]byte
