@@ -1,0 +1,27 @@
+package btree
+
+import (
+	"bytes"
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestReadTx_NamespaceSize(t *testing.T) {
+	t.Run("empty namespace", func(t *testing.T) {
+		db, _ := tempDBWithNS(t, "ns")
+		rtx, err := db.BeginRead()
+		require.NoError(t, err)
+		defer rtx.Rollback()
+
+		ns, err := rtx.GetNamespace("ns")
+		require.NoError(t, err)
+		sz, err := rtx.NamespaceSize(ns)
+		require.NoError(t, err)
+		assert.Equal(t, 1, sz.Pages) // a single empty root leaf
+		assert.Equal(t, 0, sz.Entries)
+		assert.Equal(t, 0, sz.OverflowPages)
+		assert.Equal(t, 0, sz.PayloadBytes)
+	})
