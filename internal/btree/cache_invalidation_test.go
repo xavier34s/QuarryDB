@@ -97,3 +97,7 @@ func TestCacheInvalidation_MultiProcess_DetectsExternalWrite(t *testing.T) {
 	require.NoError(t, rtx2.Rollback())
 }
 
+// TestCacheInvalidation_SchemaCookie verifies that MarkSchemaChanged
+// increments the schema cookie and is detected by other handles.
+func TestCacheInvalidation_SchemaCookie(t *testing.T) {
+	dir := t.TempDir()
