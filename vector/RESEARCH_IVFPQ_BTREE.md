@@ -137,3 +137,4 @@ value = pq_code[M]   (+ optional norm byte for RQ-L2)
 ```
 
 Big-endian `listID` makes all members of a cell adjacent; appending `label` gives a stable secondary
+order *inside* the cell (useful for merge-intersecting against a pre-filter's label set). A query is

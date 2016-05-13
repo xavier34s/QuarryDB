@@ -255,3 +255,7 @@ func TestQRM_SingleField_MixedTypeOrdering(t *testing.T) {
 		t.Run(field, func(t *testing.T) {
 			idx, plain := qrmTwins(t, quarrydb.IndexInfo{Fields: []string{field}}, docs)
 			// Full ordered parity across mixed types (ids are unique per sort key
+			// here only by coincidence; compare ids in result order via the twin).
+			for _, s := range []string{"a", "-a"} {
+				assert.Equal(t, qrmIDs(t, plain.Find(nil).Sort(s)), qrmIDs(t, idx.Find(nil).Sort(s)), "sort %s on %s", s, field)
+			}
