@@ -22,3 +22,7 @@ func TestFinalizeIndexBounds_ForwardExclusiveStartPad(t *testing.T) {
 
 	t.Run("gt pads to inclusive 0xff", func(t *testing.T) {
 		idx.Bounds = query.Bounds{{Start: k}}
+		dedup := finalizeIndexBounds(idx)
+		require.Len(t, idx.Bounds, 1)
+		assert.Equal(t, append(append([]byte{}, k...), 0xff), []byte(idx.Bounds[0].Start))
+		assert.True(t, idx.Bounds[0].StartInclude)

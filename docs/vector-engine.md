@@ -65,3 +65,7 @@ shadow in-memory structure that can diverge from disk.
 - **Closure (SPANN-style multi-assignment):** each vector is placed in its `Closure`
   nearest cells so boundary vectors are found at lower `NProbe`.
 - The centroid table is held as a **flat arena** (one slice + offset accessors) —
+  fewer slice headers, better locality on the assign (insert) path.
+- Each cell stores the **int8 full vectors** (per-vector scale, offset-binary
+  components; L2 keeps a per-vector squared norm), scanned directly with exact int8
+  distance via the float×byte kernel. No codebook beyond the centroids, no encode
