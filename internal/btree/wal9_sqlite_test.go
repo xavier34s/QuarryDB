@@ -69,3 +69,7 @@ func TestSqlite_WAL9(t *testing.T) {
 	require.NoError(t, tx.Commit())
 
 	// --- wal9-1.1 (lines 32-34) ---
+	// Original: execsql "SELECT * FROM t" db2 -> {}
+	// DEVIATION: No second connection. Read from same DB to verify empty.
+	t.Run("1.1_verify_empty", func(t *testing.T) {
+		rtx, err := db.BeginRead()

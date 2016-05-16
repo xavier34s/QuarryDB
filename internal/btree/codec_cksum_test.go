@@ -29,3 +29,5 @@ func TestCksumCodec_RoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Encrypt: %v", err)
 	}
+	if len(out) != pageSize {
+		t.Fatalf("Encrypt len = %d, want %d", len(out), pageSize)
