@@ -182,3 +182,4 @@ func TestSearchCorrupt_SearchLeafWithOverflow_LeafFullKeyError(t *testing.T) {
 	usableSize := bt.usablePageSize()
 	maxLocal := maxLocalPayload(usableSize)
 
+	// Key > maxLocal forces key overflow.
