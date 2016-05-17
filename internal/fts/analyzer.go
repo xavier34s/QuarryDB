@@ -43,3 +43,5 @@ type Token struct {
 }
 
 // Analyzer turns text into tokens. It reuses internal transformer state across
+// calls, so a single Analyzer is cheap to call repeatedly but is NOT safe for
+// concurrent use — give each goroutine its own (or pool them).

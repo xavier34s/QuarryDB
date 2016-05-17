@@ -184,3 +184,6 @@ func (ic *integrityChecker) checkList(isFreeList bool, firstPgno uint32, expecte
 // [contentOffset, usableSize) are counted as fragmentation.
 // DRIFT: integrity freeblock walk: break-then-analyze, weaker ordering, extra runtime checks See docs/btree/NOTES.md#drift-113-integrity-freeblock-walk-and-coverage-diagnostics-diverge
 func (ic *integrityChecker) checkPageCoverage(pg *page, context string, h []uint32) {
+	// contentOffset is cellContentOff from the page header.
+	// This is the start of the cell content area, NOT the end of the cell pointer array.
+	// Validate against usableSize, matching SQLite's allocateSpace()

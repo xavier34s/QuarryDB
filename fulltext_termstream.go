@@ -39,3 +39,7 @@ func newTermStream(tx *btree.ReadTx, ns *btree.Namespace, term string) *termStre
 		ts.err = err
 		return ts
 	}
+	ts.loadChunk()
+	return ts
+}
+
