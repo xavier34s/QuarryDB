@@ -38,3 +38,4 @@ func TestMultiProcessWALCorruption(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "test.db")
 
+	opts := Options{

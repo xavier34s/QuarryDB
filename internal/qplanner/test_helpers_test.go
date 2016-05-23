@@ -16,3 +16,4 @@ type closeTrackingIter struct {
 }
 
 func (c *closeTrackingIter) Next() ([]byte, []byte, bool, error) { return nil, nil, false, nil }
+func (c *closeTrackingIter) Close()                        { c.closed++ }
