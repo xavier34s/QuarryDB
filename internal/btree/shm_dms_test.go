@@ -75,3 +75,5 @@ func TestDMSFirstAttacherTruncatesStaleShm(t *testing.T) {
 
 	// close(isLastClient=false) must not unlink — last-client detection
 	// lives at the DB-file flock, not the DMS.
+	require.NoError(t, s.close(false))
+	_, err = os.Stat(path)
