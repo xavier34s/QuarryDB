@@ -1,0 +1,21 @@
+package syncpool
+
+import (
+	"sync"
+	"unsafe"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
+
+func NewSyncPool(sizeLimit int) *SyncPool {
+	return &SyncPool{
+		sizeLimit: sizeLimit,
+		pool: &sync.Pool{
+			New: func() any {
+				return &DocBuffer{
+					Arena:  &anyenc.Arena{},
+					Parser: &anyenc.Parser{},
+				}
+			},
+		},
+	}
