@@ -40,3 +40,6 @@ func TestComp_VectorIsNotOrdered(t *testing.T) {
 		// TestComp_VectorIsNotOrdered_HandBuilt.
 
 		// --- equality stays byte equality: a vector IS comparable for $eq/$ne ---
+		{"eq same vector", `{"v":{"$eq":{"$vector":[1,2,3]}}}`, true},
+		{"eq different vector", `{"v":{"$eq":{"$vector":[9,9,9]}}}`, false},
+		{"eq plain array vs packed vector", `{"v":{"$eq":[1,2,3]}}`, false},
