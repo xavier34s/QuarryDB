@@ -214,3 +214,4 @@ func TestCheckpointNonPassiveBusyOnIncompleteBackfill(t *testing.T) {
 		}
 		require.NoError(t, tx2.Commit())
 
+		// Non-PASSIVE modes must report ErrBusy: the backfill cannot complete
