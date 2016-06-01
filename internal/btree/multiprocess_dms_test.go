@@ -45,3 +45,7 @@ func TestMultiProcessDMSLiveAttachDoesNotTruncate(t *testing.T) {
 		// === CHILD ===
 		db, err := testOpen(t, dbPath, dmsMPOpts)
 		require.NoError(t, err)
+		defer func() { _ = db.Close() }()
+
+		require.Equal(t, 20, countKeys(t, db, "t1"),
+			"child must see the parent's committed rows through the live shm")
