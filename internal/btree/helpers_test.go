@@ -34,3 +34,6 @@ func putN(t *testing.T, db *DB, nsName string, n int, valSize int) {
 	tx, err := db.BeginWrite()
 	require.NoError(t, err)
 	ns, err := db.getNamespaceLocked(nsName)
+	require.NoError(t, err)
+	for i := 1; i <= n; i++ {
+		key := binary.BigEndian.AppendUint32(nil, uint32(i))

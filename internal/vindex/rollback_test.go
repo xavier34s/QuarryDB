@@ -32,3 +32,7 @@ func TestSearchInsideWriteTxSeesOwnInsert(t *testing.T) {
 	defer db.Close()
 
 	rng := rand.New(rand.NewSource(7))
+	wtx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ix, err := Create(wtx, "vix", Params{Dim: dim, Metric: L2, EfSearch: 64}, 1)
+	require.NoError(t, err)

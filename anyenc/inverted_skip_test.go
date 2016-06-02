@@ -37,3 +37,6 @@ func invertedSkipCases(t *testing.T) []*Value {
 		MustParseJson(`{"k":1}`),
 		MustParseJson(`{"":4}`),
 		MustParseJson(`{"a":{"b":2},"c":[1,2]}`),
+	}
+}
+
