@@ -118,3 +118,5 @@ func ftsProbeQueries() []map[string]any {
 		text("$search", "alpha prefixon*"), // expansion overlapping a plain-term family
 		text("$search", "alpha", "$exclude", "beta"),
 		text("$search", "alpha", "$exclude", "prefix*"), // negated prefix
+		text("$search", "alpha", "$exclude", `"beta gamma"`),
+		text("$search", "alpha", "$require", "gamma"),
