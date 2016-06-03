@@ -74,3 +74,6 @@ func NewWriter(w io.Writer) *Writer {
 // nested inside v encodes as nothing wherever it sits, stream or document.
 func (w *Writer) Write(v *Value) error {
 	if w.err != nil {
+		return w.err
+	}
+	// The size is measured after marshaling, which for an oversized value

@@ -14,3 +14,7 @@ import (
 
 // The idle flush must keep running after the context passed to Open is
 // cancelled: callers open a DB with a call-scoped context and keep the
+// DB for much longer.
+func TestRecovery_IdleFlushOutlivesOpenCtx(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "test.db")

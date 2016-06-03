@@ -43,3 +43,6 @@ func TestDocDedup_Accept_DeduplicatesMultiKeyByDocId(t *testing.T) {
 	assert.False(t, d.Accept([]byte("p2"), true), "p2 already seen")
 	assert.True(t, d.Accept([]byte("p3"), true))
 	assert.Len(t, d.seen, 3)
+}
+
+// TestDocDedup_Accept_MixedStream pins the most subtle case: a stream

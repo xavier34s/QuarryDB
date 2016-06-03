@@ -1,0 +1,20 @@
+package anyenc
+
+import (
+	"bytes"
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestRawByPath(t *testing.T) {
+	var a Arena
+	var p Parser
+
+	doc := MustParseJson(`{"id": 7, "name": "x", "nested": {"v": [1.5, -2, 3], "s": "deep"}, "tail": true}`)
+	enc := doc.MarshalTo(nil)
+
+	t.Run("top-level", func(t *testing.T) {
+		raw, err := p.RawByPath(enc, "name")
