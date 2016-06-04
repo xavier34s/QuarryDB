@@ -64,3 +64,6 @@ func encodeMeta(buf []byte, mt *meta) []byte {
 	put32(uint32(mt.m0))
 	put32(uint32(mt.efC))
 	put32(uint32(mt.efS))
+	put64(math.Float64bits(mt.ml))
+	put32(mt.entryLabel)
+	put32(uint32(mt.topLayer))

@@ -42,3 +42,6 @@ func BenchmarkSeekKey(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
+	for i := 1; i <= N; i++ {
+		key := binary.BigEndian.AppendUint32(nil, uint32(i))
+		if err := tx.Put(ns, key, make([]byte, valSize)); err != nil {
