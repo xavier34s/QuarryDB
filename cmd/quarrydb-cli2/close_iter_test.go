@@ -1,0 +1,22 @@
+package main
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+	"github.com/stretchr/testify/require"
+)
+
+// Test_CloseWithOpenIter reproduces the "Ctrl+C freezes forever" bug.
+//
+// A find() that returns more than one page (batchSize=30) stores the still-open
+// iterator in conn.lastIter and prints `Type "it" for more`. That iterator
+// holds a read transaction, which holds the btree reader lock. db.Close() blocks
+// in db.mu.Lock() ("wait for all active readers to finish") until every reader
+// drains, so a leaked iterator hangs Close — and thus the whole process — on
+// exit. lineClose() must close the iterator before closing the db.
+func Test_CloseWithOpenIter(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")

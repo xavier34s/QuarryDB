@@ -45,3 +45,6 @@ func newCksumCodec() *cksumCodec {
 	c.verify.Store(1)
 	return c
 }
+
+func (c *cksumCodec) Overhead() int { return cksumOverhead }
+
