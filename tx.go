@@ -258,3 +258,6 @@ func (tx *commonTx) tripItersFrom(mark uint64) {
 
 // iterOpenOn reports an open iterator of the transaction on the collection
 // whose data tree is root — opened and not yet closed, advanced or not: a
+// schema change that frees the collection's trees — Drop, DropIndex,
+// CompactVectorIndex — is refused while one is (collection.droppable).
+// The iterator's cursors stand on those trees, or are created on them at

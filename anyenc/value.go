@@ -139,3 +139,6 @@ func (v *Value) Bytes() ([]byte, error) {
 	}
 	return v.v, nil
 }
+
+// AppendBytes appends binary data to the given byte slice from a binary type value.
+func (v *Value) AppendBytes(b []byte) ([]byte, error) {
