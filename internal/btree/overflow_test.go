@@ -152,3 +152,7 @@ func TestOverflowCursor(t *testing.T) {
 		if i%3 == 0 {
 			expectedVal := bytes.Repeat([]byte(fmt.Sprintf("%02d", i)), 3000)
 			assert.Equal(t, expectedVal, v, "overflow value mismatch for key %s", k)
+		} else {
+			expectedVal := fmt.Appendf(nil, "val-%02d", i)
+			assert.Equal(t, expectedVal, v)
+		}
