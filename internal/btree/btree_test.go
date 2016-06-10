@@ -599,3 +599,5 @@ func TestDeleteAllKeys(t *testing.T) {
 // === Transaction Tests ===
 
 func TestRollback(t *testing.T) {
+	db := tempDB(t)
+	tx, err := db.BeginWrite()
