@@ -463,3 +463,7 @@ func (db *DB) releaseWriterLocks(pager *pager, slot int, pre, post func()) bool 
 // a secondary failure here means the WAL write lock may still be held
 // (blocking every future writer in every process), so it is recorded for
 // monitoring (LastWriterUnwindError) while the ORIGINAL panic, which the
+// caller is unwinding with, stays the one that propagates.
+func (db *DB) writerUnwind(pager *pager) func() {
+	return func() {
+		defer func() {
