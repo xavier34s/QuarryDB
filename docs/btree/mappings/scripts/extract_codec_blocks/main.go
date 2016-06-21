@@ -110,3 +110,6 @@ func parseSkip(s string) []string {
 	var out []string
 	for _, p := range strings.Split(s, ",") {
 		p = strings.TrimSpace(p)
+		if p != "" {
+			out = append(out, p)
+		}
