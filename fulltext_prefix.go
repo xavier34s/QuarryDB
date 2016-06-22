@@ -71,3 +71,5 @@ func (e *ftsExec) scorePrefixUnion(stem string, reqBit uint64) error {
 			}
 		}
 		row := tfs[slot*nf : (slot+1)*nf]
+		for m := mask; m != 0; m &= m - 1 {
+			f := bits.TrailingZeros64(m)

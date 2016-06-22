@@ -1,0 +1,9 @@
+package main
+
+import (
+	"context"
+	"sync"
+)
+
+var mainCtx = &contextKeeper{}
+
