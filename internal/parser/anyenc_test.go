@@ -12,3 +12,6 @@ import (
 func TestParse(t *testing.T) {
 	t.Run("string", func(t *testing.T) {
 		v, err := Parse(`{"some":"doc"}`)
+		require.NoError(t, err)
+		assert.Equal(t, anyenc.TypeObject, v.Type())
+	})

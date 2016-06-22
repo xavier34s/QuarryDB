@@ -31,3 +31,7 @@ func TestFtsSayt_FieldScopeOracle(t *testing.T) {
 	for i := 0; i < 400; i++ {
 		d := doc{id: fmt.Sprintf("d%03d", i)}
 		js := fmt.Sprintf(`{"id":%q`, d.id)
+		for f := 0; f < 3; f++ {
+			kind := rng.Intn(3) // 0 missing, 1 string, 2 array
+			if kind == 0 {
+				continue
