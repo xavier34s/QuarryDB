@@ -64,3 +64,4 @@ func (e ElemMatch) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 	if !e.ValueForm || lastSegmentNumeric(fieldName) || ContainsElemMatch(e.Cond) {
 		return bs
 	}
+	tight, empty := TightIndexBounds(e.Cond, fieldName)

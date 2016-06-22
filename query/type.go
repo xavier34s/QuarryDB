@@ -1,0 +1,16 @@
+package query
+
+import (
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
+
+type Type anyenc.Type
+
+const (
+	TypeNull      = Type(anyenc.TypeNull)
+	TypeNumber    = Type(anyenc.TypeNumber)
+	TypeString    = Type(anyenc.TypeString)
+	TypeFalse     = Type(anyenc.TypeFalse)
+	TypeTrue      = Type(anyenc.TypeTrue)
+	TypeArray     = Type(anyenc.TypeArray)
+	TypeObject    = Type(anyenc.TypeObject)

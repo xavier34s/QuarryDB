@@ -48,3 +48,5 @@ func TestShmHashTableOverwrite(t *testing.T) {
 }
 
 func TestShmHashTableCollision(t *testing.T) {
+	wi, err := newWalIndex("", true)
+	require.NoError(t, err)

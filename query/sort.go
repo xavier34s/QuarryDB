@@ -68,3 +68,7 @@ func parseSortJSON(ss string) (Sort, error) {
 	if err != nil {
 		return nil, fmt.Errorf("invalid sort object: %w", err)
 	}
+	obj, err := v.Object()
+	if err != nil {
+		return nil, fmt.Errorf("sort object must be a JSON object")
+	}
