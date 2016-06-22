@@ -1,0 +1,31 @@
+package vivf
+
+// u32fmap is a flat open-addressing map from a dense uint32 label to a float32
+// value, keeping the minimum on collision, with O(1) generation reset. It is the
+// value-carrying sibling of internal/vindex's u32set (same rationale: labels are
+// dense, so linear probing over a power-of-two table with the lowbias32 mix beats
+// the Go map's hashing, and reset bumps a tag instead of clearing). Owned by a
+// pooled searcher and reused across queries; pointer-free (no GC scan cost).
+//
+// Dedups closure candidates, keeping each label's best distance.
+type u32fmap struct {
+	key  []uint32
+	val  []float32
+	seen []uint32 // slot occupied iff seen[i] == gen
+	gen  uint32
+	mask uint32
+	n    int
+}
+
+// hashU32 is the lowbias32 finalizer (same mix internal/vindex uses).
+func hashU32(x uint32) uint32 {
+	x ^= x >> 16
+	x *= 0x7feb352d
+	x ^= x >> 15
+	x *= 0x846ca68b
+	x ^= x >> 16
+	return x
+}
+
+// reset clears the map in O(1) after the first call (bumps the generation).
+func (m *u32fmap) reset() {

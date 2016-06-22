@@ -60,3 +60,5 @@ type Codec interface {
 type aeadScratch struct {
 	aad   [16]byte
 	nonce [24]byte
+}
+

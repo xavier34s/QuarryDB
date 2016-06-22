@@ -84,3 +84,5 @@ type Config struct {
 	// SQLite's default malloc mode).
 	UseGlobalPageBuffer bool
 
+	// ContinueOnIntegrityError, when true, lets reads of corrupt pages
+	// return their (potentially garbage) bytes instead of erroring with

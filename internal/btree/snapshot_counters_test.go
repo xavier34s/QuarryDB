@@ -23,3 +23,5 @@ func TestSnapshotHeaderCounters_BoundedByReaderSnapshot(t *testing.T) {
 	tx.MarkDataChanged()
 	tx.MarkSchemaChanged()
 	require.NoError(t, tx.Commit())
+
+	rtx, err := db.BeginRead()
