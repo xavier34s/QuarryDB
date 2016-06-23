@@ -7,3 +7,6 @@ import (
 	"os"
 )
 
+const debugTrace = true
+
+var debugTraceLog *log.Logger

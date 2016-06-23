@@ -41,3 +41,4 @@ func Compact(wtx *btree.WriteTx, prefix string, seed int64) (*Index, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Nothing to reclaim: no tombstones and the label space is already dense.

@@ -31,3 +31,6 @@ func TestCksumCodec_RoundTrip(t *testing.T) {
 	}
 	if len(out) != pageSize {
 		t.Fatalf("Encrypt len = %d, want %d", len(out), pageSize)
+	}
+	h := xxh3.Hash128(out[:pageSize-16])
+	var want [16]byte
