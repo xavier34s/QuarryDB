@@ -43,3 +43,7 @@
     {
       "name": "range lt",
       "cond": {"a": {"$lt": 5}},
+      "sort": ["a"],
+      "expectedIds": [0, 1, 2, 3, 4]
+    },
+    {
