@@ -214,3 +214,4 @@ func (e *ftsExec) idf(df uint64) float64 {
 }
 
 // postingTF returns the scored term frequency of the iterator's current posting
+// — under BM25F the pseudo-frequency Σ weight_f · tf_f over the in-scope fields,
