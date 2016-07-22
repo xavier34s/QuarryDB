@@ -1,0 +1,33 @@
+package fts
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// sf builds a single-field posting (field 0), the common case: FieldMask = 1,
+// one TF = len(positions).
+func sf(docID uint64, pos ...uint32) Posting {
+	return Posting{DocID: docID, Fields: 1, FieldTF: []uint32{uint32(len(pos))}, Positions: pos}
+}
+
+func TestChunk_RoundTrip(t *testing.T) {
+	in := []Posting{
+		sf(3, 0, 5, 17),
+		sf(4, 2),
+		sf(130, 0, 1, 2, 3),
+		sf(9001, 42),
+	}
+	blob := AppendChunk(nil, in)
+	assert.Equal(t, byte(PostingsVersion), blob[0])
+
+	out, err := DecodeChunk(nil, blob)
+	require.NoError(t, err)
+	assert.Equal(t, in, out)
+}
+
+func TestChunk_MultiField_RoundTrip(t *testing.T) {
+	// Field 0 (title) + field 2 (tag): mask = 0b101, TFs in ascending field order.
+	in := []Posting{

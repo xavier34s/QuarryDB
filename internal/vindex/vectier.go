@@ -20,3 +20,6 @@ import (
 // covers more (because a newer reader extended it) is harmless, since the extra
 // labels are immutable and simply unreferenced by the older adjacency. This
 // makes it safe to share one growing tier across readers at different snapshots
+// with no per-snapshot versioning.
+//
+// Records are stored at their natural btree format (raw float32 for QuantNone,
