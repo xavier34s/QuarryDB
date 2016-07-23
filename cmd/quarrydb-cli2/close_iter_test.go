@@ -20,3 +20,6 @@ import (
 // exit. lineClose() must close the iterator before closing the db.
 func Test_CloseWithOpenIter(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "test.db")
+	require.NoError(t, openConn(path))
+
+	coll, err := conn.db.CreateCollection(mainCtx.Ctx(), "coll")

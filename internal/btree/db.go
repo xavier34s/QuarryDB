@@ -467,3 +467,6 @@ func (db *DB) releaseWriterLocks(pager *pager, slot int, pre, post func()) bool 
 func (db *DB) writerUnwind(pager *pager) func() {
 	return func() {
 		defer func() {
+			if r := recover(); r != nil {
+				db.lastWriterUnwindErr.Store(autoCheckpointResult{
+					err: fmt.Errorf("btree: writer panic-unwind cleanup failed (WAL writer state may be leaked): %v", r),
