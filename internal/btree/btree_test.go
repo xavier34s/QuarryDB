@@ -601,3 +601,5 @@ func TestDeleteAllKeys(t *testing.T) {
 func TestRollback(t *testing.T) {
 	db := tempDB(t)
 	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns, err := tx.CreateNamespace("data")

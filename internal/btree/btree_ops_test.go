@@ -1107,3 +1107,7 @@ func TestCursorKeyValueOverflow(t *testing.T) {
 	rtx, err := db.BeginRead()
 	require.NoError(t, err)
 	defer rtx.Rollback()
+	ns2, err := db.getNamespaceLocked("t1")
+	require.NoError(t, err)
+	cur := rtx.NewCursor(ns2)
+
