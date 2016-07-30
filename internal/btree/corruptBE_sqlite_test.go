@@ -261,3 +261,6 @@ func TestSqlite_CorruptB_1_1_Setup(t *testing.T) {
 }
 
 // Port of corruptB-1.3.1 + corruptB-1.3.2 (lines 57-65 in corruptB.test)
+// Original: Set the right-child pointer of the B-tree root page to refer to the
+// root page itself, creating a loop. Open DB, SELECT * FROM t1 -> malformed.
+// DEVIATION: auto_vacuum=0 (vs original auto_vacuum=1). Root page and offsets
