@@ -23,3 +23,7 @@ func Test_CloseWithOpenIter(t *testing.T) {
 	require.NoError(t, openConn(path))
 
 	coll, err := conn.db.CreateCollection(mainCtx.Ctx(), "coll")
+	require.NoError(t, err)
+
+	// Insert more than one page so the iterator is left open.
+	docs := make([]*anyenc.Value, 35)

@@ -29,3 +29,4 @@ func TestRangeFraction_Interpolation(t *testing.T) {
 
 	rtx, err := db.BeginRead()
 	require.NoError(t, err)
+	defer func() { _ = rtx.Rollback() }()

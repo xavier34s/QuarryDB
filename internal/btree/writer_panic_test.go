@@ -59,3 +59,4 @@ func testWriterPanicReleasesLocks(t *testing.T, finish func(tx *WriteTx) error) 
 		}
 		if werr = wtx2.Put(ns2, []byte("k2"), []byte("v2")); werr != nil {
 			_ = wtx2.Rollback()
+			done <- werr
