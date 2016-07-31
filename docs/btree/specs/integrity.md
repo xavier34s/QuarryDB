@@ -38,3 +38,5 @@ which is not a real workflow for quarrydb files.
 
 ## On-disk layout
 
+For every page in the file:
+

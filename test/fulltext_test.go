@@ -1,0 +1,139 @@
+package test
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+	"testing"
+
+	quarrydb "github.com/xavier34s/QuarryDB/v2"
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// These tests exercise the Phase 1 query operators added on top of the v1
+// bag-of-words BM25: phrases, required (AND) / $defaultOperator, negation,
+// prefix expansion, and CJK implicit-phrase matching. See quarrydb-tests:docs/quarrydb/fts/FTS-V2-PLAN.md.
+
+func ftsOpsColl(t *testing.T) (*fixture, quarrydb.Collection) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "ops")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Kind: quarrydb.IndexKindFulltext, Fields: []string{"body"}}))
+	insertJSON(t, coll,
+		`{"id":"a","body":"east tokyo bound train"}`, // east tokyo (adjacent, in order)
+		`{"id":"b","body":"tokyo east district"}`,    // both words, reversed → not the phrase
+		`{"id":"c","body":"east side story"}`,        // east only
+		`{"id":"d","body":"west tokyo tower"}`,       // tokyo only
+		`{"id":"e","body":"tokens of affection"}`,    // tok* completion, no tokyo/east
+	)
+	return fx, coll
+}
+
+func sortedIDs(ids []string) []string {
+	out := append([]string(nil), ids...)
+	sort.Strings(out)
+	return out
+}
+
+func TestFtsOps_Phrase(t *testing.T) {
+	fx, coll := ftsOpsColl(t)
+	defer fx.finish()
+	// "east tokyo" as a phrase: only a has them adjacent and in order. b has both
+	// words but reversed; c/d have only one.
+	ids, _ := collectIter(t, coll.Find(`{"$text":{"$search":"\"east tokyo\""}}`))
+	assert.Equal(t, []string{"a"}, ids)
+}
+
+func TestFtsOps_BagOfWordsStillOR(t *testing.T) {
+	fx, coll := ftsOpsColl(t)
+	defer fx.finish()
+	// Unquoted: default OR. east∪tokyo → a,b,c,d (not e).
+	ids, _ := collectIter(t, coll.Find(`{"$text":{"$search":"east tokyo"}}`))
+	assert.Equal(t, []string{"a", "b", "c", "d"}, sortedIDs(ids))
+}
+
+func TestFtsOps_RequiredAnd(t *testing.T) {
+	fx, coll := ftsOpsColl(t)
+	defer fx.finish()
+	// $require both → a,b (both contain east and tokyo, regardless of order).
+	ids, _ := collectIter(t, coll.Find(map[string]any{
+		"$text": map[string]any{"$search": "", "$require": []any{"east", "tokyo"}},
+	}))
+	assert.Equal(t, []string{"a", "b"}, sortedIDs(ids))
+}
+
+func TestFtsOps_DefaultOperatorAnd(t *testing.T) {
+	fx, coll := ftsOpsColl(t)
+	defer fx.finish()
+	// $defaultOperator:"and" makes bare $search terms required → a,b.
+	ids, _ := collectIter(t, coll.Find(map[string]any{
+		"$text": map[string]any{"$search": "east tokyo", "$defaultOperator": "and"},
+	}))
+	assert.Equal(t, []string{"a", "b"}, sortedIDs(ids))
+}
+
+func TestFtsOps_Exclude(t *testing.T) {
+	fx, coll := ftsOpsColl(t)
+	defer fx.finish()
+	// search east, $exclude tokyo: east docs (a,b,c) minus tokyo docs (a,b) → c.
+	ids, _ := collectIter(t, coll.Find(map[string]any{
+		"$text": map[string]any{"$search": "east", "$exclude": "tokyo"},
+	}))
+	assert.Equal(t, []string{"c"}, ids)
+}
+
+func TestFtsOps_LeadingDashIsLiteral(t *testing.T) {
+	fx, coll := ftsOpsColl(t)
+	defer fx.finish()
+	// "-tokyo" in $search is NOT an exclusion — it is the term "tokyo" (the dash
+	// is dropped by the analyzer). So it matches tokyo docs, not excludes them.
+	ids, _ := collectIter(t, coll.Find(`{"$text":{"$search":"-tokyo"}}`))
+	assert.Equal(t, []string{"a", "b", "d"}, sortedIDs(ids))
+}
+
+func TestFtsOps_PrefixExpansion(t *testing.T) {
+	fx, coll := ftsOpsColl(t)
+	defer fx.finish()
+	// tok*: expands to "tokyo" (a,b,d) and "tokens" (e).
+	ids, _ := collectIter(t, coll.Find(`{"$text":{"$search":"tok*"}}`))
+	assert.Equal(t, []string{"a", "b", "d", "e"}, sortedIDs(ids))
+}
+
+func TestFtsOps_PrefixRequiredCombo(t *testing.T) {
+	fx, coll := ftsOpsColl(t)
+	defer fx.finish()
+	// $require east, plus a tok* should-term in $search. east docs = a,b,c; east
+	// is required (tok* is optional), so a,b,c — scoring favours a,b (also tok*).
+	ids, _ := collectIter(t, coll.Find(map[string]any{
+		"$text": map[string]any{"$search": "tok*", "$require": "east"},
+	}))
+	assert.Equal(t, []string{"a", "b", "c"}, sortedIDs(ids))
+}
+
+func TestFtsOps_OnlyExcludeMatchesNothing(t *testing.T) {
+	fx, coll := ftsOpsColl(t)
+	defer fx.finish()
+	// An exclude with no positive source → empty (no docs to keep).
+	ids, _ := collectIter(t, coll.Find(map[string]any{
+		"$text": map[string]any{"$search": "", "$exclude": "tokyo"},
+	}))
+	assert.Empty(t, ids)
+}
+
+func ftsCJKColl(t *testing.T) (*fixture, quarrydb.Collection) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "cjk")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Kind: quarrydb.IndexKindFulltext, Fields: []string{"body"}}))
+	insertJSON(t, coll,
+		`{"id":"j","body":"東京都"}`,  // bigrams 東京, 京都 (adjacent, in order)
+		`{"id":"k","body":"京都東京"}`, // bigrams 京都, 都東, 東京 — has 東京 and 京都 but NOT adjacent as 東京→京都
+	)
+	return fx, coll
+}
+
+func TestFtsOps_CJKImplicitPhrase(t *testing.T) {
+	fx, coll := ftsCJKColl(t)
+	defer fx.finish()
