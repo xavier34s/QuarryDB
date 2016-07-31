@@ -36,3 +36,7 @@ func (s *ProjectStage) Next(ctx *Ctx) (*anyenc.Value, error) {
 		if fv == nil {
 			continue // missing fields are omitted, Mongo semantics
 		}
+		out.Set(s.Fields[i].Name, fv)
+	}
+	return out, nil
+}

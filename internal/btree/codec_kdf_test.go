@@ -14,3 +14,5 @@ func TestDeriveKey_DeterministicForSameInput(t *testing.T) {
 		t.Fatalf("same inputs produced different keys")
 	}
 	if len(k1) != 32 {
+		t.Fatalf("key length = %d, want 32", len(k1))
+	}
