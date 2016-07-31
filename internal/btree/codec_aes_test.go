@@ -34,3 +34,4 @@ func TestAESCodec_RoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	srcCopy := make([]byte, pageSize)
+	copy(srcCopy, src)

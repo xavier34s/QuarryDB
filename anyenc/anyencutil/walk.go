@@ -15,3 +15,6 @@ func Walk(a *anyenc.Arena, v *anyenc.Value, fieldPath []string, create bool, fin
 		field := prevField.Get(path)
 		if i == len(fieldPath)-1 {
 			var newVal *anyenc.Value
+			if newVal, err = finalize(prevField, field); err != nil {
+				return
+			}
