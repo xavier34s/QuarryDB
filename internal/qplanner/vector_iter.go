@@ -23,3 +23,7 @@ type VectorCandidate struct {
 // VectorSearchFunc runs the ANN search on the given read tx and returns up to ef
 // candidates. Supplied by the quarrydb layer so qplanner stays free of any
 // vindex dependency.
+type VectorSearchFunc func(tx *btree.ReadTx, query []float32, ef int) ([]VectorCandidate, error)
+
+// VectorQuerySpec directs BuildPlan to build a vector-search ($knn) plan. When
+// present it is the SOLE source — all range-index/CBO selection is bypassed.
