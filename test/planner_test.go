@@ -1013,3 +1013,7 @@ func TestQPlanner_UniqueIndex(t *testing.T) {
 	t.Run("duplicate insert fails", func(t *testing.T) {
 		err := coll.Insert(ctx, anyenc.MustParseJson(`{"id":999,"email":"user0@test.com"}`))
 		assert.Error(t, err)
+	})
+}
+
+func TestQPlanner_NoIndex_FullScan(t *testing.T) {

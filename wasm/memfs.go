@@ -59,3 +59,7 @@ func (m *MemFS) OpenFile(name string, flag int, perm fs.FileMode) (quarrydb.File
 		return nil, &os.PathError{Op: "open", Path: name, Err: os.ErrExist}
 	}
 
+	if flag&os.O_TRUNC != 0 {
+		fd.mu.Lock()
+		fd.data = fd.data[:0]
+		fd.mu.Unlock()
