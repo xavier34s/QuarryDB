@@ -102,3 +102,6 @@ const (
 	leafPayloadFrac = 32
 
 	// overflowPtrSize is the size of the overflow page pointer at the end
+	// of a leaf cell that has overflowed.
+	overflowPtrSize = 4
+	// maxPayloadAlloc is the maximum allocation size for key/value payloads
