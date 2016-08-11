@@ -84,3 +84,5 @@ type planIterator struct {
 	// memory.
 	tripped atomic.Bool
 	tripErr error
+	// mark is the transaction's savepoint mark as the iterator was opened
+	// or last moved (iterOpened, savepointMark): the savepoints whose
