@@ -95,3 +95,7 @@ type VectorIndexStats struct {
 	// its re-rank store is the vectors and its codes + codebooks the graph.
 	VectorBytes  int
 	GraphBytes   int
+	MappingBytes int
+	MetaBytes    int
+
+	// SizeBytes is the total physical size of the index (sum of the above).

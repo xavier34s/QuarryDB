@@ -49,3 +49,5 @@ func TestMultiProcessDMSLiveAttachDoesNotTruncate(t *testing.T) {
 
 		require.Equal(t, 20, countKeys(t, db, "t1"),
 			"child must see the parent's committed rows through the live shm")
+
+		wtx, err := db.BeginWrite()
