@@ -112,3 +112,7 @@ type Index struct {
 	// See vecCache (vcache.go) and SetInsertCacheSize.
 	vcacheCap int
 
+	rngMu sync.Mutex
+	rng   *rand.Rand
+
+	// scratch pools per-operation searchers (heaps, visited set, vector and

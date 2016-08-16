@@ -2,3 +2,4 @@
 
 package btree
 
+// dbMmap is a no-op on platforms without mmap support.
