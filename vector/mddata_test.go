@@ -25,3 +25,5 @@ func TestMDDataset(t *testing.T) {
 	queries, _, _, _ := GenMDDataset(2000, dim, 7) // held-out, same distribution
 	t.Logf("generated %d markdown docs (avg %.0f bytes/doc) + embedded dim=%d in %s",
 		n, avgBytes, dim, time.Since(t0).Round(time.Millisecond))
+	t.Logf("raw vectors: %d x %d x 4 = %.1f MiB; markdown corpus ~%.0f MiB",
+		n, dim, float64(n*dim*4)/(1<<20), float64(n)*avgBytes/(1<<20))

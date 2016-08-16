@@ -34,3 +34,7 @@ LBB0_2:
 
 LBB0_3:
 	WORD $0x4cdf2984 // ld1	{ v4.4s, v5.4s, v6.4s, v7.4s }, [x12], #64
+	WORD $0x9100816e // add	x14, x11, #32
+	WORD $0x4cdf29b0 // ld1	{ v16.4s, v17.4s, v18.4s, v19.4s }, [x13], #64
+	WORD $0xeb0a01df // cmp	x14, x10
+	WORD $0x9100416b // add	x11, x11, #16
