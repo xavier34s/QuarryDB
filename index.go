@@ -312,3 +312,6 @@ func newIndex(c *collection, collName string, info IndexInfo, ns *btree.Namespac
 		c:          c,
 		ns:         ns,
 		nsName:     indexNsName(collName, info.Name),
+		catalogKey: indexKey(collName, info.Name),
+		mkKey:      multikeyKey(ns.Name()),
+	}

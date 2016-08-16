@@ -26,3 +26,4 @@ func BenchmarkObjectID_Parse(b *testing.B) {
 	p := &Parser{}
 	b.ReportAllocs()
 	b.ResetTimer()
+	for i := 0; i < b.N; i++ {

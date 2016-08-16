@@ -215,3 +215,7 @@ func TestCheckpointNonPassiveBusyOnIncompleteBackfill(t *testing.T) {
 		require.NoError(t, tx2.Commit())
 
 		// Non-PASSIVE modes must report ErrBusy: the backfill cannot complete
+		// past the reader's snapshot.
+		for _, mode := range []CheckpointMode{CheckpointFull, CheckpointRestart, CheckpointTruncate} {
+			err = db.Checkpoint(mode)
+			require.ErrorIs(t, err, ErrBusy, "mode=%d must return ErrBusy on incomplete backfill", mode)

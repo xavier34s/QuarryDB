@@ -35,3 +35,6 @@ func TestFacetStage(t *testing.T) {
 			"count": [{"$count": "n"}],
 			"docs": [{"$match": {}}]
 		}}]`, Limits{})
+		assert.Equal(t, jsonRows(t, `{"count": [{"n":0}], "docs": []}`), got)
+	})
+	t.Run("stages after facet", func(t *testing.T) {
