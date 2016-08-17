@@ -34,3 +34,6 @@ indexes whose metadata has no `mode` field).
   recall (vs brute ground truth), on-disk size, and **heap RAM delta**, on local + p14 + hp.
 
 ---
+
+## Phase 1 — modes scaffolding & backend abstraction
+
