@@ -44,3 +44,6 @@ func BenchmarkWriter(b *testing.B) {
 // parse_* cases are the baseline, Parser.ParseOwned on the document alone, so
 // the gap to the matching reader case is the Reader's own cost. Reads land
 // mid-value as a file's would, except in the *_aligned_reads cases, where every
+// read stops at a value boundary and each value is parsed once, in place.
+func BenchmarkReader(b *testing.B) {
+	small, large := benchStreamDocs()

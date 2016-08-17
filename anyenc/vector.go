@@ -10,3 +10,5 @@ import (
 // and reads are zero-copy. NOTE (prototype): the packed bytes use host byte
 // order; a production version should encode/decode explicit little-endian and
 // guarantee 4-byte alignment of the decode buffer.
+
+// appendVectorF32LE appends vec as packed float32 bytes (host order) to dst.
