@@ -103,3 +103,6 @@ func OpenBtreeHNSW(db *btree.DB, name string, dim int, m Metric) (*BtreeHNSW, er
 	if b.tombNS, err = db.GetNamespace(name + ":tomb"); err != nil {
 		return nil, err
 	}
+
+	if err := b.load(); err != nil {
+		return nil, err

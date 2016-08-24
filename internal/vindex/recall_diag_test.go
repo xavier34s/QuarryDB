@@ -1,0 +1,36 @@
+package vindex
+
+import (
+	"math/rand"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+// clusteredVecs generates n vectors drawn from `centers` Gaussian clusters — a
+// stand-in for real embeddings, which have cluster structure (unlike uniform
+// random vectors, which are nearly equidistant in high dim and intrinsically
+// hard for ANN).
+func clusteredVecs(n, dim, centers int, seed int64) [][]float32 {
+	rng := rand.New(rand.NewSource(seed))
+	cs := make([][]float32, centers)
+	for c := range cs {
+		v := make([]float32, dim)
+		for d := range v {
+			v[d] = rng.Float32()*2 - 1
+		}
+		cs[c] = v
+	}
+	out := make([][]float32, n)
+	for i := range out {
+		base := cs[rng.Intn(centers)]
+		v := make([]float32, dim)
+		for d := range v {
+			v[d] = base[d] + float32(rng.NormFloat64())*0.1 // tight cluster
+		}
+		out[i] = v
+	}
+	return out
+}
+
+func recallAtEf(t *testing.T, db interface { /*unused*/

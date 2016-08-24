@@ -1,0 +1,16 @@
+package vector
+
+// DocResult is a search hit carrying the document id bytes (as quarrydb keys
+// documents) instead of an internal label.
+type DocResult struct {
+	ID       []byte
+	Distance float32
+}
+
+// DocFlatHNSW shows how a real quarrydb vector index composes the two pieces:
+// an IDDict that turns document ids ([]byte) into dense uint32 labels, and a
+// FlatHNSW arena graph keyed by those labels. It is the shape the collection
+// layer would drive from its write transactions.
+//
+// Labels are stable for the life of a document id (they survive graph Compact,
+// because Compact only reshuffles the graph's *internal* arena ids, never the
