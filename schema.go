@@ -144,3 +144,7 @@ type schemaEpoch struct {
 	known uint32
 }
 
+// observeCookie brings the epoch up to the snapshot a transaction begins at:
+// a cookie past known that this process is not committing right now is
+// another process's schema change.
+//
