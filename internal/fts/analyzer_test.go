@@ -37,3 +37,5 @@ func TestAnalyze_DropsPunctuationAndWhitespace(t *testing.T) {
 	assert.Equal(t, uint32(1), got[1].Pos)
 }
 
+func TestAnalyze_Cyrillic(t *testing.T) {
+	got := Analyze("Привет Мир")
