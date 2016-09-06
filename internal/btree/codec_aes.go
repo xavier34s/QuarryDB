@@ -39,3 +39,4 @@ type aesCodec struct {
 
 // NewAESCodec constructs the default codec. key must be exactly 32 bytes
 // (AES-256). Callers derive the key via DeriveKey (passphrase path) or
+// supply it directly (raw-key path).

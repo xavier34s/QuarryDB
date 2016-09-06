@@ -77,3 +77,7 @@ func (w *Writer) Write(v *Value) error {
 		return w.err
 	}
 	// The size is measured after marshaling, which for an oversized value
+	// allocates it first. Pre-checking with IsSizeBigger costs 40% of Write on
+	// every ordinary value to bound a case the caller already holds in memory:
+	// here the limit keeps dumps readable, it does not fend off hostile input
+	// the way the Reader's does.

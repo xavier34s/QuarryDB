@@ -20,3 +20,4 @@ func readF32(path string) ([][]float32, error) {
 	d := int(binary.LittleEndian.Uint32(b[4:]))
 	out := make([][]float32, n)
 	off := 8
+	for i := 0; i < n; i++ {
