@@ -261,3 +261,7 @@ func TestParseGroup(t *testing.T) {
 	t.Run("id spelling accepted", func(t *testing.T) {
 		p := MustParsePipeline(`[{"$group": {"id": null}}]`)
 		s := p[0].(GroupSpec)
+		assert.IsType(t, &LiteralExpr{}, s.Key)
+	})
+	t.Run("compound key", func(t *testing.T) {
+		p := MustParsePipeline(`[{"$group": {"_id": {"a": "$x", "b": "$y"}}}]`)
