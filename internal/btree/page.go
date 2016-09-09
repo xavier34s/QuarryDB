@@ -105,3 +105,7 @@ const (
 	// of a leaf cell that has overflowed.
 	overflowPtrSize = 4
 	// maxPayloadAlloc is the maximum allocation size for key/value payloads
+	// read from disk. Protects against OOM from corrupted varints that decode
+	// to absurdly large values. 1 GB is generous for any real workload.
+	maxPayloadAlloc = 1 << 30
+)
