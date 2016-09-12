@@ -1,0 +1,17 @@
+package syncpool
+
+import (
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+	"runtime"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+func TestSyncPools_GetDocBuf(t *testing.T) {
+	sp := NewSyncPool(1000)
+	buf := sp.GetDocBuf()
+	assert.NotNil(t, buf.Arena)
+	assert.NotNil(t, buf.Parser)
+	buf.SmallBuf = append(buf.SmallBuf, 1, 2, 3)
+	buf.DocBuf = append(buf.DocBuf, 1, 2, 3, 4, 5)
