@@ -19,3 +19,5 @@ func (s *SkipStage) Next(ctx *Ctx) (*anyenc.Value, error) {
 		}
 		s.skipped++
 	}
+	return s.Src.Next(ctx)
+}

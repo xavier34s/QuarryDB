@@ -60,3 +60,5 @@ func TestController_StartStop(t *testing.T) {
 	tracker := &mockTracker{}
 	var flushCalled atomic.Bool
 
+	controller := NewController(Options{
+		AutoFlushEnable:    true,

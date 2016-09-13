@@ -92,3 +92,5 @@ func TestFullScanIter_WithBounds_Forward(t *testing.T) {
 			StartInclude: true, EndInclude: true},
 	}
 	it := &FullScanIter{
+		Source:   &CursorSource{Tx: rtx, Ns: ns},
+		Buf:      buf,
