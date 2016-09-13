@@ -18,3 +18,7 @@ func TestCopy(t *testing.T) {
 			`0`,
 			`-1.5`,
 			`"str"`,
+			`""`,
+			`[]`,
+			`[0,"1",2.2,null,true]`,
+			`{}`,
