@@ -51,3 +51,6 @@ func TestFtsDocTable_GenerationWrap(t *testing.T) {
 	defer ftsPutDocTable(tab)
 	tab.insert(5)
 	tab.gen = ^uint32(0) // next reset wraps
+	tab.reset()
+	_, ok := tab.lookup(5)
+	assert.False(t, ok, "a stale tag must not survive the wrap")
