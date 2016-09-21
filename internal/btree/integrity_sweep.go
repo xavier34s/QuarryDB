@@ -47,3 +47,7 @@ func (db *DB) IntegrityMode() IntegrityMode {
 	if db.pager.codec == nil {
 		return IntegrityNone
 	}
+	if _, ok := db.pager.codec.(*cksumCodec); ok {
+		return IntegrityChecksum
+	}
+	return IntegrityAEAD

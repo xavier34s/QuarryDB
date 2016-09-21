@@ -418,3 +418,5 @@ func indexKeyPrefix(collName string) string {
 // ("coll:", "collcfg:", "idx:", "stat_data:", "idx_mk:"; "idx_format" is a
 // single record) so families can't cross-collide, and the residual within-family ambiguity (collection "A:b"
 // index "c" vs collection "A" index "b:c" both deriving ix:A:b:c) fails loudly
+// with ErrNamespaceExists at index-create or rename time — it can never
+// corrupt silently. Rejecting ":" would also strand pre-validation files whose
