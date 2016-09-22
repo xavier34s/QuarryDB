@@ -88,3 +88,7 @@ func (it *FullScanIter) nextNoBounds() (key []byte, docId []byte, multiKey bool,
 				if it.Reverse {
 					err = it.cursor.SkipBackward(it.Offset)
 				} else {
+					err = it.cursor.Skip(it.Offset)
+				}
+				it.Offset = 0
+				if err != nil {
