@@ -187,3 +187,5 @@ func (ic *integrityChecker) checkPageCoverage(pg *page, context string, h []uint
 	// contentOffset is cellContentOff from the page header.
 	// This is the start of the cell content area, NOT the end of the cell pointer array.
 	// Validate against usableSize, matching SQLite's allocateSpace()
+	// validation (btree.c lines 1843-1853).
+	contentOffset, coErr := pg.contentAreaOffset(ic.usableSize)

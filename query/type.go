@@ -14,3 +14,5 @@ const (
 	TypeTrue      = Type(anyenc.TypeTrue)
 	TypeArray     = Type(anyenc.TypeArray)
 	TypeObject    = Type(anyenc.TypeObject)
+	TypeVectorF32 = Type(anyenc.TypeVectorF32)
+	TypeObjectID  = Type(anyenc.TypeObjectID)
