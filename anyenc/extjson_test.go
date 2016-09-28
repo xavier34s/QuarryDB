@@ -24,3 +24,6 @@ func TestExtJSON_ObjectID_RoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, id, v2.GetObjectID("id"))
 
+	// top-level wrapper decodes to a bare objectID
+	top, err := ParseJson(`{"$oid":"` + testHex + `"}`)
+	require.NoError(t, err)

@@ -131,3 +131,7 @@ func (fx *ftsIndex) newFtsProber(tx *btree.ReadTx, text query.Text) (*ftsProber,
 	if avgdl == 0 || math.IsNaN(avgdl) {
 		avgdl = 1
 	}
+	k1, b := ftsResolveBM25(fx.info.Fulltext)
+	weights, weighted := ftsResolveWeights(fx.info.Fulltext, fx.info.Fields)
+	scope, scoped, err := fx.resolveScope(text.Fields)
+	if err != nil {
