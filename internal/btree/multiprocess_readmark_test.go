@@ -34,3 +34,5 @@ import (
 func shmNBackfillAttemptedForTest(wi *walIndex) uint32 {
 	region, err := wi.shm.region(0, false)
 	if err != nil {
+		return 0
+	}

@@ -54,3 +54,4 @@ func TestFtsDocTable_GenerationWrap(t *testing.T) {
 	tab.reset()
 	_, ok := tab.lookup(5)
 	assert.False(t, ok, "a stale tag must not survive the wrap")
+}
