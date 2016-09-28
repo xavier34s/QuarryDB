@@ -91,3 +91,6 @@ func (p *ftsPending) reset() {
 	if cap(p.posArena) > ftsSpillPostings*4 {
 		p.posArena = nil // don't pin a giant arena after a bulk load
 	} else {
+		p.posArena = p.posArena[:0]
+	}
+	if cap(p.tfArena) > ftsSpillPostings*4 {

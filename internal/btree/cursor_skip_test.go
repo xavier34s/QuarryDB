@@ -31,3 +31,5 @@ func TestCursorSkip(t *testing.T) {
 			cur.Close()
 			_ = rtx.Rollback()
 		})
+		return cur
+	}
