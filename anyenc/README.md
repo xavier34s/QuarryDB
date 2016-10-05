@@ -20,3 +20,5 @@ Each serialized item starts with a byte that defines its type. Supported data ty
 - **0x0B** — ObjectID (12-byte identifier)
 - **0x0C** — DateTime (Unix-millisecond timestamp)
 
+#### Serialization Details:
+

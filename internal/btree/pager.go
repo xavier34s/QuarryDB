@@ -642,3 +642,5 @@ func (p *pager) open() (err error) {
 	// pool. Open already keyed the pool to opts.PageSize (db.go), so this
 	// returns ErrPageBufferPoolSizeMismatch when the on-disk size differs;
 	// propagate it rather than draw mis-sized buffers from the shared pool.
+	// (C allocates per-pager pTmpSpace/PCache at the file's actual page size,
+	// pager.c:5016-5028, and so never mixes sizes the way this pool would.)
