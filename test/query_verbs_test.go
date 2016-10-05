@@ -218,3 +218,5 @@ func TestCompoundBounds_NulFamilyOpenRange_UpdateAppliesOnce(t *testing.T) {
 
 func TestCompoundBounds_NulFamilyOpenRange_DeleteSucceeds(t *testing.T) {
 	coll := compoundBoundsColl(t, false)
+	res, err := coll.Find(compoundBoundsFilter).IndexHint(compoundBoundsHint).Delete(ctx)
+	require.NoError(t, err, "a duplicate id in the delete set fails the second DeleteId and rolls back the batch")

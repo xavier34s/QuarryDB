@@ -105,3 +105,7 @@ func TestCrash2_CommitWithoutCheckpoint(t *testing.T) {
 	require.NoError(t, err)
 	ns, err := tx.CreateNamespace("data")
 	require.NoError(t, err)
+	require.NoError(t, tx.Put(ns, []byte("k1"), []byte("v1")))
+	require.NoError(t, tx.Put(ns, []byte("k2"), []byte("v2")))
+	require.NoError(t, tx.Commit())
+
