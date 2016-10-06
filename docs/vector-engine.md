@@ -69,3 +69,4 @@ shadow in-memory structure that can diverge from disk.
 - Each cell stores the **int8 full vectors** (per-vector scale, offset-binary
   components; L2 keeps a per-vector squared norm), scanned directly with exact int8
   distance via the float×byte kernel. No codebook beyond the centroids, no encode
+  step, no re-rank store — so build/insert are fast and the index is the smallest of

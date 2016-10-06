@@ -466,3 +466,4 @@
   },
   "btree.go:*btree.usablePageSize": {
     "sqlite": [],
+    "note": ""
