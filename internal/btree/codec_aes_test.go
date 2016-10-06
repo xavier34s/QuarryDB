@@ -35,3 +35,6 @@ func TestAESCodec_RoundTrip(t *testing.T) {
 	}
 	srcCopy := make([]byte, pageSize)
 	copy(srcCopy, src)
+
+	dst := make([]byte, pageSize)
+	ct, err := c.Encrypt(dst, src, 7, &aeadScratch{})
