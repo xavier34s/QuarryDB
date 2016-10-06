@@ -1,0 +1,15 @@
+package vector
+
+import (
+	"cmp"
+	"slices"
+)
+
+// SearchResult is one hit returned by a search: the caller's key and its
+// distance to the query (smaller = closer).
+type SearchResult struct {
+	Key      uint64
+	Distance float32
+}
+
+// Brute is an exact k-NN index: it keeps every vector in one contiguous slab

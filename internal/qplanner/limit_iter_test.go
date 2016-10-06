@@ -51,3 +51,6 @@ func TestLimitIter(t *testing.T) {
 		it := &LimitIter{Source: src, Offset: 1, Limit: 2}
 		var got []string
 		for {
+			_, docId, _, err := it.Next()
+			require.NoError(t, err)
+			if docId == nil {

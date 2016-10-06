@@ -228,3 +228,7 @@ func TestSqlite_WALCksum_1(t *testing.T) {
 		assert.Greater(t, info.Size(), int64(0), "WAL file should have content")
 	})
 
+	// --- walcksum-1.$endian.2.$f (lines 183-187) ---
+	// Original: Verify all 6 frames have valid checksums with native byte order.
+	// Adapted: Verify all WAL frames have valid big-endian checksums.
+	t.Run("walcksum-1.2", func(t *testing.T) {

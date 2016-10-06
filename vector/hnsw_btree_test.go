@@ -25,3 +25,5 @@ func openTestDB(t testing.TB, inMemory bool) *btree.DB {
 func TestBtreeHNSWPersistAndReload(t *testing.T) {
 	const (
 		n   = 1500
+		dim = 48
+		k   = 10
