@@ -56,3 +56,6 @@ LBB0_16:
 	LONG $0x317de2c4; WORD $0x1076 // vpmovzxbd	16(%rsi), %ymm6         # ymm6 = mem[0],zero,zero,zero,mem[1],zero,zero,zero,mem[2],zero,zero,zero,mem[3],zero,zero,zero,mem[4],zero,zero,zero,mem[5],zero,zero,zero,mem[6],zero,zero,zero,mem[7],zero,zero,zero
 	LONG $0xf65bfcc5               // vcvtdq2ps	%ymm6, %ymm6
 	LONG $0x317de2c4; WORD $0x187e // vpmovzxbd	24(%rsi), %ymm7         # ymm7 = mem[0],zero,zero,zero,mem[1],zero,zero,zero,mem[2],zero,zero,zero,mem[3],zero,zero,zero,mem[4],zero,zero,zero,mem[5],zero,zero,zero,mem[6],zero,zero,zero,mem[7],zero,zero,zero
+	LONG $0xff5bfcc5               // vcvtdq2ps	%ymm7, %ymm7
+	LONG $0xb85de2c4; BYTE $0x1f   // vfmadd231ps	(%rdi), %ymm4, %ymm3    # ymm3 = (ymm4 * mem) + ymm3
+	LONG $0xb855e2c4; WORD $0x2057 // vfmadd231ps	32(%rdi), %ymm5, %ymm2  # ymm2 = (ymm5 * mem) + ymm2
