@@ -17,3 +17,4 @@ func Test_ExtJSON_EndToEnd(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "test.db")
 	require.NoError(t, openConn(path))
 	defer func() { conn = nil }()
+

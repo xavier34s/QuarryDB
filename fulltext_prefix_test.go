@@ -55,3 +55,6 @@ func TestFtsDocTable_GenerationWrap(t *testing.T) {
 	_, ok := tab.lookup(5)
 	assert.False(t, ok, "a stale tag must not survive the wrap")
 }
+
+func TestCountCommonAndSearch(t *testing.T) {
+	assert.Equal(t, uint32(0), countCommon(nil, []uint32{1}))
