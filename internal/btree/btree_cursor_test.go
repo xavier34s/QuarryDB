@@ -590,3 +590,6 @@ func TestCursorEmptyInteriorRootInvariant(t *testing.T) {
 		// the First/Next walk below is what actually pins the invariant).
 		require.NoError(t, db.IntegrityCheck())
 
+		// Full forward iteration must see exactly the remaining keys, in order,
+		// with no gap — proving no live data hides behind a 0-cell interior root
+		// that First/Next skipped.

@@ -247,3 +247,5 @@ func TestOldPath_InsertIntoLeaf_DefragManual(t *testing.T) {
 	gapSpace := contentStart - hdrSize
 	totalFree := gapSpace + int(pg.header.fragBytes)
 	p.releasePage(pg)
+
+	t.Logf("gapSpace=%d, totalFree=%d, fragBytes=%d", gapSpace, totalFree, frag)
