@@ -320,3 +320,5 @@ func TestPcacheTruncateMaxKeyWindow(t *testing.T) {
 	assert.Equal(t, 1, pc.nPage)
 }
 
+func TestPcacheTruncateDirty(t *testing.T) {
+	pc := newPcache(4096, 100, true)
