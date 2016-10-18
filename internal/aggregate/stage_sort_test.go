@@ -39,3 +39,5 @@ func TestSortStage(t *testing.T) {
 		assert.Equal(t, jsonRows(t, `{"id":2}`, `{"id":1,"v":1}`), got)
 	})
 
+	t.Run("stable on equal keys", func(t *testing.T) {
+		var rows []string

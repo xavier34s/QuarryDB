@@ -56,3 +56,7 @@ func l26[T number, U number](x []T, y []T) U {
 	diff := U(x[5]) - U(y[5])
 	sum := diff * diff
 
+	diff = U(x[4]) - U(y[4])
+	sum += diff * diff
+
+	return l24[T, U](x, y) + sum

@@ -27,3 +27,6 @@ func TestMDDataset(t *testing.T) {
 		n, avgBytes, dim, time.Since(t0).Round(time.Millisecond))
 	t.Logf("raw vectors: %d x %d x 4 = %.1f MiB; markdown corpus ~%.0f MiB",
 		n, dim, float64(n*dim*4)/(1<<20), float64(n)*avgBytes/(1<<20))
+
+	tb := time.Now()
+	g := NewFlatHNSW(dim, Cosine, 1)
