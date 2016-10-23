@@ -34,3 +34,4 @@ func TestDeleteExcludesFromResults(t *testing.T) {
 	// the deleted key must no longer appear, even for its own vector
 	for _, r := range g.Search(vecs[100], 10) {
 		assert.NotEqual(t, keys[100], r.Key, "deleted key leaked into results")
+	}

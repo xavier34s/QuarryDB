@@ -18,3 +18,6 @@ func candLess(a, b candidate) bool {
 // cheap is a binary heap of candidates ordered by (dist, label); min-heap
 // (closest at root) when max is false, max-heap (farthest at root) when true.
 // Backing slice is reused across the search via the searcher.
+type cheap struct {
+	s   []candidate
+	max bool
