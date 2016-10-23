@@ -92,3 +92,6 @@ func (it *FullScanIter) nextNoBounds() (key []byte, docId []byte, multiKey bool,
 				}
 				it.Offset = 0
 				if err != nil {
+					return nil, nil, false, err
+				}
+				if !it.cursor.Valid() {
