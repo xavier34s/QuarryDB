@@ -21,3 +21,6 @@ func (s *SkipStage) Next(ctx *Ctx) (*anyenc.Value, error) {
 	}
 	return s.Src.Next(ctx)
 }
+
+func (s *SkipStage) Close() { s.Src.Close() }
+
