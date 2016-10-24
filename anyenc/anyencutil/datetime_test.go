@@ -10,3 +10,4 @@ import (
 )
 
 func TestEqual_DateTime(t *testing.T) {
+	a := &anyenc.Arena{}
