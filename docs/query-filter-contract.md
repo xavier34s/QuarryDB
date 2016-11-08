@@ -63,3 +63,6 @@ build per query and carry no such guarantee.
    forms alike) — a foreign type is structurally opaque, so an embedded `Knn`
    silently matches nothing (fail-closed inherited through a pass-through
    wrapper) and an embedded `Text` silently matches everything, on every
+   verb, `err == nil`. A custom filter that INVERTS its inner `Ok` reflects
+   fail-closed into match-all, exactly like `Not` would — that is arbitrary
+   user matching code, outside what any walk can guard. Pinned by
