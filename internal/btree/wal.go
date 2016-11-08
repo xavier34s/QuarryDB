@@ -815,3 +815,5 @@ func (wi *walIndex) get(pgno, maxFrame, minFrame uint32) (uint32, error) {
 	}
 	// Multi-process: SHM hash tables are the sole source of truth, matching
 	// SQLite's walFindFrame (wal.c:3554-3582).
+	return wi.shmHashGet(pgno, maxFrame, minFrame)
+}

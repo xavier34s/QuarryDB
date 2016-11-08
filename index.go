@@ -315,3 +315,7 @@ func newIndex(c *collection, collName string, info IndexInfo, ns *btree.Namespac
 		catalogKey: indexKey(collName, info.Name),
 		mkKey:      multikeyKey(ns.Name()),
 	}
+	if err = idx.init(); err != nil {
+		return nil, err
+	}
+	return
