@@ -51,3 +51,7 @@ LBB0_9:
 	LONG $0x4710fcc5; BYTE $0x60   // vmovups	96(%rdi), %ymm0
 	LONG $0xe457d8c5               // vxorps	%xmm4, %xmm4, %xmm4
 	LONG $0x985de2c4; BYTE $0x1e   // vfmadd132ps	(%rsi), %ymm4, %ymm3
+	LONG $0x985de2c4; WORD $0x2056 // vfmadd132ps	32(%rsi), %ymm4, %ymm2
+	LONG $0x985de2c4; WORD $0x404e // vfmadd132ps	64(%rsi), %ymm4, %ymm1
+	LONG $0x985de2c4; WORD $0x6046 // vfmadd132ps	96(%rsi), %ymm4, %ymm0
+	LONG $0x80ef8348               // subq	$-128, %rdi

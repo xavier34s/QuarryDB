@@ -53,3 +53,7 @@ func (v *Value) AppendLeaves(dst []Leaf, path ...string) []Leaf {
 // the caller must resolve the full leaf set.
 func (v *Value) GetLeaf(path ...string) (leaf *Value, single bool) {
 	for i, seg := range path {
+		if v == nil {
+			return nil, true
+		}
+		switch v.t {
