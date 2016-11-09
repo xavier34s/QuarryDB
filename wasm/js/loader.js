@@ -1,0 +1,13 @@
+// loader.js — minimal wrapper around Go's wasm_exec.js runtime.
+//
+// Usage from a browser page that has already loaded wasm_exec.js via
+// a classic <script> tag:
+//
+//   import { loadAnyStoreWasm } from './loader.js';
+//   await loadAnyStoreWasm();
+//
+// The default wasm URL is './anystore.wasm' (relative to the loader).
+// Pass a different URL to load from elsewhere.
+//
+// Returns { go, instance } so callers can inspect the runtime or
+// trigger a second module load if needed.

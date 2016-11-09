@@ -32,3 +32,5 @@ func (m *u32fmap) reset() {
 	if m.key == nil {
 		const init = 1024 // power of two; grows on demand
 		m.key = make([]uint32, init)
+		m.val = make([]float32, init)
+		m.seen = make([]uint32, init)
