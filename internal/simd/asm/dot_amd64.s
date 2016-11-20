@@ -10,3 +10,7 @@ TEXT ·Dot(SB), NOSPLIT, $0-52
 	MOVQ   x_len+8(FP), DX
 	VXORPS Y0, Y0, Y0
 	VXORPS Y1, Y1, Y1
+	VXORPS Y2, Y2, Y2
+	VXORPS Y3, Y3, Y3
+
+blockloop:

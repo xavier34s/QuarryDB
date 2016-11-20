@@ -16,3 +16,6 @@ const (
 	TypeObject    = Type(anyenc.TypeObject)
 	TypeVectorF32 = Type(anyenc.TypeVectorF32)
 	TypeObjectID  = Type(anyenc.TypeObjectID)
+	TypeDateTime  = Type(anyenc.TypeDateTime)
+)
+

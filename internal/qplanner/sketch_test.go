@@ -64,3 +64,6 @@ func TestIndexSketch_OutOfRangeLevel(t *testing.T) {
 // TestIndexSketch_DocCount covers Increment/DecrementDocCount + GetDocCount
 // including the underflow-clamp at old==0.
 func TestIndexSketch_DocCount(t *testing.T) {
+	s := NewIndexSketch(DefaultSketchSize, 2)
+	assert.Equal(t, uint64(0), s.GetDocCount())
+	s.IncrementDocCount()
