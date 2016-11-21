@@ -53,3 +53,7 @@ LBB0_9:
 	LONG $0xff57c0c5             // vxorps	%xmm7, %xmm7, %xmm7
 	LONG $0x573841c4; BYTE $0xc0 // vxorps	%xmm8, %xmm8, %xmm8
 
+LBB0_22:
+	LONG $0x487c7162; WORD $0x0f10             // vmovups	(%rdi), %zmm9
+	LONG $0x487c7162; WORD $0x5710; BYTE $0x01 // vmovups	64(%rdi), %zmm10
+	LONG $0x487c7162; WORD $0x5f10; BYTE $0x02 // vmovups	128(%rdi), %zmm11

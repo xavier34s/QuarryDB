@@ -13,3 +13,5 @@ const DefaultKDFIterations = 256_000
 const KeyLen = 32
 
 // SaltLen is the KDF salt length in bytes. Stored in the dbHeader.
+const SaltLen = 16
+
