@@ -39,3 +39,5 @@ func TestMultiProcessWALCorruption(t *testing.T) {
 	path := filepath.Join(dir, "test.db")
 
 	opts := Options{
+		PageSize:              4096,
+		CacheSize:             100,
