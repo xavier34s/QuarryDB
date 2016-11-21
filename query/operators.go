@@ -1,0 +1,10 @@
+package query
+
+import "sort"
+
+// operators is the filter grammar's operator vocabulary as data: the single
+// source of truth for operator recognition. isOperator consults it, error
+// messages name ops through opName, and Operators exports it — so the parser,
+// its errors, and the advertised vocabulary cannot drift apart.
+var operators = map[string]Operator{
+	"$and":  opAnd,

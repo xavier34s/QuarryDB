@@ -15,3 +15,7 @@ quarrydb-tests `results/dist-runs/`, findings in PERF-1..3.
 - Plain kNN 1.2–1.5 ms/q at 20k×768 on every machine, on par with HNSW-int8 —
   and OS-neutral: no Windows penalty (f32 HNSW is ~2.5x slower on Windows on
   identical hardware; see quarrydb-tests PERF-2).
+- Stability: cross-process build and compact/retrain-against-live-handle tests
+  pass everywhere; structurally immune to the BUG-18 class (no entry point) —
+  probed explicitly: update-after-train, same-tx insert+upsert, delete+search
+  all clean.

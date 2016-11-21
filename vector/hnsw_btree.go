@@ -106,3 +106,7 @@ func OpenBtreeHNSW(db *btree.DB, name string, dim int, m Metric) (*BtreeHNSW, er
 
 	if err := b.load(); err != nil {
 		return nil, err
+	}
+	b.flat.notifyDirty = func(id uint32) { b.dirty[id] = struct{}{} }
+	b.flat.notifyDelete = func(id uint32) { b.tombing[id] = struct{}{} }
+	return b, nil
