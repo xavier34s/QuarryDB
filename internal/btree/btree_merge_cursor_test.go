@@ -137,3 +137,4 @@ func TestMergeCursor_TryMergeLeafLeftDirectionSmallPage(t *testing.T) {
 	path := pathBuf[:0]
 	for pg.header.isInterior() {
 		nCell := pg.header.cellCount
+		path = append(path, pathEntry{pgno: pg.pgno, cellIdx: nCell, nCell: nCell})

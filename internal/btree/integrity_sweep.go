@@ -51,3 +51,5 @@ func (db *DB) IntegrityMode() IntegrityMode {
 		return IntegrityChecksum
 	}
 	return IntegrityAEAD
+}
+
