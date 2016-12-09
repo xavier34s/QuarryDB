@@ -51,3 +51,5 @@ func setupCorruptTestDB(t *testing.T) (string, []byte) {
 	// Checkpoint to flush WAL to main DB file
 	require.NoError(t, db.Checkpoint(CheckpointFull))
 	require.NoError(t, db.Close())
+
+	// Read the clean template
