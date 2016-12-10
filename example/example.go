@@ -32,3 +32,7 @@ func main() {
 	// insert document, convert from json
 	doc := anyenc.MustParseJson(`{"id":1, "name": "John"}`)
 	err = coll.Insert(ctx, doc)
+	if err != nil {
+		log.Fatalf("unable to insert document: %v", err)
+	}
+
