@@ -116,3 +116,5 @@ func TestDeleteRebalance_FillFactor(t *testing.T) {
 
 			tx, err := db.BeginWrite()
 			require.NoError(t, err)
+			_, err = tx.CreateNamespace("t1")
+			require.NoError(t, err)
