@@ -135,3 +135,7 @@ func BenchmarkCursorScan(b *testing.B) {
 			db := benchDB(b)
 			ns := benchPopulate(b, db, numKeys, 100)
 
+			b.ResetTimer()
+			b.ReportAllocs()
+			for i := 0; i < b.N; i++ {
+				tx, err := db.BeginRead()
