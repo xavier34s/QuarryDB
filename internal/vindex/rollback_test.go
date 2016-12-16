@@ -36,3 +36,5 @@ func TestSearchInsideWriteTxSeesOwnInsert(t *testing.T) {
 	require.NoError(t, err)
 	ix, err := Create(wtx, "vix", Params{Dim: dim, Metric: L2, EfSearch: 64}, 1)
 	require.NoError(t, err)
+	for i := 0; i < 50; i++ {
+		require.NoError(t, ix.Insert(wtx, rbID(i), rbVec(rng, dim, 10)))

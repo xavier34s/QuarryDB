@@ -116,3 +116,6 @@ type Index struct {
 	rng   *rand.Rand
 
 	// scratch pools per-operation searchers (heaps, visited set, vector and
+	// adjacency buffers) so a steady-state Search/Insert reuses them instead of
+	// allocating fresh every call. sync.Pool is safe under concurrent Search.
+	scratch sync.Pool

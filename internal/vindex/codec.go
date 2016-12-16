@@ -68,3 +68,7 @@ func encodeMeta(buf []byte, mt *meta) []byte {
 	put32(mt.entryLabel)
 	put32(uint32(mt.topLayer))
 	put64(uint64(mt.count))
+	put32(mt.nextLabel)
+	put64(uint64(mt.deletedCount))
+	if mt.hasEntry {
+		buf = append(buf, 1)
