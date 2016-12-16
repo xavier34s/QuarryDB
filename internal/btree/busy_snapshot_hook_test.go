@@ -19,3 +19,7 @@ func TestBeginWrite_SurfacesBusySnapshotAfterBoundedRetries(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "t.db")
 
+	db, err := Open(dbPath, Options{})
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
