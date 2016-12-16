@@ -135,3 +135,4 @@ func newFtsIndex(c *collection, collName string, info IndexInfo) (*ftsIndex, err
 		}
 		fx.fieldPaths = append(fx.fieldPaths, fields)
 	}
+	if len(fx.fieldPaths) == 0 {

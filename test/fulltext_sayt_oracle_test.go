@@ -35,3 +35,5 @@ func TestFtsSayt_FieldScopeOracle(t *testing.T) {
 			kind := rng.Intn(3) // 0 missing, 1 string, 2 array
 			if kind == 0 {
 				continue
+			}
+			ne := 1

@@ -28,3 +28,6 @@ func randVectors(n, dim int, seed int64) ([][]float32, []uint64) {
 // recall@k of approx against the exact ground-truth set.
 func recallAt(approx, truth []SearchResult) float64 {
 	if len(truth) == 0 {
+		return 1
+	}
+	want := make(map[uint64]bool, len(truth))
