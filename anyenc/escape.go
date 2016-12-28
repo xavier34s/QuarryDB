@@ -40,3 +40,6 @@ import "bytes"
 //   - emptyKey (0x1F) alone encodes the empty key "";
 //   - a key whose first byte is 0x00 or 0xFF is prefixed with emptyKey.
 //     Decode strips the prefix only when the byte after it is 0x00 (which
+//     the old encoder could never produce there) or 0xFF (possible in old
+//     data only for an invalid-UTF-8 key, unsupported — see above), so
+//     old-format keys that genuinely start with 0x1F otherwise decode

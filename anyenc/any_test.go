@@ -17,3 +17,7 @@ func TestAppendAnyValue(t *testing.T) {
 		uint16(2),
 		uint32(3),
 		uint64(4),
+		uint(5),
+		int(6),
+		int8(7),
+		int16(8),

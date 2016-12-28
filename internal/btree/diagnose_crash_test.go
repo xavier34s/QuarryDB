@@ -59,3 +59,5 @@ func TestDiagnoseCrashCorruption(t *testing.T) {
 		t.Logf("IntegrityCheck FAILED:\n%v", err)
 	} else {
 		t.Log("IntegrityCheck PASSED")
+	}
+
