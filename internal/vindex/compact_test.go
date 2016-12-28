@@ -42,3 +42,4 @@ func TestVindexCompact(t *testing.T) {
 		}
 	}
 	require.NoError(t, wtx.Commit())
+

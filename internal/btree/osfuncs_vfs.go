@@ -22,3 +22,4 @@ func SetVFS(vfs VFS) {
 	if vfs.OpenFile != nil {
 		osOpenFile = vfs.OpenFile
 	}
+	if vfs.Remove != nil {
