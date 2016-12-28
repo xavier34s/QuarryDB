@@ -73,3 +73,4 @@ func parseSortJSON(ss string) (Sort, error) {
 		return nil, fmt.Errorf("sort object must be a JSON object")
 	}
 	var (
+		ts    *TextScoreSort
