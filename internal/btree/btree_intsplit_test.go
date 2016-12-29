@@ -185,3 +185,7 @@ func TestIntSplit_NonPathRandomOrderSplits(t *testing.T) {
 	count, cerr := bt.Count()
 	require.NoError(t, cerr)
 	assert.Equal(t, n, count)
+}
+
+// =============================================================================
+// Test: Interior split with overflow separator keys (L1773-1776)
