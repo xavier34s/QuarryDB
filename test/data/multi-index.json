@@ -12,3 +12,7 @@
     {"id": 9, "score": 20, "age": 20, "name": "ivan"},
     {"id": 10, "score": 30, "age": 70, "name": "judy"}
   ],
+  "tests": [
+    {
+      "cond": {"score": 10, "age": 70},
+      "expectedIds": [5]

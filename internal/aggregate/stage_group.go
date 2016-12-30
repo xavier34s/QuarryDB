@@ -42,3 +42,4 @@ type GroupStage struct {
 	emit  int
 }
 
+func newGroupStage(src Stage, spec GroupSpec, limits Limits) *GroupStage {
