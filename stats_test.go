@@ -26,3 +26,6 @@ func TestCollection_Stats(t *testing.T) {
 		fx := newFixture(t)
 		coll, err := fx.CreateCollection(ctx, "test")
 		require.NoError(t, err)
+		require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Name: "byK", Fields: []string{"k"}}))
+
+		for i := 0; i < docCount; i++ {

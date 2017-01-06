@@ -26,3 +26,5 @@ func TestElemMatch_Parse(t *testing.T) {
 			assert.NotNil(t, em.Cond, js)
 		}
 	})
+	t.Run("value form", func(t *testing.T) {
+		for _, js := range []string{

@@ -139,3 +139,6 @@ func TestBeginRead_InProcessFastPathRetriesAcrossRestart(t *testing.T) {
 				// The old generation fully backfilled, its frame numbers
 				// read: a restart, then a commit that ends on the same
 				// frame number, before the fast path takes its lock.
+				if hookErr = db.Checkpoint(CheckpointRestart); hookErr != nil {
+					return
+				}

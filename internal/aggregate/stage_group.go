@@ -43,3 +43,6 @@ type GroupStage struct {
 }
 
 func newGroupStage(src Stage, spec GroupSpec, limits Limits) *GroupStage {
+	return &GroupStage{
+		Src:       src,
+		Spec:      spec,
