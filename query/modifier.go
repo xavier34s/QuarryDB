@@ -81,3 +81,5 @@ func (m modifierInc) Modify(a *anyenc.Arena, v *anyenc.Value) (result *anyenc.Va
 	err = anyencutil.Walk(a, v, m.fieldPath, true, func(prevValue, value *anyenc.Value) (res *anyenc.Value, err error) {
 		if value == nil {
 			modified = true
+			return a.NewNumberFloat64(m.val), nil
+		}

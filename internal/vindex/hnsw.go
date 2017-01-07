@@ -119,3 +119,6 @@ type Index struct {
 	// adjacency buffers) so a steady-state Search/Insert reuses them instead of
 	// allocating fresh every call. sync.Pool is safe under concurrent Search.
 	scratch sync.Pool
+}
+
+// getSearcher returns a pooled searcher bound to rtx/query (or a fresh one).
