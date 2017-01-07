@@ -60,3 +60,6 @@ func bruteTopK(vecs [][]float32, q []float32, k int) map[string]bool {
 }
 
 func newTestIndex(t testing.TB, dim int, metric Metric) (*btree.DB, *Index) {
+	t.Helper()
+	db, err := btree.Open(":memory:", btree.Options{InMemory: true})
+	require.NoError(t, err)

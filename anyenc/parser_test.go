@@ -46,3 +46,5 @@ func TestBinary(t *testing.T) {
 	payload := []byte{1, 2, 3}
 	bin := a.NewBinary(payload)
 	buf := bin.MarshalTo(nil)
+	val, err := p.Parse(buf)
+	require.NoError(t, err)
