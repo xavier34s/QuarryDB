@@ -51,3 +51,6 @@ func TestKernelsMatchReference(t *testing.T) {
 				t.Errorf("Dot n=%d: got %v want %v", n, got, want)
 			}
 			if got, want := float64(L2Squared(a, b)), refL2sq(a, b); !closeTo(got, want) {
+				t.Errorf("L2Squared n=%d: got %v want %v", n, got, want)
+			}
+			if got, want := float64(Distance(a, b)), math.Sqrt(refL2sq(a, b)); !closeTo(got, want) {
