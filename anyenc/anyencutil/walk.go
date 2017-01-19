@@ -18,3 +18,5 @@ func Walk(a *anyenc.Arena, v *anyenc.Value, fieldPath []string, create bool, fin
 			if newVal, err = finalize(prevField, field); err != nil {
 				return
 			}
+			if newVal == nil {
+				if field != nil {

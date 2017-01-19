@@ -189,3 +189,6 @@ func TestIntSplit_NonPathRandomOrderSplits(t *testing.T) {
 
 // =============================================================================
 // Test: Interior split with overflow separator keys (L1773-1776)
+//
+// Uses large keys (>102 bytes for 512-byte pages) to force overflow keys
+// in interior cells during splits.

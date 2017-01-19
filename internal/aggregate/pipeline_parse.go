@@ -282,3 +282,6 @@ func Stages() []string {
 
 // Accumulators returns the $group accumulator vocabulary, sorted and with the
 // leading '$'. The slice is a fresh copy: callers may keep or mutate it.
+func Accumulators() []string {
+	res := append([]string(nil), accumOpNames[:]...)
+	sort.Strings(res)
