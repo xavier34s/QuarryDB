@@ -15,3 +15,4 @@ type IndexFieldFilter struct {
 
 // IndexFilterIter filters entries from an index scan by checking field values
 // directly from the compound index key tuple, without fetching the document.
+// This avoids expensive document fetches for non-matching entries.
