@@ -18,3 +18,4 @@ func TestDeleteNamespaceMasterRootCollapse(t *testing.T) {
 		n       int
 		chunk   int
 		pattern string
+	}{

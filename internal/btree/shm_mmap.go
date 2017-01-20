@@ -139,3 +139,4 @@ func shmRegionsPerMap() int {
 // its F_WRLCK would silently convert our F_RDLCK and truncate a LIVE shm.
 // pager.open prevents that for the live file: it registers the DB in openDBs
 // as soon as the DB fd is open and before the WAL open reaches here, so a
+// same-process second open of that file is refused without
