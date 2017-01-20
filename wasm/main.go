@@ -1,0 +1,19 @@
+//go:build js && wasm
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"syscall/js"
+
+	quarrydb "github.com/xavier34s/QuarryDB/v2"
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
+
+const smokeDBPath = "/quarrydb-smoke/smoke.db"
+
+func main() {
+	console := js.Global().Get("console")
+	logf := func(msg string) {
+		if !console.IsUndefined() && !console.IsNull() {

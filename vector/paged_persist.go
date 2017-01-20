@@ -59,3 +59,4 @@ func ensureNS(wtx *btree.WriteTx, name string) (*btree.Namespace, error) {
 	return wtx.CreateNamespace(name)
 }
 
+// PersistPaged writes g to db under name in the split on-disk form (:topo, :vec,

@@ -47,3 +47,6 @@ func newHeapShm() shm {
 
 // inProcessShm implements shm using heap memory with in-process locks only.
 // No file I/O or syscalls are needed, making it much faster for single-process use.
+type inProcessShm struct {
+	mu      [lockSlotCount]shmLock
+	regions [][]byte
