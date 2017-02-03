@@ -35,3 +35,4 @@ var helpExamples = []helpExample{
 	{`db.orders.find({"placed":{"$gte":"2026-09-01"}}).count()`, `4`},
 	{`db.orders.aggregate([{"$unwind":"$items"},{"$group":{"_id":"$items","n":{"$count":{}}}},{"$sort":{"n":-1}}])`, `{"id":"pen","n":4}`},
 	{`db.orders.aggregate([{"$group":{"_id":"$status","total":{"$sum":"$total"}}},{"$project":{"id":1,"total":{"$round":["$total",1]}}}])`, `{"id":"open","total":111.9}`},
+	{`db.orders.updateId("o2", {"$set":{"status":"paid"}})`, `matched: 1, modified: 1`},

@@ -47,3 +47,6 @@ func BenchmarkSeekKey(b *testing.B) {
 		if err := tx.Put(ns, key, make([]byte, valSize)); err != nil {
 			b.Fatal(err)
 		}
+	}
+	if err := tx.Commit(); err != nil {
+		b.Fatal(err)
