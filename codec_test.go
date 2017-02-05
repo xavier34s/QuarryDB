@@ -76,3 +76,4 @@ func TestEncryption_WrongPassphraseFails(t *testing.T) {
 }
 
 func TestEncryption_MissingPassphraseFails(t *testing.T) {
+	dir, err := os.MkdirTemp("", "quarrydb-enc-*")
