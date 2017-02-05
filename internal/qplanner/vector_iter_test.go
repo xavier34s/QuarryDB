@@ -39,3 +39,7 @@ func vectorTestDB(t *testing.T, n int) (*btree.ReadTx, *btree.Namespace, func(in
 	t.Cleanup(func() { _ = rtx.Rollback() })
 	return rtx, ns, idOf
 }
+
+func knnSpec(idOf func(int) []byte, k int, cands ...int) *VectorQuerySpec {
+	return &VectorQuerySpec{
+		Query:          []float32{1},

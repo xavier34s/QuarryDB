@@ -77,3 +77,6 @@ func TestDMSFirstAttacherTruncatesStaleShm(t *testing.T) {
 	// lives at the DB-file flock, not the DMS.
 	require.NoError(t, s.close(false))
 	_, err = os.Stat(path)
+	require.NoError(t, err, "shm file must survive a non-last-client close")
+}
+
