@@ -430,3 +430,7 @@
       },
       {
         "file": "btree.c",
+        "func": "sqlite3BtreeSetPageSize"
+      },
+      {
+        "file": "btree.c",
