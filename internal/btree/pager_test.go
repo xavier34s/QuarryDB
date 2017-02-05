@@ -1468,3 +1468,7 @@ func TestWalChecksum_ShortData(t *testing.T) {
 	assert.Equal(t, uint32(6), s2)
 }
 
+// ============================================================
+// walChecksumNative — short data branch (90.9%)
+// ============================================================
+

@@ -19,3 +19,4 @@ func benchIndex(b *testing.B, n, dim int, normalize bool) (*btree.DB, *btree.Rea
 	for i := range vecs {
 		ids[i] = bid(i)
 	}
+	wtx, err := db.BeginWrite()

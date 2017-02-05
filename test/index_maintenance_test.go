@@ -648,3 +648,5 @@ func TestIndex_UpsertMutation_UpsertIdInsert(t *testing.T) {
 	coll, err := fx.CreateCollection(ctx, "test")
 	require.NoError(t, err)
 	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+
+	idx := coll.GetIndexes()[0]
