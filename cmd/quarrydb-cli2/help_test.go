@@ -14,3 +14,4 @@ import (
 // helpExampleData is the shop.db the help examples describe.
 var helpExampleData = []string{
 	`db.createCollection("customers")`,
+	`db.createCollection("orders")`,
