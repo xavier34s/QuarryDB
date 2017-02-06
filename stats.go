@@ -99,3 +99,5 @@ type VectorIndexStats struct {
 	MetaBytes    int
 
 	// SizeBytes is the total physical size of the index (sum of the above).
+	SizeBytes int
+}

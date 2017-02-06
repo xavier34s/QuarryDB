@@ -13,3 +13,5 @@ go build -o vectorbench ./cmd/vectorbench
 
 # cross-compile (no CGO, so this just works from any host)
 GOOS=linux GOARCH=amd64 go build -o vectorbench ./cmd/vectorbench
+```
+
