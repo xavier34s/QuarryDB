@@ -109,3 +109,4 @@ func TestCrash2_CommitWithoutCheckpoint(t *testing.T) {
 	require.NoError(t, tx.Put(ns, []byte("k2"), []byte("v2")))
 	require.NoError(t, tx.Commit())
 
+	// Close without checkpoint (simulates crash after commit)

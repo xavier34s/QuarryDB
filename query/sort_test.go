@@ -30,3 +30,5 @@ func TestParseSort(t *testing.T) {
 	})
 }
 
+func TestSortField_AppendKey(t *testing.T) {
+	t.Run("asc", func(t *testing.T) {
