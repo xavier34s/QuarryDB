@@ -21,3 +21,5 @@ func candLess(a, b candidate) bool {
 type cheap struct {
 	s   []candidate
 	max bool
+}
+
