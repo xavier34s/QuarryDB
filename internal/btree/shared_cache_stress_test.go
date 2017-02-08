@@ -273,3 +273,5 @@ func TestSharedCache_WriterGetWritablePageAfterSpillEvict(t *testing.T) {
 //
 // Writer dirties pages while readers read via their private caches.
 // Verify per-connection isolation prevents data races.
+// -------------------------------------------------------------------
+
