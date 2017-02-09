@@ -188,3 +188,7 @@ func TestSavepointCrashPartialCheckpoint(t *testing.T) {
 	}
 
 	// Final verification
+	db := openDBNoCleanup(t, path)
+	defer func() { _ = db.Close() }()
+	verifyDBIntegrity(t, db)
+}

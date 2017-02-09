@@ -69,3 +69,6 @@ func probeShmFromChild(t *testing.T, shmPath string) shmProbe {
 
 func shmProbeChild(t *testing.T, shmPath string) {
 	f, err := os.OpenFile(shmPath, os.O_RDWR, 0)
+	require.NoError(t, err)
+	defer f.Close()
+	fl := syscall.Flock_t{Type: syscall.F_WRLCK, Whence: 0, Start: shmDMSOffset, Len: 1}
