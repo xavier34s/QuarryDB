@@ -18,3 +18,7 @@ func TestRawByPath(t *testing.T) {
 
 	t.Run("top-level", func(t *testing.T) {
 		raw, err := p.RawByPath(enc, "name")
+		require.NoError(t, err)
+		v, _, err := parseValue(raw, &p.c, 0)
+		require.NoError(t, err)
+		assert.Equal(t, "x", string(v.GetStringBytes()))
