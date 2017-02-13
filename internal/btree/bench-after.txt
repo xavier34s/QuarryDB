@@ -10,3 +10,6 @@ BenchmarkGetBatch-8            	    6351	    182350 ns/op	  393683 B/op	     283
 BenchmarkGetBatch-8            	    6679	    179115 ns/op	  393899 B/op	     283 allocs/op
 BenchmarkGetBatch-8            	    5215	    257029 ns/op	  393867 B/op	     283 allocs/op
 BenchmarkGetBatch-8            	    5838	    243117 ns/op	  393905 B/op	     283 allocs/op
+BenchmarkGetBatch-8            	    5814	    215319 ns/op	  393478 B/op	     283 allocs/op
+BenchmarkCursorScan/keys=100-8 	   88575	     14790 ns/op	   20997 B/op	      13 allocs/op
+BenchmarkCursorScan/keys=100-8 	   69744	     16257 ns/op	   20998 B/op	      13 allocs/op
