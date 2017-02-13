@@ -79,3 +79,4 @@ func TestCompOkScalar_MatchesMarshalReference(t *testing.T) {
 		a.NewDateTimeMillis(-1),
 		anyenc.MustParseJson(`{"x":1}`),
 		anyenc.MustParseJson(`[1,2]`),
+	}

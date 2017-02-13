@@ -174,3 +174,7 @@ func parseAnd(val *anyenc.Value) (res Filter, err error) {
 		}
 		if isOp {
 			if !isTopLevel(op) {
+				// isOperator has already recognized the key, so this fires for
+				// a KNOWN operator in a position that does not accept it (e.g.
+				// {"$eq": 1}) — a distinct fault from an unrecognized token,
+				// deliberately not wrapping ErrUnknownOperator.
