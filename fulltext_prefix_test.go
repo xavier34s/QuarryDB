@@ -58,3 +58,7 @@ func TestFtsDocTable_GenerationWrap(t *testing.T) {
 
 func TestCountCommonAndSearch(t *testing.T) {
 	assert.Equal(t, uint32(0), countCommon(nil, []uint32{1}))
+	assert.Equal(t, uint32(2), countCommon([]uint32{1, 3, 5, 9}, []uint32{3, 4, 9}))
+	assert.Equal(t, uint32(1), countCommon([]uint32{7}, []uint32{1, 7}))
+	i, ok := searchU32([]uint32{2, 4, 8}, 4)
+	assert.True(t, ok)

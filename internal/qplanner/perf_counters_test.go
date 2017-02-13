@@ -12,3 +12,5 @@ func TestPerfCounters_ControlAndSnapshot(t *testing.T) {
 
 	qpPerf.indexNextCalls.Store(11)
 	qpPerf.indexYields.Store(7)
+	qpPerf.indexNextNs.Store(101)
+	qpPerf.fetchNextCalls.Store(13)

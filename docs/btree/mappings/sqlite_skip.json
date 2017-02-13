@@ -434,3 +434,7 @@
       },
       {
         "file": "btree.c",
+        "func": "sqlite3BtreeSetPagerFlags"
+      },
+      {
+        "file": "btree.c",

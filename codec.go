@@ -15,3 +15,5 @@ import "github.com/xavier34s/QuarryDB/v2/internal/btree"
 // respects this via (page_size - reserve_size). Must be constant for the
 // codec's lifetime and a multiple of 16 (AES block size) for alignment.
 //
+// Encrypt/Decrypt operate on full-page buffers. src and dst are both
+// exactly pageSize; dst must not alias src. The 1-based page number pgno
