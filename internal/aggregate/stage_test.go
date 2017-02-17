@@ -93,3 +93,5 @@ func TestMatchStage(t *testing.T) {
 	assert.Equal(t, jsonRows(t, `{"id":2,"a":5}`, `{"id":3,"a":10}`), got)
 }
 
+func TestMatchExprStage(t *testing.T) {
+	t.Run("field-to-field compare", func(t *testing.T) {

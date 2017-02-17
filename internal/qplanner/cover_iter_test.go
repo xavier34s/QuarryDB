@@ -44,3 +44,5 @@ func TestCoverIter_Next(t *testing.T) {
 		it := &CoverIter{
 			Source:  cs,
 			IdxInfo: info,
+			Bounds: query.Bounds{
+				{Start: anyenc.AppendAnyValue(nil, "zzz_nonexistent")},
