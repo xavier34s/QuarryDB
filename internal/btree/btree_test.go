@@ -603,3 +603,4 @@ func TestRollback(t *testing.T) {
 	tx, err := db.BeginWrite()
 	require.NoError(t, err)
 	ns, err := tx.CreateNamespace("data")
+	require.NoError(t, err)

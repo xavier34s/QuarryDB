@@ -1,0 +1,21 @@
+package qplanner
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/xavier34s/QuarryDB/v2/internal/btree"
+)
+
+// TestVerifyIter_AllocFree_OnHotCache pins the alloc-free guarantee of the
+// VerifyIter → tx.Has path on a hot page cache. With tx.Has skipping the
+// cell-value copy and keyBuf preallocated to capacity, draining the iter
+// must not allocate per-probe.
+//
+// The historical implementation used tx.Get, which copied cell.value into
+// a fresh slice on every successful match — the source of the +500
+// allocs/op regression on Cbo/TwoIdx (see
+// quarrydb-tests/results/7180d3c_vs_v2.0.0-alpha.2/cbo-twoidx-investigation.md).

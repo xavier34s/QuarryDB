@@ -21,3 +21,7 @@ func benchIndex(b *testing.B, n, dim int, normalize bool) (*btree.DB, *btree.Rea
 	}
 	wtx, err := db.BeginWrite()
 	require.NoError(b, err)
+	p := StoreParams{Dim: dim, NList: 256, Assign: 1, NProbe: 32, Normalize: normalize, KMeansPP: true, Seed: 1}
+	_, err = BulkBuild(wtx, "ivf", p, ids, vecs)
+	require.NoError(b, err)
+	require.NoError(b, wtx.Commit())
