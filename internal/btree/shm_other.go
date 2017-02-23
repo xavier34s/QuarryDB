@@ -15,3 +15,7 @@ const hasMmapShm = false
 // This fallback supports only single-process access.
 // Multi-process access requires platform-specific mmap implementation.
 //
+// Planned platform support:
+//   - linux/arm64: mmap via syscall (same as amd64, different Flock_t layout)
+//   - darwin/amd64, darwin/arm64: mmap via syscall (BSD fcntl semantics)
+//   - windows/amd64: CreateFileMapping + MapViewOfFile + LockFileEx

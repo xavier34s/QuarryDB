@@ -80,3 +80,7 @@ func TestKnnParse(t *testing.T) {
 			})
 		}
 	})
+
+	t.Run("rejected", func(t *testing.T) {
+		for _, tc := range []struct {
+			name    string
