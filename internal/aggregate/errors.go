@@ -9,3 +9,4 @@ import (
 // atPath prefixes seg onto a *query.ParseError's Path as the pipeline
 // parser's recursive descent unwinds — same contract as the query package's
 // unexported twin: root-to-leaf path, in-place mutation safe because every
+// ParseError is freshly allocated at its failure site, other error types pass

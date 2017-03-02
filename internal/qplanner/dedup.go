@@ -24,3 +24,6 @@ package qplanner
 // Not safe for concurrent use; callers own the lifetime.
 type DocDedup struct {
 	seen map[string]struct{}
+}
+
+// Accept reports whether docId should be counted/yielded. multiKey=false

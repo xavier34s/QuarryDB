@@ -28,3 +28,5 @@ func TestWalk(t *testing.T) {
 			return a.NewTrue(), nil
 		}))
 		assert.Equal(t, `{"a":{"b":true}}`, v.String())
+	})
+	t.Run("rewrite key", func(t *testing.T) {
