@@ -52,3 +52,5 @@ func TestVerifyIntegrity_Cksum_AllGood(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "db")
 	opts := DefaultOptions()
+	opts.Checksum = true
+	opts.InProcess = true

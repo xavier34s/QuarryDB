@@ -13,3 +13,4 @@ import (
 // compares. Two paths that resolve to the same physical file (symlink,
 // hardlink, bind-mount, distinct mount paths, /proc/self/fd aliases, …) yield
 // the same key even though their lexical paths differ. This is what SQLite's
+// process-global unixInodeInfo registry keys on (os_unix.c:1282-1349).

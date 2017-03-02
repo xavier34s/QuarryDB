@@ -55,3 +55,7 @@ LBB0_9:
 	LONG $0x985de2c4; WORD $0x404e // vfmadd132ps	64(%rsi), %ymm4, %ymm1
 	LONG $0x985de2c4; WORD $0x6046 // vfmadd132ps	96(%rsi), %ymm4, %ymm0
 	LONG $0x80ef8348               // subq	$-128, %rdi
+	LONG $0x80ee8348               // subq	$-128, %rsi
+	WORD $0x8941; BYTE $0xc9       // movl	%ecx, %r9d
+	WORD $0xf983; BYTE $0x20       // cmpl	$32, %ecx
+	JAE  LBB0_20

@@ -21,3 +21,5 @@ func readF32(path string) ([][]float32, error) {
 	out := make([][]float32, n)
 	off := 8
 	for i := 0; i < n; i++ {
+		row := make([]float32, d)
+		for j := 0; j < d; j++ {
