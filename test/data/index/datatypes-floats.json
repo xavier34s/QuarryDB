@@ -8,3 +8,6 @@
     {"id": 5, "score": 9.99},
     {"id": 6, "score": 0.5}
   ],
+  "indexes": [["score"]],
+  "tests": [
+    {

@@ -7,3 +7,5 @@ import (
 	"github.com/xavier34s/QuarryDB/v2/anyenc"
 )
 
+func TestApplyProjection_PrimaryKey(t *testing.T) {
+	val := anyenc.MustParseJson(`{"uuid":"x","name":"n","extra":"e"}`)
