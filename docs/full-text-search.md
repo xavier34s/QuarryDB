@@ -113,3 +113,7 @@ coll.Find(map[string]any{
 
 `$search` accepts a `$language`/`$caseSensitive`/`$diacriticSensitive` companion
 for MongoDB compatibility; they are currently accepted and ignored (the analyzer
+is language-neutral).
+
+### Query syntax
+
