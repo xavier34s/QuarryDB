@@ -32,3 +32,6 @@ func TestParseSort(t *testing.T) {
 
 func TestSortField_AppendKey(t *testing.T) {
 	t.Run("asc", func(t *testing.T) {
+		s := MustParseSort("a")
+		k := s.AppendKey(nil, anyenc.MustParseJson(`{"a":123}`))
+		k = s.AppendKey(k, anyenc.MustParseJson(`{"a":321}`))
