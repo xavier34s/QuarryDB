@@ -76,3 +76,5 @@ Two obvious layouts are both traps:
 - **one key per `(term, docId)`** — no read-modify-write, but B-tree per-cell
   framing on every word occurrence bloats the file 5–10×.
 - **one key per `term` with a monolithic posting blob** — appending one doc to a
+  frequent term ("the") is a read-modify-write of a 100KB+ value that spills to
+  overflow pages: catastrophic write amplification.
