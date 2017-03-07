@@ -15,3 +15,7 @@ type VerifyIter struct {
 	Source   Iterator
 	Tx       *btree.ReadTx
 	VerifyNs *btree.Namespace
+	Prefix   []byte // encoded value prefix for the verification index
+	keyBuf   []byte // reusable buffer for verification key construction
+}
+

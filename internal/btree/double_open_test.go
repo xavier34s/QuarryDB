@@ -72,3 +72,4 @@ func shmProbeChild(t *testing.T, shmPath string) {
 	require.NoError(t, err)
 	defer f.Close()
 	fl := syscall.Flock_t{Type: syscall.F_WRLCK, Whence: 0, Start: shmDMSOffset, Len: 1}
+	require.Zero(t, fcntlFlock(f.Fd(), syscall.F_GETLK, &fl))

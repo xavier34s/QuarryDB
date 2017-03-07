@@ -42,3 +42,5 @@ func TestDateTime_MillisTruncation(t *testing.T) {
 
 func TestDateTime_EncodedOrder(t *testing.T) {
 	// Chronological order must equal byte order of the encoding, across the
+	// signed range: pre-1970 negatives, zero, and extremes.
+	millis := []int64{
