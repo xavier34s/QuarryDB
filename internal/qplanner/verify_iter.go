@@ -13,3 +13,5 @@ import (
 // cover all filter fields but single-field indexes exist for uncovered fields.
 type VerifyIter struct {
 	Source   Iterator
+	Tx       *btree.ReadTx
+	VerifyNs *btree.Namespace
