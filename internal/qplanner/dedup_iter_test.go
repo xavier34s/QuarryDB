@@ -167,3 +167,7 @@ func TestCanonicalKeyDedupIter_ScalarPassthrough(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, docId2)
 }
+
+func TestCanonicalKeyDedupIter_RangeBounds(t *testing.T) {
+	a := &anyenc.Arena{}
+	arr := a.NewArray()

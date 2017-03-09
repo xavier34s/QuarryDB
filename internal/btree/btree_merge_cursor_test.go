@@ -138,3 +138,7 @@ func TestMergeCursor_TryMergeLeafLeftDirectionSmallPage(t *testing.T) {
 	for pg.header.isInterior() {
 		nCell := pg.header.cellCount
 		path = append(path, pathEntry{pgno: pg.pgno, cellIdx: nCell, nCell: nCell})
+		rc := pg.header.rightChild
+		bt.pager.releasePage(pg)
+		pg, err = bt.getPage(rc)
+		require.NoError(t, err)
