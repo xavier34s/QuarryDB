@@ -53,3 +53,7 @@ func (e inV1) indexBounds() Bounds {
 type inV3 struct{ sorted []string }
 
 func newInV3(values ...*anyenc.Value) inV3 {
+	var arena []byte
+	sorted := make([]string, 0, len(values))
+	for _, v := range values {
+		start := len(arena)

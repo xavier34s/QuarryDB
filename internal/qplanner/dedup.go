@@ -27,3 +27,5 @@ type DocDedup struct {
 }
 
 // Accept reports whether docId should be counted/yielded. multiKey=false
+// is a guarantee from the iterator that this docId won't reappear, so
+// Accept always returns true and never touches the map. multiKey=true
