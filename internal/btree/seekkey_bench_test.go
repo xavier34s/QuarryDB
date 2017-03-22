@@ -50,3 +50,5 @@ func BenchmarkSeekKey(b *testing.B) {
 	}
 	if err := tx.Commit(); err != nil {
 		b.Fatal(err)
+	}
+

@@ -13,3 +13,4 @@ import (
 )
 
 // captureStdout returns what fn prints: query results go straight to stdout.
+func captureStdout(t *testing.T, fn func()) string {
