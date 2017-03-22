@@ -171,3 +171,4 @@ func TestCanonicalKeyDedupIter_ScalarPassthrough(t *testing.T) {
 func TestCanonicalKeyDedupIter_RangeBounds(t *testing.T) {
 	a := &anyenc.Arena{}
 	arr := a.NewArray()
+	arr.SetArrayItem(0, a.NewString("a"))
