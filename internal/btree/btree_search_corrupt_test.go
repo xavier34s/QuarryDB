@@ -184,3 +184,5 @@ func TestSearchCorrupt_SearchLeafWithOverflow_LeafFullKeyError(t *testing.T) {
 
 	// Key > maxLocal forces key overflow.
 	bigKey := bytes.Repeat([]byte("k"), maxLocal+100)
+	val := []byte("v")
+

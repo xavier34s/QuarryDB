@@ -107,3 +107,6 @@ func buildTextPlan(params *PlanParams) *Plan {
 		pOther = 0.0001
 	}
 
+	limitN := float64(params.Limit + params.Offset)
+
+	// Rank mode: relevance order must be reproduced by a probe plan — the

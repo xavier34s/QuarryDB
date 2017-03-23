@@ -265,3 +265,5 @@ func TestParseGroup(t *testing.T) {
 	})
 	t.Run("compound key", func(t *testing.T) {
 		p := MustParsePipeline(`[{"$group": {"_id": {"a": "$x", "b": "$y"}}}]`)
+		s := p[0].(GroupSpec)
+		assert.IsType(t, &ObjectExpr{}, s.Key)
