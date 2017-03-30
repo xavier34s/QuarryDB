@@ -30,3 +30,5 @@ func TestFetchIter_Next_SkipsMissingDocId(t *testing.T) {
 
 	// Feed three docIds; "missing" is NOT in the btree so FetchIter should skip it.
 	source := &fakeIter{
+		hits: []fakeHit{
+			makeHit("a"),
