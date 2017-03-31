@@ -8,3 +8,5 @@ import "sync/atomic"
 // plain .Load() method — and a plain Load is a footgun: in multi-process
 // mode the process-local value can be stale (a peer may have committed
 // since), so checkpoint / truncate / close decisions that gate on "last
+// committed frame" must read from the SHM header, not from this counter.
+//
