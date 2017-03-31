@@ -104,3 +104,5 @@ func (ix *Index) SearchCandidates(rtx *btree.ReadTx, query []float32, ef int) ([
 	return out, nil
 }
 
+// EfSearch returns the index's default query-time candidate-list size.
+func (ix *Index) EfSearch() int { return ix.efS }

@@ -72,3 +72,4 @@ func (s *SortStage) collectAndSort(ctx *Ctx) error {
 	cmpEntry := func(a, b sortEntry) int {
 		return bytes.Compare(
 			s.arena[a.off:a.off+a.keyLen],
+			s.arena[b.off:b.off+b.keyLen],

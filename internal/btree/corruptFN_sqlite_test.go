@@ -129,3 +129,5 @@ func TestSqlite_CorruptI_4(t *testing.T) {
 		ns, err := db.getNamespaceLocked("t1")
 		if err != nil {
 			return
+		}
+		_ = tx.Delete(ns, key0)
