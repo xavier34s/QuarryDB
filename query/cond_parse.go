@@ -178,3 +178,6 @@ func parseAnd(val *anyenc.Value) (res Filter, err error) {
 				// a KNOWN operator in a position that does not accept it (e.g.
 				// {"$eq": 1}) — a distinct fault from an unrecognized token,
 				// deliberately not wrapping ErrUnknownOperator.
+				err = atPath(&ParseError{
+					Op:     string(key),
+					Reason: "operator " + string(key) + " is not valid at the top level",

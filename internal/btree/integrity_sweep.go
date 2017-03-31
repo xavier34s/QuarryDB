@@ -53,3 +53,4 @@ func (db *DB) IntegrityMode() IntegrityMode {
 	return IntegrityAEAD
 }
 
+// CksumCodec returns the active *cksumCodec if one is installed, else nil.
