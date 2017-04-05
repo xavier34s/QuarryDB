@@ -14,3 +14,6 @@ func TestNewItem(t *testing.T) {
 		doc := `{"id":"myId","key":"value"}`
 		val, _ := anyenc.ParseJson(doc)
 		it, err := newItem(val)
+		require.NoError(t, err)
+		assert.Equal(t, doc, it.val.String())
+	})

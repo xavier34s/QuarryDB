@@ -17,3 +17,6 @@ import (
 // closer's EXCLUSIVE — serializing "last-client-unlink" vs. "new-opener-
 // attach" at the DB-file lock level.
 //
+// quarrydb used to handle this via SHM dead-man-switch (DMS) alone, which
+// left a narrow orphan-inode window (see docs/btree/NOTES.md §SHM open/close protocol
+// drift). This file adopts SQLite's approach — adapted to use BSD flock

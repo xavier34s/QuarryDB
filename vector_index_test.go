@@ -252,3 +252,7 @@ func TestVectorIndex_Stats(t *testing.T) {
 	for i := 0; i < 100; i++ {
 		require.NoError(t, coll.DeleteId(ctx, i))
 	}
+	st2, err := coll.Stats(ctx)
+	require.NoError(t, err)
+	vs2 := st2.VectorIndexes[0]
+	assert.Equal(t, n, vs2.NodeCount, "physical node count unchanged by tombstones")
