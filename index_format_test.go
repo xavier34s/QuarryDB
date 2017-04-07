@@ -173,3 +173,5 @@ const legacyDocs = 20
 
 // legacyFixture builds a collection with a sparse, a dotted-path and a plain
 // index, all made to look pre-versioning, and closes the db. The caller
+// reopens it, which rebuilds the sparse and dotted-path ones.
+func legacyFixture(t *testing.T) (dir string) {

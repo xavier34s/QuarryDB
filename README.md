@@ -68,3 +68,5 @@ func main() {
     )
 
     res, _ := users.Find(`{"id": {"$in": [1,2]}}`).Sort("-name").Iter(ctx)
+    for res.Next() {
+        doc, _ := res.Doc()

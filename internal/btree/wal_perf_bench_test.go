@@ -56,3 +56,7 @@ func reportWALMetrics(b *testing.B, db *DB, path string) {
 	if err == nil {
 		b.ReportMetric(float64(info.Size())/1024.0/1024.0, "wal_mb")
 	}
+	b.ReportMetric(float64(db.pager.wal.nFrame.Load()), "wal_frames")
+}
+
+func BenchmarkReadLargeWAL_NoAutoCheckpoint(b *testing.B) {

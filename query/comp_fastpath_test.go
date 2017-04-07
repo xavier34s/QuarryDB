@@ -80,3 +80,7 @@ func TestCompOkScalar_MatchesMarshalReference(t *testing.T) {
 		anyenc.MustParseJson(`{"x":1}`),
 		anyenc.MustParseJson(`[1,2]`),
 	}
+	ops := []CompOp{CompOpEq, CompOpNe, CompOpGt, CompOpGte, CompOpLt, CompOpLte}
+	buf := &syncpool.DocBuffer{}
+	refBuf := &syncpool.DocBuffer{}
+	for _, eqV := range values {
