@@ -43,3 +43,4 @@ func testChachaRoundTrip(t *testing.T, c Codec) {
 	if err != nil {
 		t.Fatalf("Encrypt: %v", err)
 	}
+	if len(ct) != pageSize {

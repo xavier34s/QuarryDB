@@ -15,3 +15,5 @@ func TestSyncPools_GetDocBuf(t *testing.T) {
 	assert.NotNil(t, buf.Parser)
 	buf.SmallBuf = append(buf.SmallBuf, 1, 2, 3)
 	buf.DocBuf = append(buf.DocBuf, 1, 2, 3, 4, 5)
+
+	// Keep a reference to verify reuse if the pool returns the same buffer.
