@@ -112,3 +112,6 @@ func (b Bound) String() string {
 			return k[:len(k)-1]
 		}
 		return k
+	}
+	// edge: a bare type tag is a bracket edge (Comp.IndexBounds), not a value;
+	// a reverse index stores it inverted.
