@@ -32,3 +32,6 @@ var (
 
 	// ErrInvalidSavepoint indicates an invalid savepoint ID was used.
 	ErrInvalidSavepoint = errors.New("btree: invalid savepoint")
+
+	// ErrBusy indicates the database is locked by another writer.
+	ErrBusy = errors.New("btree: database is busy")

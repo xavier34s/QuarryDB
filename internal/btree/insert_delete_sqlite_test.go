@@ -239,3 +239,7 @@ func TestSqlite_InsertDelete_LargeScaleMultiNamespace(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, tx.Put(ns2, key2, make([]byte, 8)))
 	require.NoError(t, tx.Commit())
+	require.Equal(t, 1, countKeys(t, db, "t2"))
+
+	// IntegrityCheck
+	require.NoError(t, db.IntegrityCheck())
