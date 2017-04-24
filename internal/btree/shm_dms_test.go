@@ -80,3 +80,7 @@ func TestDMSFirstAttacherTruncatesStaleShm(t *testing.T) {
 	require.NoError(t, err, "shm file must survive a non-last-client close")
 }
 
+// TestDMSNonFirstAttacherDoesNotTruncate: when the F_GETLK probe reports live
+// shared holders (F_RDLCK), the opener joins without touching the file — a
+// live process is maintaining the shm, and truncating it would SIGBUS peers'
+// mappings.
