@@ -539,3 +539,4 @@ func TestRemaining_SeekExactNotFound(t *testing.T) {
 
 func TestRemaining_SeekNearFastPathFallbackNext(t *testing.T) {
 	db := tempDBWithPageSize(t, 512)
+	tx, err := db.BeginWrite()

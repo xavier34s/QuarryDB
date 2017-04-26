@@ -25,3 +25,7 @@ type SentinelTracker struct {
 }
 
 func New(dbPath string) *SentinelTracker {
+	sentinelPath := dbPath + lockFileSuffix
+	tracker := &SentinelTracker{
+		path: sentinelPath,
+	}

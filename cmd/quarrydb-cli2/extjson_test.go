@@ -18,3 +18,6 @@ func Test_ExtJSON_EndToEnd(t *testing.T) {
 	require.NoError(t, openConn(path))
 	defer func() { conn = nil }()
 
+	_, err := conn.db.CreateCollection(mainCtx.Ctx(), "coll")
+	require.NoError(t, err)
+
