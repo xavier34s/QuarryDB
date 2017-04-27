@@ -85,3 +85,5 @@ func TestFtsSayt_PhrasePrefix(t *testing.T) {
 		{`"east tokyo"*`, []string{"a"}},                   // whole last word is a stem of itself
 		{`"east s"*`, []string{"c"}},                       // east side
 		{`"bound tr"*`, []string{"a"}},                     // the phrase ends at the document end
+		{`"tokyo tow"*`, []string{"d"}},                    // west tokyo tower
+		{`"side st"* tokyo`, []string{"a", "b", "c", "d"}}, // OR with a plain term

@@ -322,3 +322,7 @@ func TestPcacheTruncateMaxKeyWindow(t *testing.T) {
 
 func TestPcacheTruncateDirty(t *testing.T) {
 	pc := newPcache(4096, 100, true)
+
+	for i := uint32(1); i <= 5; i++ {
+		pg := pc.create(i, 2)
+		pc.makeDirty(pg)
