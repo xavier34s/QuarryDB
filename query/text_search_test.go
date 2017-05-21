@@ -57,3 +57,7 @@ func TestParseTextSearch(t *testing.T) {
 		{
 			"unterminated phrase consumes the rest",
 			`"east tokyo`,
+			[]TextClause{{Raw: "east tokyo", Phrase: true, Op: TextShould}},
+		},
+		{
+			"phrase-prefix: star after the closing quote",

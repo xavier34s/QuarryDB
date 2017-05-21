@@ -122,3 +122,6 @@ type Index struct {
 }
 
 // getSearcher returns a pooled searcher bound to rtx/query (or a fresh one).
+func (ix *Index) getSearcher(rtx *btree.ReadTx, query []float32) *searcher {
+	if s, ok := ix.scratch.Get().(*searcher); ok {
+		s.rtx = rtx

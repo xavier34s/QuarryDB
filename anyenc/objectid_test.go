@@ -52,3 +52,5 @@ func TestObjectID_InObject(t *testing.T) {
 	got, err := v.Get("id").ObjectID()
 	require.NoError(t, err)
 	assert.Equal(t, id, got)
+	assert.Equal(t, 7, v.GetInt("n"))
+}
