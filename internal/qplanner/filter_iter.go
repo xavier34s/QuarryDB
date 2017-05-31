@@ -1,0 +1,36 @@
+package qplanner
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+	"github.com/xavier34s/QuarryDB/v2/internal/btree"
+	"github.com/xavier34s/QuarryDB/v2/query"
+	"github.com/xavier34s/QuarryDB/v2/syncpool"
+)
+
+// FilterIter takes docIds from an upstream iterator, fetches the document
+// from the data namespace, and applies a filter predicate.
+// It reuses upstream cached DocParsed when available (e.g. from FetchIter),
+// and caches its own parsed result in Plan.DocParsed to avoid double-fetch.
+type FilterIter struct {
+	Source Iterator
+	Data   *CursorSource
+	Filter query.Filter
+	Buf    *syncpool.DocBuffer
+	Plan   *Plan // set by BuildPlan to cache fetched doc values
+}
+
+func (it *FilterIter) Next() (key []byte, docId []byte, multiKey bool, err error) {
+	perf := perfCountersEnabled()
+	var start time.Time
+	if perf {
+		start = time.Now()
+		qpPerf.filterNextCalls.Add(1)
+	}
+	defer func() {
+		if perf {
+			qpPerf.filterNextNs.Add(uint64(time.Since(start).Nanoseconds()))
+			if docId != nil {
+				qpPerf.filterYields.Add(1)

@@ -29,3 +29,4 @@ func New(dbPath string) *SentinelTracker {
 	tracker := &SentinelTracker{
 		path: sentinelPath,
 	}
+
