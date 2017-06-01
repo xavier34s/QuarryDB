@@ -41,3 +41,6 @@ LBB0_2:
 	LONG $0xd3f9edc5               // vpsubw	%ymm3, %ymm2, %ymm2
 	LONG $0xdcf5ddc5               // vpmaddwd	%ymm4, %ymm4, %ymm3
 	LONG $0xc9fee5c5               // vpaddd	%ymm1, %ymm3, %ymm1
+	LONG $0xd2f5edc5               // vpmaddwd	%ymm2, %ymm2, %ymm2
+	LONG $0xcafef5c5               // vpaddd	%ymm2, %ymm1, %ymm1
+	LONG $0x20c38348               // addq	$32, %rbx

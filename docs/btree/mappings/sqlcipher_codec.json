@@ -31,3 +31,6 @@
       "wal.go:1280-1293",
       "pcache.go:81-95"
     ],
+    "note": "Pager struct codec fields (xCodec, xCodecSizeChng, xCodecFree, pCodec). In Go the codec lives on the pager (codec, codecScratch, codecAEAD), and a copy is propagated to the wal struct (set in initNewDB / open) and to each pcache (per-tx scratch on first use). xCodecFree has no equivalent — Go's GC reclaims codec state. xCodecSizeChng has no equivalent because page size and reserved space are fixed at open."
+  },
+  "pager.c:835-837": {
