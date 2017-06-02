@@ -31,3 +31,7 @@ func recallAt(approx, truth []SearchResult) float64 {
 		return 1
 	}
 	want := make(map[uint64]bool, len(truth))
+	for _, r := range truth {
+		want[r.Key] = true
+	}
+	hit := 0
