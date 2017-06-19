@@ -20,3 +20,4 @@ import (
 // for an empty array); a non-array value passes through unchanged.
 type UnwindStage struct {
 	Src                        Stage
+	Field                      string

@@ -101,3 +101,7 @@ func (q *aggQuery) materialize(ctx context.Context, cq *collQuery, rest aggregat
 		v := doc.Value()
 		if isMerge && v.Get("id") == nil {
 			err = fmt.Errorf("%w (result document %d)", ErrMergeNoId, len(offs))
+			break
+		}
+		start := len(slab)
+		slab = v.MarshalTo(slab)
