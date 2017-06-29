@@ -49,3 +49,6 @@ LBB0_6:
 	WORD $0xad411002 // ldp	q2, q4, [x0, #32]
 	WORD $0x91010000 // add	x0, x0, #64
 	WORD $0x4e22cc60 // fmla	v0.4s, v3.4s, v2.4s
+	WORD $0x4e24cc20 // fmla	v0.4s, v1.4s, v4.4s
+	WORD $0x54fffd88 // b.hi	.LBB0_6
+	WORD $0x4e0c0401 // dup	v1.4s, v0.s[1]
