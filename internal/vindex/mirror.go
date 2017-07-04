@@ -78,3 +78,7 @@ func buildL0Base(rtx *btree.ReadTx, ix *Index, gen uint64) (*l0Base, error) {
 		gen:     gen,
 		n:       n,
 		offsets: make([]uint32, n+1),
+		edges:   make([]uint32, 0, int(n)*ix.m0), // m0 is the layer-0 degree cap
+		deleted: make([]uint64, n/64+1),
+	}
+	cur := rtx.NewCursor(ix.vadj)

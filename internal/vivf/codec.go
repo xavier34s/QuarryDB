@@ -47,3 +47,6 @@ const metaVersion = 1
 type meta struct {
 	dim       int
 	nlist     int
+	pqM       int  // reserved subquantizer count: earlier releases divide by it at open, so never 0
+	assign    int  // closure factor used at build (informational)
+	nprobe    int  // default cells to scan at search
