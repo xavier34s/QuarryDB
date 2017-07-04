@@ -75,3 +75,7 @@ append-only `[]uint32` arena with **variable-length per-node blocks**
 - **Hard delete must scan the whole adjacency arena** to find in-edges (no
   reverse index), exactly the production problem.
 
+Both push toward **tombstones** (`deleted` bit + drop the key from the lookup
+map; O(1)), with periodic **Compact** (rebuild arenas keeping live nodes, remap
+ids) or **Rebuild** (full re-insertion).
+

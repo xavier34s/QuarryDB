@@ -69,3 +69,6 @@ type facetPipe struct {
 	// a private re-parse of the row instead of the shared document. This keeps
 	// mutations facet-local even when a mid-stream $limit finishes the chain
 	// before the mutating stage's undo runs.
+	copyRow   bool
+	rowParser anyenc.Parser
+}

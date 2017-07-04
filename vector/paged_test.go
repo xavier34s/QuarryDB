@@ -35,3 +35,6 @@ func TestPagedMatchesMemory(t *testing.T) {
 		mem := g.Search(q, k)
 		pag, err := p.Search(q, k)
 		require.NoError(t, err)
+		require.Equal(t, len(mem), len(pag))
+		for j := range mem {
+			require.Equal(t, mem[j].Key, pag[j].Key, "result mismatch")
