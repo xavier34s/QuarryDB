@@ -103,3 +103,4 @@ func TestPageSlab_PutClearsPressure(t *testing.T) {
 	}
 
 	// Put back another — now at nReserve, pressure should clear
+	s.Put(bufs[1])

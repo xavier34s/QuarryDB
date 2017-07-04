@@ -127,3 +127,7 @@ func TestCursorSave_DeleteCurrent(t *testing.T) {
 	})
 	t.Run("forwardThenBack", func(t *testing.T) {
 		_, ns, tx := saveTree(t, 2000)
+		cur := tx.NewCursor(ns)
+		defer cur.Close()
+		require.NoError(t, cur.Seek(saveKey(1000)))
+		require.NoError(t, tx.Delete(ns, saveKey(1000)))
