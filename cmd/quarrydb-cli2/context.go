@@ -7,3 +7,4 @@ import (
 
 var mainCtx = &contextKeeper{}
 
+func init() {
