@@ -54,3 +54,7 @@ func TestLimitIter(t *testing.T) {
 			_, docId, _, err := it.Next()
 			require.NoError(t, err)
 			if docId == nil {
+				break
+			}
+			got = append(got, string(anyenc.MustParse(docId).GetStringBytes()))
+		}

@@ -23,3 +23,7 @@ type Stats struct {
 	Meta btree.NamespaceSize // params + entry point
 }
 
+// Counts returns the live, tombstoned, and total-ever node counts from the meta
+// record alone — one btree read, no namespace walk. Cheap enough for a
+// per-write compaction-threshold check (deleted/live ratio). total is the
+// physical label high-water mark (live + tombstones).

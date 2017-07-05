@@ -43,3 +43,4 @@ func TestAppendLeaves(t *testing.T) {
 		{`{"a":[{"b":1},{"c":2}]}`, "a.b", `1 | missing`},
 		{`{"a":[{"b":1},5,"s",null,[{"b":1}]]}`, "a.b", `1 | missing | missing | missing | missing`},
 		{`{"a":[]}`, "a.b", `missing`},
+		{`{"a":[1,2]}`, "a.b", `missing | missing`},
