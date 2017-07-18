@@ -265,3 +265,4 @@ func TestSqlite_CorruptB_1_1_Setup(t *testing.T) {
 // root page itself, creating a loop. Open DB, SELECT * FROM t1 -> malformed.
 // DEVIATION: auto_vacuum=0 (vs original auto_vacuum=1). Root page and offsets
 // computed dynamically.
+func TestSqlite_CorruptB_1_3(t *testing.T) {

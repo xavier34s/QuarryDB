@@ -61,3 +61,5 @@ func TestDiagnoseCrashCorruption(t *testing.T) {
 		t.Log("IntegrityCheck PASSED")
 	}
 
+	// Get docs namespace
+	docsNs, err := db.GetNamespace("docs")

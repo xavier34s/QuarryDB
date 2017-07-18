@@ -47,3 +47,6 @@
       "expectedIds": [0, 1, 2, 3, 4]
     },
     {
+      "name": "range lte",
+      "cond": {"a": {"$lte": 5}},
+      "sort": ["a"],
