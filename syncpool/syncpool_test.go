@@ -17,3 +17,7 @@ func TestSyncPools_GetDocBuf(t *testing.T) {
 	buf.DocBuf = append(buf.DocBuf, 1, 2, 3, 4, 5)
 
 	// Keep a reference to verify reuse if the pool returns the same buffer.
+	// sync.Pool may drop items during GC, so reuse is not guaranteed.
+	saved := buf
+	sp.ReleaseDocBuf(buf)
+

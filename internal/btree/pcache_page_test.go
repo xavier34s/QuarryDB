@@ -705,3 +705,5 @@ func TestMmapShm_LockInvalidSlot(t *testing.T) {
 	assert.Error(t, err)
 
 	err = s.lock(lockSlotCount, lockExclusive)
+	assert.Error(t, err)
+}
