@@ -16,3 +16,6 @@ func TestDeriveKey_DeterministicForSameInput(t *testing.T) {
 	if len(k1) != 32 {
 		t.Fatalf("key length = %d, want 32", len(k1))
 	}
+}
+
+func TestDeriveKey_DifferentSaltDifferentKey(t *testing.T) {
