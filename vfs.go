@@ -9,3 +9,4 @@ import (
 var (
 	osStat   = os.Stat
 	osRemove = os.Remove
+)
