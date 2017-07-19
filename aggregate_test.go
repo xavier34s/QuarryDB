@@ -181,3 +181,4 @@ func TestCollection_Aggregate_IndexPushdown(t *testing.T) {
 	assert.Contains(t, explain.Plan, "Stages:")
 	assert.Contains(t, explain.Plan, "$group")
 
+	got := aggRows(t, coll, q)

@@ -72,3 +72,6 @@ func encodeMeta(buf []byte, mt *meta) []byte {
 	put64(uint64(mt.deletedCount))
 	if mt.hasEntry {
 		buf = append(buf, 1)
+	} else {
+		buf = append(buf, 0)
+	}
