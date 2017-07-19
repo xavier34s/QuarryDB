@@ -934,3 +934,4 @@ func TestBeginReadFast(t *testing.T) {
 // A fast begin reports the counters of its own snapshot: not the local
 // cache, which lags a peer's commit, and for a reader that began before a
 // commit not that commit's.
+func TestBeginReadFast_SnapshotCountersAreTheSnapshots(t *testing.T) {

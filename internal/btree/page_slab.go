@@ -67,3 +67,4 @@ func initPageBufferPool(pageSize uint32) error {
 	}
 }
 
+// resetPageBufferPool clears the page buffer pool and its size tracking.
