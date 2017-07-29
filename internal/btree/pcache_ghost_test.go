@@ -51,3 +51,7 @@ func TestPcacheGhostPage_ReleaseAfterRemovalWhilePinned(t *testing.T) {
 		pc.release(pinned)
 		assert.Equal(t, 0, pinned.pinCount)
 		assert.False(t, pinned.inCache, "ghost must not be re-marked in-cache by release")
+		assert.Nil(t, pc.hashFind(2), "ghost must not reappear in apHash after release")
+		assert.Equal(t, nRecBefore, pc.nRecyclable, "ghost must NOT be added to the LRU on release")
+		assert.Equal(t, 1, pc.nPage, "nPage must be unchanged by releasing a ghost")
+

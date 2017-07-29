@@ -46,3 +46,7 @@ and search runs inside `*btree.ReadTx` via `db.doReadTx`.
 
 ## On-disk layout (namespaces)
 
+Keyed by a dense `uint32` **label** (HNSW needs dense ids; documents are keyed by
+arbitrary `[]byte`). Vector and adjacency are **split** (pgvector/Lucene do the
+same) so the write-heavy adjacency updates don't rewrite the immutable vector
+(DELETE_UPDATE.md measured ~4× write-amp saving):
