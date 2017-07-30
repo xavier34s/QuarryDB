@@ -110,3 +110,5 @@ func buildTextPlan(params *PlanParams) *Plan {
 	limitN := float64(params.Limit + params.Offset)
 
 	// Rank mode: relevance order must be reproduced by a probe plan — the
+	// order is observable (public iterator, or a bounded write selecting rows
+	// by it). Count and unbounded writes are set-invariant and stream.
