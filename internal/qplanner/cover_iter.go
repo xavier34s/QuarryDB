@@ -21,3 +21,4 @@ type CoverIter struct {
 	idx     int
 	keyBuf  []byte // reusable buffer for SeekKey results
 	seekBuf []byte // reusable buffer for the padded seek key (inverted tail)
+}

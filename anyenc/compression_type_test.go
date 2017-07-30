@@ -39,3 +39,5 @@ func TestMarshalCompressedRoundtrip(t *testing.T) {
 	var dst, scratch []byte
 	dst, scratch = val.MarshalCompressed(nil, scratch)
 	require.NotEmpty(t, dst)
+	_ = scratch
+

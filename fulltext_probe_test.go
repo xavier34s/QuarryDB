@@ -123,3 +123,4 @@ func ftsProbeQueries() []map[string]any {
 		text("$search", "alpha", "$require", "nosuchterm"), // dead required clause: zero rows
 		text("$search", "alpha beta", "$defaultOperator", "and"),
 		text("$search", "alpha alpha beta"), // repeated term dedup
+		text("$search", "nosuchterm"),

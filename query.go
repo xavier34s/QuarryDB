@@ -445,3 +445,6 @@ func (q *collQuery) compilePlan(ctx context.Context, btx *btree.ReadTx, s *collS
 
 func (q *collQuery) Iter(ctx context.Context) (iter Iterator, err error) {
 	if err = q.c.alive(); err != nil {
+		return
+	}
+	qb, err := q.makeQuery()
