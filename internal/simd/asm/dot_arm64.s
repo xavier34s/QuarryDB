@@ -42,3 +42,5 @@ LBB0_3:
 	WORD $0x6e31dcb5 // fmul	v21.4s, v5.4s, v17.4s
 	WORD $0x6e32dcd6 // fmul	v22.4s, v6.4s, v18.4s
 	WORD $0x6e33dce4 // fmul	v4.4s, v7.4s, v19.4s
+	WORD $0x4e34d442 // fadd	v2.4s, v2.4s, v20.4s
+	WORD $0x4e35d463 // fadd	v3.4s, v3.4s, v21.4s
