@@ -87,3 +87,5 @@ func TestFtsSayt_PhrasePrefix(t *testing.T) {
 		{`"bound tr"*`, []string{"a"}},                     // the phrase ends at the document end
 		{`"tokyo tow"*`, []string{"d"}},                    // west tokyo tower
 		{`"side st"* tokyo`, []string{"a", "b", "c", "d"}}, // OR with a plain term
+		{`"east zz"*`, nil},                                // no completion
+		{`"nosuch tok"*`, nil},                             // dead fixed term
