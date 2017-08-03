@@ -10,3 +10,6 @@ import (
 
 // Every build of an index has an identity, persisted in its meta record
 // and carried by every object opened for it; a compaction is a new build.
+func TestBuildIdentity(t *testing.T) {
+	const dim = 8
+	db, err := btree.Open(":memory:", btree.Options{InMemory: true})

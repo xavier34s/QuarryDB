@@ -43,3 +43,7 @@ func TestComp_VectorIsNotOrdered(t *testing.T) {
 		{"eq same vector", `{"v":{"$eq":{"$vector":[1,2,3]}}}`, true},
 		{"eq different vector", `{"v":{"$eq":{"$vector":[9,9,9]}}}`, false},
 		{"eq plain array vs packed vector", `{"v":{"$eq":[1,2,3]}}`, false},
+		{"eq scalar vs vector", `{"v":{"$eq":1}}`, false},
+		{"ne scalar vs vector", `{"v":{"$ne":1}}`, true},
+		{"ne different vector", `{"v":{"$ne":{"$vector":[9,9,9]}}}`, true},
+		{"ne same vector", `{"v":{"$ne":{"$vector":[1,2,3]}}}`, false},

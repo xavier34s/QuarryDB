@@ -267,3 +267,7 @@ func TestParseGroup(t *testing.T) {
 		p := MustParsePipeline(`[{"$group": {"_id": {"a": "$x", "b": "$y"}}}]`)
 		s := p[0].(GroupSpec)
 		assert.IsType(t, &ObjectExpr{}, s.Key)
+	})
+	t.Run("both id spellings rejected", func(t *testing.T) {
+		_, err := ParsePipeline(`[{"$group": {"_id": "$a", "id": "$b"}}]`)
+		assert.ErrorContains(t, err, "both id and _id")
