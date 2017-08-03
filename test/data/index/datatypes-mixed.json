@@ -7,3 +7,5 @@
     {"id": 5, "val": true},
     {"id": 6, "val": 0},
     {"id": 7, "val": "abc"}
+  ],
+  "indexes": [["val"]],

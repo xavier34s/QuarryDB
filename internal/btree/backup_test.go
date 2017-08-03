@@ -142,3 +142,6 @@ func TestBackup_Step_OfflineCopy(t *testing.T) {
 func TestBackup_Step_BatchedCopy(t *testing.T) {
 	src, dst := backupPair(t)
 
+	ns, _ := src.GetNamespace("data")
+	stx, err := src.BeginWrite()
+	require.NoError(t, err)
