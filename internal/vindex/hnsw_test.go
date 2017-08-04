@@ -63,3 +63,7 @@ func newTestIndex(t testing.TB, dim int, metric Metric) (*btree.DB, *Index) {
 	t.Helper()
 	db, err := btree.Open(":memory:", btree.Options{InMemory: true})
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+
+	wtx, err := db.BeginWrite()
+	require.NoError(t, err)

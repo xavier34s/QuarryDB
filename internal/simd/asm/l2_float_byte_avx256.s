@@ -49,3 +49,4 @@ LBB0_14:
 	LONG $0x5b7c41c4; BYTE $0xc0   // vcvtdq2ps	%ymm8, %ymm8
 	LONG $0x5c4cc1c4; BYTE $0xf0   // vsubps	%ymm8, %ymm6, %ymm6
 	LONG $0x317d62c4; WORD $0x1846 // vpmovzxbd	24(%rsi), %ymm8         # ymm8 = mem[0],zero,zero,zero,mem[1],zero,zero,zero,mem[2],zero,zero,zero,mem[3],zero,zero,zero,mem[4],zero,zero,zero,mem[5],zero,zero,zero,mem[6],zero,zero,zero,mem[7],zero,zero,zero
+	LONG $0x5b7c41c4; BYTE $0xc0   // vcvtdq2ps	%ymm8, %ymm8
