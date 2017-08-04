@@ -110,3 +110,6 @@ func OpenBtreeHNSW(db *btree.DB, name string, dim int, m Metric) (*BtreeHNSW, er
 	b.flat.notifyDirty = func(id uint32) { b.dirty[id] = struct{}{} }
 	b.flat.notifyDelete = func(id uint32) { b.tombing[id] = struct{}{} }
 	return b, nil
+}
+
+// load reconstructs the in-memory FlatHNSW from the persisted records.

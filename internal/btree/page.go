@@ -109,3 +109,5 @@ const (
 	// to absurdly large values. 1 GB is generous for any real workload.
 	maxPayloadAlloc = 1 << 30
 )
+
+// maxLocalPayload returns the max payload stored locally before overflow.
