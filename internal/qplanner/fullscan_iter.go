@@ -98,3 +98,7 @@ func (it *FullScanIter) nextNoBounds() (key []byte, docId []byte, multiKey bool,
 					return nil, nil, false, nil
 				}
 				// Fall through to return the entry at the new position.
+				k, err := it.cursor.Key()
+				if err != nil {
+					return nil, nil, false, err
+				}

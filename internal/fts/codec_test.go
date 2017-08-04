@@ -31,3 +31,7 @@ func TestChunk_RoundTrip(t *testing.T) {
 func TestChunk_MultiField_RoundTrip(t *testing.T) {
 	// Field 0 (title) + field 2 (tag): mask = 0b101, TFs in ascending field order.
 	in := []Posting{
+		{DocID: 1, Fields: 0b101, FieldTF: []uint32{1, 2}, Positions: []uint32{0, 200, 201}},
+		{DocID: 2, Fields: 0b010, FieldTF: []uint32{3}, Positions: []uint32{100, 101, 102}},
+	}
+	out, err := DecodeChunk(nil, AppendChunk(nil, in))
