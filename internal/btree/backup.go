@@ -69,3 +69,7 @@ type Backup struct {
 	// isAttached mirrors backup.c:39 — once true, this Backup is in the
 	// src pager's backups list and receives update/restart callbacks.
 	isAttached bool
+
+	// finished is set by Finish; enables explicit double-close detection.
+	// DRIFT: SQLite's finish is NULL-tolerant/idempotent; Go surfaces double-finish. See docs/btree/NOTES.md#drift-44-backup-finish-double-call-returns-error-not-no-op
+	finished bool
