@@ -142,3 +142,6 @@ func TestBeginRead_InProcessFastPathRetriesAcrossRestart(t *testing.T) {
 				if hookErr = db.Checkpoint(CheckpointRestart); hookErr != nil {
 					return
 				}
+				w, err := db.BeginWrite()
+				if err != nil {
+					hookErr = err

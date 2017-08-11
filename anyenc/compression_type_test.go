@@ -41,3 +41,6 @@ func TestMarshalCompressedRoundtrip(t *testing.T) {
 	require.NotEmpty(t, dst)
 	_ = scratch
 
+	// First byte should be TypeCompressedObjectS2
+	assert.Equal(t, byte(TypeCompressedObjectS2), dst[0])
+

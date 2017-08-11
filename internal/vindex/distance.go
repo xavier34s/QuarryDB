@@ -11,3 +11,5 @@ package vindex
 import (
 	"github.com/xavier34s/QuarryDB/v2/internal/simd"
 )
+
+// Metric selects the distance measure. Smaller is closer for all of them.

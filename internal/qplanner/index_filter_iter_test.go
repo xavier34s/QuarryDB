@@ -34,3 +34,4 @@ func TestIndexFilterIter_MatchesKey(t *testing.T) {
 			},
 		}
 		assert.True(t, it.matchesKey(key))
+	})
