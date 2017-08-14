@@ -105,3 +105,7 @@ func (q *aggQuery) materialize(ctx context.Context, cq *collQuery, rest aggregat
 		}
 		start := len(slab)
 		slab = v.MarshalTo(slab)
+		offs = append(offs, len(slab))
+		if err = it.actx.Mem.Add(len(slab) - start); err != nil {
+			break
+		}
