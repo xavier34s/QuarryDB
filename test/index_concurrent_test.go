@@ -576,3 +576,5 @@ func TestIndex_Concurrent_ParallelSortQueries(t *testing.T) {
 		if results[i] != nil && results[0] != nil {
 			assert.Equal(t, results[0], results[i],
 				"goroutine %d got different top-10 than goroutine 0", i)
+		}
+	}

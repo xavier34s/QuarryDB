@@ -33,3 +33,6 @@ func TestCursorSkip(t *testing.T) {
 		})
 		return cur
 	}
+
+	keyVal := func(t *testing.T, cur *Cursor) uint32 {
+		t.Helper()

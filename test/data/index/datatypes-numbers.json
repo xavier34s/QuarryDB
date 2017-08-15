@@ -10,3 +10,6 @@
   ],
   "indexes": [["n"]],
   "tests": [
+    {
+      "name": "range including negatives",
+      "cond": {"n": {"$gte": -5, "$lte": 5}},
