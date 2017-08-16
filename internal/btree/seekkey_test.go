@@ -183,3 +183,7 @@ func TestSeekKey_CursorFallback(t *testing.T) {
 	// Also test a key in the gap after c-* but that's the rightmost leaf,
 	// which should return ErrKeyNotFound via the fast path.
 	_, err = rtx.SeekKey(ns, []byte("d-0000"))
+	assert.ErrorIs(t, err, ErrKeyNotFound)
+}
+
+// TestSeekKey_PastAllMultiLevel tests the rightmost fast path with a deeper tree.

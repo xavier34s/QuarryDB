@@ -56,3 +56,6 @@ The relevant machinery (verified, with file:line):
   (`db.go:288-326`, `:348-356`):
   - `IsSchemaStale` → `reconcileIndexSet` (rebuild index handles: add/drop/re-root).
   - `IsSchemaStale || IsDataStale` → `reloadSketches` + `UpdateLocalCounters(...)`.
+- **Writer vs reader publish** (`db.go:381-397`, `collection.go:963-985`):
+  - write tx (sole mutator under the btree write lock) reloads **in place** into the live
+    sketch, then `storePubSketch(live)`;

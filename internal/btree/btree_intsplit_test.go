@@ -192,3 +192,7 @@ func TestIntSplit_NonPathRandomOrderSplits(t *testing.T) {
 //
 // Uses large keys (>102 bytes for 512-byte pages) to force overflow keys
 // in interior cells during splits.
+// =============================================================================
+
+func TestIntSplit_OverflowInteriorKey(t *testing.T) {
+	db := tempDBWithPageSize(t, 512)
