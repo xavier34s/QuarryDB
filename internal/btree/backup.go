@@ -73,3 +73,7 @@ type Backup struct {
 	// finished is set by Finish; enables explicit double-close detection.
 	// DRIFT: SQLite's finish is NULL-tolerant/idempotent; Go surfaces double-finish. See docs/btree/NOTES.md#drift-44-backup-finish-double-call-returns-error-not-no-op
 	finished bool
+
+	// mu protects Backup state against concurrent Step/Finish/update/restart
+	// and the external Remaining/PageCount accessors. SQLite splits this
+	// across two mutexes (src db + BtShared); we use a single mutex.

@@ -118,3 +118,6 @@ func TestDeleteRebalance_FillFactor(t *testing.T) {
 			require.NoError(t, err)
 			_, err = tx.CreateNamespace("t1")
 			require.NoError(t, err)
+			require.NoError(t, tx.Commit())
+
+			// Insert N rows.

@@ -27,3 +27,7 @@ type Stats struct {
 // record alone — one btree read, no namespace walk. Cheap enough for a
 // per-write compaction-threshold check (deleted/live ratio). total is the
 // physical label high-water mark (live + tombstones).
+func (ix *Index) Counts(rtx *btree.ReadTx) (live, deleted, total int, err error) {
+	mt, err := ix.readMeta(rtx)
+	if err != nil {
+		return 0, 0, 0, err
