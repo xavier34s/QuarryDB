@@ -37,3 +37,7 @@ func TestDBMmap_EnabledSmallDB(t *testing.T) {
 	// Drive a write + checkpoint so there's something in the DB file.
 	tx, err := db.BeginWrite()
 	require.NoError(t, err)
+	_, err = tx.CreateNamespace("ns")
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit())
+	require.NoError(t, db.Checkpoint(CheckpointFull))
