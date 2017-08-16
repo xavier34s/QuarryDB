@@ -16,3 +16,4 @@ type PipelinePerfCounters struct {
 	DocFallbacks      uint64
 	DocFallbackSeekNs uint64
 	DocFallbackParseNs uint64
+}

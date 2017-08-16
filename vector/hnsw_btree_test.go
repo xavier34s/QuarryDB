@@ -27,3 +27,7 @@ func TestBtreeHNSWPersistAndReload(t *testing.T) {
 		n   = 1500
 		dim = 48
 		k   = 10
+	)
+	vecs, keys := randVectors(n, dim, 11)
+	queries, _ := randVectors(60, dim, 77)
+

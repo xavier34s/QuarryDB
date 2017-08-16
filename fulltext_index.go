@@ -136,3 +136,7 @@ func newFtsIndex(c *collection, collName string, info IndexInfo) (*ftsIndex, err
 		fx.fieldPaths = append(fx.fieldPaths, fields)
 	}
 	if len(fx.fieldPaths) == 0 {
+		return nil, errors.New("fts: index requires at least one field")
+	}
+	if len(fx.fieldPaths) > fts.MaxFields {
+		return nil, errors.New("fts: too many full-text fields (max 64)")
