@@ -17,3 +17,7 @@ func AppendAnyValue(b []byte, v any) []byte {
 		// match keys built by marshaling the document.
 		b = append(b, uint8(TypeString))
 		b = appendEscaped(b, s2b(tv))
+		b = append(b, EOS)
+	case []byte:
+		b = append(b, uint8(TypeString))
+		b = appendEscaped(b, tv)

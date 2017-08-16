@@ -94,3 +94,5 @@ func TestSortIter_FallbackFetch(t *testing.T) {
 		hits: []fakeHit{
 			{docId: anyenc.AppendAnyValue(nil, "a")},
 			{docId: anyenc.AppendAnyValue(nil, "b")},
+			{docId: anyenc.AppendAnyValue(nil, "c")},
+		},

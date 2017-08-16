@@ -250,3 +250,4 @@ func TestIndexIter_Forward_StartIncludeTrue(t *testing.T) {
 	}
 	assert.Equal(t, []string{"b", "c"}, got,
 		"[b,inf) must yield b,c in forward order (start inclusive)")
+}

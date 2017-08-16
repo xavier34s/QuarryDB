@@ -14,3 +14,5 @@ import (
 // hardlink, bind-mount, distinct mount paths, /proc/self/fd aliases, …) yield
 // the same key even though their lexical paths differ. This is what SQLite's
 // process-global unixInodeInfo registry keys on (os_unix.c:1282-1349).
+//
+// Returns ok=false when no real inode is available (e.g. a VFS-injected
