@@ -86,3 +86,6 @@ type planIterator struct {
 	tripErr error
 	// mark is the transaction's savepoint mark as the iterator was opened
 	// or last moved (iterOpened, savepointMark): the savepoints whose
+	// rollback trips it are the ones opened by then and still open
+	// (commonTx.spSeq).
+	mark uint64

@@ -17,3 +17,7 @@ func TestNewItem(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, doc, it.val.String())
 	})
+	t.Run("missing id", func(t *testing.T) {
+		val, _ := anyenc.ParseJson(`{"key":"value"}`)
+		_, err := newItem(val)
+		require.Error(t, err)
