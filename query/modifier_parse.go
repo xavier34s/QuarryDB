@@ -37,3 +37,7 @@ func ModifierOperators() []string {
 	}
 	sort.Strings(res)
 	return res
+}
+
+func MustParseModifier(modifier any) Modifier {
+	res, err := ParseModifier(modifier)
