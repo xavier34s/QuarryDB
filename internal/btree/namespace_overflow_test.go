@@ -34,3 +34,7 @@ func TestCreateNamespaceLongNameOverflowCell(t *testing.T) {
 		ns, err := tx.CreateNamespace(name)
 		require.NoError(t, err, "len=%d", len(name))
 		require.NoError(t, tx.Put(ns, []byte("k"), []byte(name)))
+		require.NoError(t, tx.Commit())
+	}
+
+	for _, name := range names {

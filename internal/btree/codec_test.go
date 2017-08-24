@@ -30,3 +30,7 @@ func TestCodec_DecryptPlainNil(t *testing.T) {
 	src := []byte("hello world")
 	dst := make([]byte, 0, len(src))
 	out, err := decryptWith(c, dst, src, 42, &aeadScratch{})
+	if err != nil {
+		t.Fatalf("decryptWith(nil) error: %v", err)
+	}
+	if !bytes.Equal(out, src) {
