@@ -27,3 +27,6 @@ func BenchmarkObjectID_Parse(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
+		sinkVal, _ = p.ParseOwned(enc)
+	}
+}

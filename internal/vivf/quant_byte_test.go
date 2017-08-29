@@ -23,3 +23,7 @@ func TestDistBytesMatchesDecode(t *testing.T) {
 				v := make([]float32, dim)
 				for i := range v {
 					v[i] = r.Float32()*2 - 1
+				}
+				q := make([]float32, dim)
+				for i := range q {
+					q[i] = r.Float32()*2 - 1
