@@ -232,3 +232,6 @@ func TestSqlite_WALCksum_1(t *testing.T) {
 	// Original: Verify all 6 frames have valid checksums with native byte order.
 	// Adapted: Verify all WAL frames have valid big-endian checksums.
 	t.Run("walcksum-1.2", func(t *testing.T) {
+		validFrames := verifyWALFrameChecksums(t, walPath, 1024)
+		assert.Greater(t, validFrames, 0, "WAL should have at least one valid frame")
+		t.Logf("Verified %d valid WAL frames", validFrames)

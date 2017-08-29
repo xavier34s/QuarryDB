@@ -387,3 +387,7 @@ func TestSqlite_Corrupt7_2_1(t *testing.T) {
 	if pt == pageTypeLeafIdx {
 		// Root is the leaf
 		leafStart = rootStart
+		leafHdrOff = hdrOff
+	} else if pt == pageTypeIntIdx {
+		// Root is interior -- get right child as leaf
+		rightChild := binary.BigEndian.Uint32(data[hdrOff+8 : hdrOff+12])
