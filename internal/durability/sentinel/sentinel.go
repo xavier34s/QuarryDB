@@ -30,3 +30,7 @@ func New(dbPath string) *SentinelTracker {
 		path: sentinelPath,
 	}
 
+	return tracker
+}
+
+func (s *SentinelTracker) OnOpen(ctx context.Context) (dirty bool, err error) {

@@ -1,0 +1,30 @@
+package btree
+
+// Reproducer for writer cache staleness after CheckpointRestart.
+//
+// Root cause: the checkpoint goroutine modifies w.header.salt1/salt2 and
+// w.nFrame directly on the shared wal struct (via doResetWAL → writeHeader).
+// When the writer calls beginWrite(), it compares the SHM header against
+// these already-updated values → stateChanged=false → writerCache not cleared.
+
+import (
+	"bytes"
+	"crypto/rand"
+	"fmt"
+	"path/filepath"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+func testVal(t *testing.T, size int) []byte {
+	t.Helper()
+	val := make([]byte, size)
+	_, err := rand.Read(val)
+	require.NoError(t, err)
+	copy(val, []byte(fmt.Sprintf("v-%d-%d-", size, time.Now().UnixNano())))
+	return val
+}
