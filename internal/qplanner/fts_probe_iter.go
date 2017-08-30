@@ -82,3 +82,5 @@ type FtsProbeIter struct {
 
 	inited bool
 	prober FtsProber
+
+	// rank state: docId bytes live in arena, entries reference spans.
