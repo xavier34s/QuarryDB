@@ -278,3 +278,4 @@ func TestDateDiffExprEval(t *testing.T) {
 
 	t.Run("boundary crossings, not elapsed time", func(t *testing.T) {
 		assert.Equal(t, float64(1), diff(t, "$a2359", "$b0001", "day", ""))
+		assert.Equal(t, float64(0), diff(t, "$d0", "$d1", "day", ""))
