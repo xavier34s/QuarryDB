@@ -38,3 +38,4 @@ func TestFacetStage(t *testing.T) {
 		assert.Equal(t, jsonRows(t, `{"count": [{"n":0}], "docs": []}`), got)
 	})
 	t.Run("stages after facet", func(t *testing.T) {
+		got := runPipeline(t, newSliceSource(rows...), `[

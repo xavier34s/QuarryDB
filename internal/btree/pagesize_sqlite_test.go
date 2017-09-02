@@ -36,3 +36,5 @@ import (
 // values, test rollback of bulk insert, integrity check, reopen, insert to
 // 192 rows, test rollback of bulk delete, integrity check, actually delete,
 // delete all, final integrity check.
+func TestSqlite_PageSize_2(t *testing.T) {
+	pageSizes := []uint32{512, 1024, 2048, 4096, 8192, 16384, 32768, 65536}
