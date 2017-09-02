@@ -10,3 +10,4 @@ var qbPool = &sync.Pool{
 	New: func() any {
 		return &queryBuilder{}
 	},
+}

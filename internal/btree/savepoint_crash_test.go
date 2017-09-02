@@ -192,3 +192,7 @@ func TestSavepointCrashPartialCheckpoint(t *testing.T) {
 	defer func() { _ = db.Close() }()
 	verifyDBIntegrity(t, db)
 }
+
+// TestSavepointCrashConcurrentReadersCheckpoint is a high-concurrency variant
+// that runs readers and checkpoints concurrently with savepoint operations,
+// then crashes.
