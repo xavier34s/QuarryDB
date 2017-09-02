@@ -1,0 +1,26 @@
+package vivf
+
+import (
+	"encoding/binary"
+	"math"
+
+	"github.com/xavier34s/QuarryDB/v2/internal/vecf"
+)
+
+// The cell store holds int8-quantized vectors instead of raw f32 — ~4× smaller
+// on disk and in the page cache, which is the win on the cell scan. The format
+// is per-vector symmetric scalar quantization with OFFSET-BINARY components, so
+// the unsigned SIMD float×byte kernel can score a candidate straight from the
+// bytes (no dequant) via the identity in StoreIndex.distBytes:
+//
+//	dot(q, x) = scale·(DotFloatByte(q, u) − 128·Σq),  where xᵢ = scale·(uᵢ − 128).
+//
+// Layout depends on the metric:
+//
+//	cosine (normalize):  [scale f32 LE][dim uint8]                 (4 + dim)
+//	L2     (!normalize): [scale f32 LE][sqnorm f32 LE][dim uint8]  (8 + dim)
+//
+// L2 additionally stores sqnorm = ‖x‖² so ‖q−x‖² = ‖q‖² + sqnorm − 2·dot(q,x) can
+// be computed from the same byte-dot kernel (cosine needs only the dot, since the
+// stored vectors are unit-normalized). Offset-binary encode is the sign-bit flip
+// `byte(q) ^ 0x80` (== q+128 mod 256); decode subtracts the bias back. This

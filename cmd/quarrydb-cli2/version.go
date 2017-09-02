@@ -12,3 +12,4 @@ func printVersion() {
 		fmt.Println("quarrydb-cli version: unknown")
 		return
 	}
+

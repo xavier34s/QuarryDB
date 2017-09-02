@@ -84,3 +84,5 @@ func TestDMSFirstAttacherTruncatesStaleShm(t *testing.T) {
 // shared holders (F_RDLCK), the opener joins without touching the file — a
 // live process is maintaining the shm, and truncating it would SIGBUS peers'
 // mappings.
+func TestDMSNonFirstAttacherDoesNotTruncate(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "x-wal-shm")
