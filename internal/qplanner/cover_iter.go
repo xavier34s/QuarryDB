@@ -22,3 +22,7 @@ type CoverIter struct {
 	keyBuf  []byte // reusable buffer for SeekKey results
 	seekBuf []byte // reusable buffer for the padded seek key (inverted tail)
 }
+
+func (it *CoverIter) Next() (key []byte, docId []byte, multiKey bool, err error) {
+	// A unique index CAN hold array entries (each element unique across docs),
+	// so a multi-bound $in can match the SAME doc through several of its array

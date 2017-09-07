@@ -19,3 +19,5 @@ quarrydb-tests `results/dist-runs/`, findings in PERF-1..3.
   pass everywhere; structurally immune to the BUG-18 class (no entry point) —
   probed explicitly: update-after-train, same-tx insert+upsert, delete+search
   all clean.
+
+## Concerns / TODOs (impact order)
