@@ -43,3 +43,6 @@ LBB0_2:
 	LONG $0xcaf5f5c5               // vpmaddwd	%ymm2, %ymm1, %ymm1
 	LONG $0xc1fefdc5               // vpaddd	%ymm1, %ymm0, %ymm0
 	LONG $0x20c18348               // addq	$32, %rcx
+	WORD $0x3948; BYTE $0xc1       // cmpq	%rax, %rcx
+	JL   LBB0_2
+	WORD $0x8945; BYTE $0xc8       // movl	%r9d, %r8d

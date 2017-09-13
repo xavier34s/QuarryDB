@@ -578,3 +578,7 @@ func TestIndex_Concurrent_ParallelSortQueries(t *testing.T) {
 				"goroutine %d got different top-10 than goroutine 0", i)
 		}
 	}
+}
+
+func TestIndex_Concurrent_ReadAfterBulkWrite(t *testing.T) {
+	// Insert 1000 docs, then 20 goroutines each query different ranges.
