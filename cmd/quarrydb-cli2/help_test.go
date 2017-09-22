@@ -15,3 +15,7 @@ import (
 var helpExampleData = []string{
 	`db.createCollection("customers")`,
 	`db.createCollection("orders")`,
+	`db.customers.insert({"id":"c1","name":"Ada","city":"Berlin"},{"id":"c2","name":"Bo","city":"Paris"},{"id":"c3","name":"Cy","city":"Berlin"})`,
+	`db.orders.insert(` +
+		`{"id":"o1","customerId":"c1","status":"paid","total":42.5,"items":["pen","ink"],"placed":"2026-08-30"},` +
+		`{"id":"o2","customerId":"c2","status":"open","total":12,"items":["pen"],"placed":"2026-09-02"},` +
