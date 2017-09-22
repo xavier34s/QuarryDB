@@ -68,3 +68,5 @@ type sortEntry struct {
 	docLen   uint16   // docId length (trailing portion)
 	multiKey uint8    // 1 = upstream marked this entry multiKey; 0 = unique. Forwarded as-is on emit so consumer-side DocDedup can skip the seen-set for unique streams.
 	_        [3]uint8 // explicit padding so the struct size stays predictable across archs
+}
+

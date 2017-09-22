@@ -115,3 +115,7 @@ func (b Bound) String() string {
 	}
 	// edge: a bare type tag is a bracket edge (Comp.IndexBounds), not a value;
 	// a reverse index stores it inverted.
+	render := func(k anyenc.Tuple, edge bool) string {
+		if len(b.prefix) != 0 && len(k) > len(b.prefix) {
+			k = k[len(b.prefix):]
+		}
