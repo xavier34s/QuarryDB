@@ -30,3 +30,7 @@ func TestMDDataset(t *testing.T) {
 
 	tb := time.Now()
 	g := NewFlatHNSW(dim, Cosine, 1)
+	g.EfSearch = 64
+	for i := range vecs {
+		g.Add(ids[i], vecs[i])
+	}

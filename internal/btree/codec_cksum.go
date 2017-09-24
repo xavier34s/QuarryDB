@@ -50,3 +50,6 @@ func (c *cksumCodec) Overhead() int { return cksumOverhead }
 
 // SetVerify toggles verify-on-read at runtime. Mirror of PRAGMA
 // checksum_verification = ON/OFF.
+func (c *cksumCodec) SetVerify(on bool) {
+	if on {
+		c.verify.Store(1)
