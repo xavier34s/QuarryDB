@@ -23,3 +23,6 @@ import (
 // with no per-snapshot versioning.
 //
 // Records are stored at their natural btree format (raw float32 for QuantNone,
+// scale+int8 for QuantInt8) in one contiguous slab, stride = vecRecordSize, so
+// the cache is byte-identical to the btree and search results are unchanged.
+type vecTier struct {

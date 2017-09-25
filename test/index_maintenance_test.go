@@ -650,3 +650,6 @@ func TestIndex_UpsertMutation_UpsertIdInsert(t *testing.T) {
 	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
 
 	idx := coll.GetIndexes()[0]
+
+	mod := query.MustParseModifier(`{"$set":{"a":42}}`)
+	res, err := coll.UpsertId(ctx, 1, mod)

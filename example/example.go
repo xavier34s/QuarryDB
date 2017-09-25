@@ -36,3 +36,7 @@ func main() {
 		log.Fatalf("unable to insert document: %v", err)
 	}
 
+	// create document
+	a := &anyenc.Arena{}
+	doc = a.NewObject()
+	doc.Set("id", a.NewNumberInt(2))
