@@ -17,3 +17,4 @@ import "github.com/xavier34s/QuarryDB/v2/internal/btree"
 //
 // Encrypt/Decrypt operate on full-page buffers. src and dst are both
 // exactly pageSize; dst must not alias src. The 1-based page number pgno
+// is bound into the authentication tag as associated data so that moving

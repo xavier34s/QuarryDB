@@ -59,3 +59,5 @@ LBB0_16:
 	LONG $0xff5bfcc5               // vcvtdq2ps	%ymm7, %ymm7
 	LONG $0xb85de2c4; BYTE $0x1f   // vfmadd231ps	(%rdi), %ymm4, %ymm3    # ymm3 = (ymm4 * mem) + ymm3
 	LONG $0xb855e2c4; WORD $0x2057 // vfmadd231ps	32(%rdi), %ymm5, %ymm2  # ymm2 = (ymm5 * mem) + ymm2
+	LONG $0xb84de2c4; WORD $0x404f // vfmadd231ps	64(%rdi), %ymm6, %ymm1  # ymm1 = (ymm6 * mem) + ymm1
+	LONG $0xb845e2c4; WORD $0x6047 // vfmadd231ps	96(%rdi), %ymm7, %ymm0  # ymm0 = (ymm7 * mem) + ymm0

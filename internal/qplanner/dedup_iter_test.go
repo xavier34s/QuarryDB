@@ -172,3 +172,4 @@ func TestCanonicalKeyDedupIter_RangeBounds(t *testing.T) {
 	a := &anyenc.Arena{}
 	arr := a.NewArray()
 	arr.SetArrayItem(0, a.NewString("a"))
+	arr.SetArrayItem(1, a.NewString("b"))
