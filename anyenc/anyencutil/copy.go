@@ -12,3 +12,4 @@ import (
 func Copy(a *anyenc.Arena, v *anyenc.Value) *anyenc.Value {
 	if v == nil {
 		return nil
+	}

@@ -74,3 +74,6 @@ func randomBlob(n int) []byte {
 }
 
 // TestSqlite_WALOverwrite ports waloverwrite.test tests 1.$tn.0 through 1.$tn.10
+// for tn=1 (empty WAL) and tn=2 (WAL with prior write).
+func TestSqlite_WALOverwrite(t *testing.T) {
+	for _, tc := range []struct {
