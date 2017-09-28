@@ -1,0 +1,17 @@
+package aggregate
+
+import (
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+	"github.com/xavier34s/QuarryDB/v2/query"
+)
+
+// MatchStage filters the upstream stream with a query filter and/or $expr
+// predicates (AND-ed, $cond truthiness: false/0/null/missing are false).
+// Matched rows are passed through untouched (1:1); discarded rows are freed
+// by the row owner's per-row arena reset on the following pull. Expression
+// temporaries are allocated on RowArena and die with the row.
+type MatchStage struct {
+	Src    Stage
+	Filter query.Filter // nil: no ordinary-filter part
+	Exprs  []Expr       // nil: no $expr part
+

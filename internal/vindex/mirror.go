@@ -82,3 +82,6 @@ func buildL0Base(rtx *btree.ReadTx, ix *Index, gen uint64) (*l0Base, error) {
 		deleted: make([]uint64, n/64+1),
 	}
 	cur := rtx.NewCursor(ix.vadj)
+	defer cur.Close()
+	if err = cur.First(); err != nil {
+		return nil, err
