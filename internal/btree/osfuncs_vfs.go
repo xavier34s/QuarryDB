@@ -23,3 +23,6 @@ func SetVFS(vfs VFS) {
 		osOpenFile = vfs.OpenFile
 	}
 	if vfs.Remove != nil {
+		osRemove = vfs.Remove
+	}
+	if vfs.Fdatasync != nil {

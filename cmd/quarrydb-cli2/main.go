@@ -1,0 +1,16 @@
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/spf13/pflag"
+)
+
+func main() {
+	if err := pflag.CommandLine.Parse(normalizeArgs(os.Args[1:])); err != nil {
+		os.Exit(2)
+	}
+	if *fHelp {
+		printHelp(os.Stdout, helpName(), os.Getenv(helpForAgentEnv) == "1")
+		return

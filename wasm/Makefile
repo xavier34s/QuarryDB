@@ -2,3 +2,4 @@
 
 DIST := dist
 
+build:
