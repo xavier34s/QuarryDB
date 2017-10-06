@@ -26,3 +26,6 @@ import (
 // scale+int8 for QuantInt8) in one contiguous slab, stride = vecRecordSize, so
 // the cache is byte-identical to the btree and search results are unchanged.
 type vecTier struct {
+	mu     sync.Mutex
+	stride int
+	n      uint32 // labels [0, n) are populated

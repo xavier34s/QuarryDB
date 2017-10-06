@@ -41,3 +41,6 @@ func kmeans(data [][]float32, k, iters int, seed int64, kpp bool) (cents [][]flo
 			sums[i] = make([]float64, dim)
 		}
 		counts := make([]int, k)
+		for i, x := range data {
+			a := assign[i]
+			counts[a]++
