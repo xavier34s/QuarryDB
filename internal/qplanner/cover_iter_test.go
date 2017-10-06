@@ -46,3 +46,7 @@ func TestCoverIter_Next(t *testing.T) {
 			IdxInfo: info,
 			Bounds: query.Bounds{
 				{Start: anyenc.AppendAnyValue(nil, "zzz_nonexistent")},
+			},
+		}
+		_, docId, _, err := it.Next()
+		require.NoError(t, err)

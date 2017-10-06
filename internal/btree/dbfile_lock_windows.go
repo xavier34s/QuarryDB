@@ -9,3 +9,5 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+// On Windows, mmap-backed WAL-index SHM is unavailable, so quarrydb forces
+// InProcess=true for file-backed databases (db.go via hasMmapShm=false). The
