@@ -55,3 +55,6 @@ Plan.Distances  map[string]float32   // docId(string) -> distance, set by Vector
 
 A single doc-materialisation hook injects `_distance` from the sidecar every time
 a vector-query doc is parsed (initial fetch, SortIter buffering, and the
+`planIterator.Doc()` re-fetch). The sidecar also backs `iter.Distance()`.
+
+`_distance` is a reserved field name: the planner never matches it to a real
