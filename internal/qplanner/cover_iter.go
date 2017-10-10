@@ -26,3 +26,5 @@ type CoverIter struct {
 func (it *CoverIter) Next() (key []byte, docId []byte, multiKey bool, err error) {
 	// A unique index CAN hold array entries (each element unique across docs),
 	// so a multi-bound $in can match the SAME doc through several of its array
+	// values. Tag yielded entries multiKey so the DocDedupIter wrapped around
+	// multi-bound lookups (and any DocDedup consumer) collapses the
