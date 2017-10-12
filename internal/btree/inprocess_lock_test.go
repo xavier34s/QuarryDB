@@ -47,3 +47,7 @@ func TestInProcess_CrossProcessLockRejected(t *testing.T) {
 
 	// And it must NOT be misreported as the same-process error.
 	require.NotErrorIs(t, err, ErrDatabaseOpen)
+}
+
+// TestInProcess_SameProcessDoubleOpenRejected: a second open of the same
+// in-process DB within this process is rejected with the established

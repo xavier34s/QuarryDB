@@ -97,3 +97,5 @@ func TestMatchExprStage(t *testing.T) {
 	t.Run("field-to-field compare", func(t *testing.T) {
 		src := newSliceSource(
 			`{"id":1,"allocated":5,"capacity":10}`,
+			`{"id":2,"allocated":15,"capacity":10}`,
+			`{"id":3,"allocated":10,"capacity":10}`,
