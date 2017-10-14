@@ -13,3 +13,6 @@ import (
 )
 
 // Metric selects the distance measure. Smaller is closer for all of them.
+type Metric uint8
+
+const (
