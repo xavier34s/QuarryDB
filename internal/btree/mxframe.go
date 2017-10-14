@@ -10,3 +10,6 @@ import "sync/atomic"
 // since), so checkpoint / truncate / close decisions that gate on "last
 // committed frame" must read from the SHM header, not from this counter.
 //
+// By offering only .LoadLocal() here, callers that want the local value
+// type the word "Local" (affirmative choice). Callers that need the
+// cross-process truth use (*wal).authoritativeMxFrame(). The compiler

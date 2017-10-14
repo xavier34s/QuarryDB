@@ -40,3 +40,6 @@ which is not a real workflow for quarrydb files.
 
 For every page in the file:
 
+```
+[ ........... body ........... ][ XXH3-128 trailer (16 B) ]
+^ start                          ^ pageSize - 16             ^ pageSize

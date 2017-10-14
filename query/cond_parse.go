@@ -181,3 +181,4 @@ func parseAnd(val *anyenc.Value) (res Filter, err error) {
 				err = atPath(&ParseError{
 					Op:     string(key),
 					Reason: "operator " + string(key) + " is not valid at the top level",
+				}, string(key))
