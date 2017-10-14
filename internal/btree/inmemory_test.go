@@ -75,3 +75,5 @@ func TestInMemory_Checkpoint(t *testing.T) {
 	require.NoError(t, err)
 	defer db.Close()
 
+	// Write data
+	tx, err := db.BeginWrite()
