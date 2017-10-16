@@ -23,3 +23,6 @@ func TestDBFileLock_SharedAllowsShared(t *testing.T) {
 	defer f2.Close()
 
 	if err := acquireSharedDBLock(f1); err != nil {
+		t.Fatalf("f1 shared: %v", err)
+	}
+	if err := acquireSharedDBLock(f2); err != nil {

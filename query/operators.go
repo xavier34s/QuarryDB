@@ -8,3 +8,5 @@ import "sort"
 // its errors, and the advertised vocabulary cannot drift apart.
 var operators = map[string]Operator{
 	"$and":  opAnd,
+	"$or":   opOr,
+	"$nor":  opNor,
