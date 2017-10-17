@@ -194,3 +194,4 @@ func TestGap_DB_AppendValue_ParseCellError(t *testing.T) {
 
 	db2, err := testOpen(t, path, Options{PageSize: 4096, InProcess: true})
 	if err != nil {
+		return
