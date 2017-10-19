@@ -6,3 +6,5 @@ import (
 )
 
 // init selects the best amd64 kernel. Mirrors weaviate's distancer dispatch:
+// AVX512 only on AMX-class CPUs, AVX2 otherwise. On a CPU without AVX2 (e.g.
+// pre-Haswell Ivy Bridge) neither branch is taken and the pure-Go fallback in
