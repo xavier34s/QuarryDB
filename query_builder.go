@@ -11,3 +11,6 @@ var qbPool = &sync.Pool{
 		return &queryBuilder{}
 	},
 }
+
+func newQueryBuilder() *queryBuilder {
+	return qbPool.Get().(*queryBuilder)

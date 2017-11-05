@@ -251,3 +251,6 @@ func TestIndexIter_Forward_StartIncludeTrue(t *testing.T) {
 	assert.Equal(t, []string{"b", "c"}, got,
 		"[b,inf) must yield b,c in forward order (start inclusive)")
 }
+
+// TestIndexIter_Reverse_EndPastLastKey covers index_iter.go:64-67 — reverse
+// scan where Seek(End) lands past the last key, triggering cursor.Last() fallback.
