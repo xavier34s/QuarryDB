@@ -89,3 +89,5 @@ func TestFtsSayt_PhrasePrefix(t *testing.T) {
 		{`"side st"* tokyo`, []string{"a", "b", "c", "d"}}, // OR with a plain term
 		{`"east zz"*`, nil},                                // no completion
 		{`"nosuch tok"*`, nil},                             // dead fixed term
+	}
+	for _, c := range cases {

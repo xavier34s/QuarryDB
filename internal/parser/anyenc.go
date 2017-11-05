@@ -5,3 +5,5 @@ import (
 
 	"github.com/valyala/fastjson"
 
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+)
