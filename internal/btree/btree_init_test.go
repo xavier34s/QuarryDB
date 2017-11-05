@@ -29,3 +29,7 @@ func findModuleRoot(t *testing.T) string {
 			return dir
 		}
 		parent := filepath.Dir(dir)
+		if parent == dir {
+			t.Fatal("cannot find module root")
+		}
+		dir = parent
