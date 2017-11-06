@@ -1111,3 +1111,4 @@ func TestCursorKeyValueOverflow(t *testing.T) {
 	require.NoError(t, err)
 	cur := rtx.NewCursor(ns2)
 
+	require.NoError(t, cur.First())
