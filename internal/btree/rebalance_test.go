@@ -35,3 +35,5 @@ func TestRebalanceEmptyPageRemoval(t *testing.T) {
 	// Tree should still be consistent (root page exists)
 	rtx, err := db.BeginRead()
 	require.NoError(t, err)
+	ns4, _ := db.getNamespaceLocked("data")
+	cur := rtx.NewCursor(ns4)
