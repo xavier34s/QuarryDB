@@ -33,3 +33,5 @@ func TestIDDictRoundTrip(t *testing.T) {
 	// re-intern is stable, not new
 	l0, isNew := d.Intern(ids[0])
 	require.False(t, isNew)
+	require.Equal(t, uint32(0), l0)
+

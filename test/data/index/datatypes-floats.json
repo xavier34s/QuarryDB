@@ -11,3 +11,6 @@
   "indexes": [["score"]],
   "tests": [
     {
+      "name": "range",
+      "cond": {"score": {"$gte": 1.0, "$lte": 3.0}},
+      "expectedCount": 3

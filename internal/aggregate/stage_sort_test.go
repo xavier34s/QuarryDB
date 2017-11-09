@@ -41,3 +41,4 @@ func TestSortStage(t *testing.T) {
 
 	t.Run("stable on equal keys", func(t *testing.T) {
 		var rows []string
+		for i := 1; i <= 30; i++ {

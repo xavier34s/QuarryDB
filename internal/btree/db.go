@@ -470,3 +470,7 @@ func (db *DB) writerUnwind(pager *pager) func() {
 			if r := recover(); r != nil {
 				db.lastWriterUnwindErr.Store(autoCheckpointResult{
 					err: fmt.Errorf("btree: writer panic-unwind cleanup failed (WAL writer state may be leaked): %v", r),
+				})
+			}
+		}()
+		pager.unwindWriter()
