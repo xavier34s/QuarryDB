@@ -34,3 +34,6 @@ const (
 	// TypeDateTime stores a Unix-millisecond timestamp as a fixed-width,
 	// memcmp-orderable value: the tag followed by 8 bytes of offset-binary
 	// big-endian int64 millis (sign bit flipped, so pre-1970 sorts first), 9
+	// bytes total. Orderable, appears in index keys; iTypeDateTime is the
+	// inverted form for reverse indexes.
+	TypeDateTime = Type(12)

@@ -28,3 +28,6 @@ func TestElemMatch_Parse(t *testing.T) {
 	})
 	t.Run("value form", func(t *testing.T) {
 		for _, js := range []string{
+			`{"a":{"$elemMatch":{"$gt":1,"$lt":3}}}`,
+			`{"a":{"$elemMatch":{"$eq":1}}}`,
+			`{"a":{"$elemMatch":{"$not":{"$gt":1}}}}`,
