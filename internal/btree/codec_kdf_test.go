@@ -19,3 +19,7 @@ func TestDeriveKey_DeterministicForSameInput(t *testing.T) {
 }
 
 func TestDeriveKey_DifferentSaltDifferentKey(t *testing.T) {
+	pass := []byte("pw")
+	k1 := DeriveKey(pass, bytes.Repeat([]byte{1}, 16), 1000)
+	k2 := DeriveKey(pass, bytes.Repeat([]byte{2}, 16), 1000)
+	if bytes.Equal(k1, k2) {

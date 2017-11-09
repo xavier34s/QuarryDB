@@ -45,3 +45,6 @@ func newTermStream(tx *btree.ReadTx, ns *btree.Namespace, term string) *termStre
 
 // onTerm reports whether the cursor is positioned on a chunk of this stream's
 // term (vs. having walked past it into the next term / end of namespace).
+func (ts *termStream) onTerm() bool {
+	if !ts.cur.Valid() {
+		return false
