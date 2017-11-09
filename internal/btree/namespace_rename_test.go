@@ -84,3 +84,5 @@ func TestRenameNamespaceExists(t *testing.T) {
 	v, err := rtx.Get(dstNs, []byte("k"))
 	require.NoError(t, err)
 	assert.Equal(t, []byte("dst-data"), v)
+	require.NoError(t, rtx.Rollback())
+}

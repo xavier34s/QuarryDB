@@ -10,3 +10,5 @@ var operators = map[string]Operator{
 	"$and":  opAnd,
 	"$or":   opOr,
 	"$nor":  opNor,
+	"$text": opText,
+

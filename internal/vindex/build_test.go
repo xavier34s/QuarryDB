@@ -13,3 +13,6 @@ import (
 func TestBuildIdentity(t *testing.T) {
 	const dim = 8
 	db, err := btree.Open(":memory:", btree.Options{InMemory: true})
+	require.NoError(t, err)
+	defer db.Close()
+	params := Params{Dim: dim, Metric: L2, EfSearch: 64}
