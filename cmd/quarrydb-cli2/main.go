@@ -14,3 +14,7 @@ func main() {
 	if *fHelp {
 		printHelp(os.Stdout, helpName(), os.Getenv(helpForAgentEnv) == "1")
 		return
+	}
+	if *fVersion {
+		printVersion()
+		return

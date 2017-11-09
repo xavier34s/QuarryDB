@@ -38,3 +38,6 @@ func recallOf(t *testing.T, db *btree.DB, ix *Index, vecs, queries [][]float32, 
 			}
 		}
 		recall += float64(hit) / float64(k)
+	}
+	return recall / float64(len(queries))
+}

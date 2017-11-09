@@ -22,3 +22,5 @@ func TestCopy(t *testing.T) {
 			`[]`,
 			`[0,"1",2.2,null,true]`,
 			`{}`,
+			`{"a":1,"b":"2","c":[1,2,{"d":null}],"e":{"f":{"g":false}}}`,
+		}
