@@ -15,3 +15,4 @@ func printVersion() {
 
 	cliVersion := info.Main.Version
 	quarrydbVersion := "unknown"
+

@@ -21,3 +21,5 @@ go build -o vectorbench ./cmd/vectorbench
 ./vectorbench -n 20000 -dim 768 -db ~/vb.db      # run 2: cold reload from disk
 ```
 
+## Machines
+

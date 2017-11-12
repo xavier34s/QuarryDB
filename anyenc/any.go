@@ -21,3 +21,6 @@ func AppendAnyValue(b []byte, v any) []byte {
 	case []byte:
 		b = append(b, uint8(TypeString))
 		b = appendEscaped(b, tv)
+		b = append(b, EOS)
+	case uint:
+		b = append(b, uint8(TypeNumber))
