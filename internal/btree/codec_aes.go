@@ -41,3 +41,4 @@ type aesCodec struct {
 // (AES-256). Callers derive the key via DeriveKey (passphrase path) or
 // supply it directly (raw-key path).
 func NewAESCodec(key []byte) (Codec, error) {
+	if len(key) != KeyLen {

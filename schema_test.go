@@ -203,3 +203,7 @@ func TestResolve_ReaderBetweenCommitAndEpoch(t *testing.T) {
 		c := coll.(*collection)
 		head := c.cur()
 		loads := countSchemaLoads(t)
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			time.Sleep(2 * time.Millisecond)
