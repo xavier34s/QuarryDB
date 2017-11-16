@@ -45,3 +45,4 @@ func TestVindexCompact(t *testing.T) {
 
 	// Pre-compaction: tombstones inflate the total above the live count.
 	rtx, err := db.BeginRead()
+	require.NoError(t, err)

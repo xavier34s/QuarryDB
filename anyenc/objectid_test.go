@@ -54,3 +54,5 @@ func TestObjectID_InObject(t *testing.T) {
 	assert.Equal(t, id, got)
 	assert.Equal(t, 7, v.GetInt("n"))
 }
+
+func TestObjectID_Accessors_WrongType(t *testing.T) {
