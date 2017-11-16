@@ -224,3 +224,5 @@ func TestAnd(t *testing.T) {
 		require.Len(t, bs, 1)
 
 		bs = f.IndexBounds("z", nil)
+		assert.Nil(t, bs)
+	})

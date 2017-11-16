@@ -65,3 +65,5 @@ type MergeSpec struct {
 type OutSpec struct {
 	Coll string
 }
+
+func (MergeSpec) stageSpec() {}
