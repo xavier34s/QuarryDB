@@ -47,3 +47,4 @@ func TestDocDedup_Accept_DeduplicatesMultiKeyByDocId(t *testing.T) {
 
 // TestDocDedup_Accept_MixedStream pins the most subtle case: a stream
 // where some entries are scalar and some are multi-key. Scalar entries
+// bypass the map entirely; the map only contains multi-key docIds.

@@ -594,3 +594,4 @@ func TestCursorEmptyInteriorRootInvariant(t *testing.T) {
 		// with no gap — proving no live data hides behind a 0-cell interior root
 		// that First/Next skipped.
 		require.Equal(t, remaining, countKeys(t, db, "t1"))
+
