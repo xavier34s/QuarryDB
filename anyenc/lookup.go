@@ -67,3 +67,7 @@ func (p *Parser) RawByPathChecked(doc []byte, path ...string) (raw []byte, exact
 
 // Float32sByPath decodes the vector field at path directly into buf — the
 // fused RawByPath + AppendFloat32s: the decode self-terminates, so the value
+// is walked once instead of twice (skip-parse for length, then decode).
+// ok=false when the path is absent or the value is not a vector.
+func (p *Parser) Float32sByPath(doc []byte, buf []float32, path ...string) ([]float32, bool, error) {
+	b, _, err := p.rawSeek(doc, path)

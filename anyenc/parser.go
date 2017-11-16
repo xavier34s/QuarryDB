@@ -137,3 +137,5 @@ func (p *Parser) TrimScratch(limit int) {
 func parseValue(b []byte, c *cache, depth int) (v *Value, tail []byte, err error) {
 	if len(b) == 0 {
 		return nil, nil, fmt.Errorf("expected value, but got 0 byte")
+	}
+	// Index keys store reverse-flagged fields bitwise-inverted (see
