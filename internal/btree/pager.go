@@ -644,3 +644,4 @@ func (p *pager) open() (err error) {
 	// propagate it rather than draw mis-sized buffers from the shared pool.
 	// (C allocates per-pager pTmpSpace/PCache at the file's actual page size,
 	// pager.c:5016-5028, and so never mixes sizes the way this pool would.)
+	if err := initPageBufferPool(p.header.PageSize); err != nil {

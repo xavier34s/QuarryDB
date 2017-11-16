@@ -18,3 +18,6 @@ func TestFinalizeIndexBounds_CompoundDescTail_EdgeUnpadded(t *testing.T) {
 	info := &IndexInfo{FieldNames: []string{"k", "a"}, Reverse: []bool{false, true}}
 	cond := query.MustParseCondition(`{"k":1,"a":{"$gt":5}}`)
 	bounds, chainLen := ComputeIndexBounds(info, buildBoundsResult(info, cond))
+	require.Equal(t, 2, chainLen)
+	require.Len(t, bounds, 1)
+	assert.True(t, bounds[0].StartIsTypeEdge())

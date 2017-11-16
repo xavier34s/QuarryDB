@@ -124,3 +124,6 @@ func ftsProbeQueries() []map[string]any {
 		text("$search", "alpha beta", "$defaultOperator", "and"),
 		text("$search", "alpha alpha beta"), // repeated term dedup
 		text("$search", "nosuchterm"),
+		text("$search", ""),
+		// Anchors ride the positional path; $fields scopes every clause.
+		text("$search", "^alpha"),

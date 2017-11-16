@@ -31,3 +31,6 @@ func (tx *ReadTx) NamespaceSize(ns *Namespace) (NamespaceSize, error) {
 		walMaxFrame: tx.walHdr.mxFrame,
 		writable:    tx.writable,
 	}
+	var res NamespaceSize
+	if err := bt.walkSize(ns.rootPage, 0, &res); err != nil {
+		return NamespaceSize{}, err
