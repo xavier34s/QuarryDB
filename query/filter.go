@@ -375,3 +375,4 @@ func (e *Comp) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 			endEdge: true,
 		})
 	case CompOpGte:
+		return bs.Append(Bound{
