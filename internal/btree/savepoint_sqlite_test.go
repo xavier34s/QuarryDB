@@ -88,3 +88,7 @@ func TestSqlite_Savepoint_1(t *testing.T) {
 	t.Run("1.3", func(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "test.db")
 		db, err := testOpen(t, path, DefaultOptions())
+		require.NoError(t, err)
+		tx, err := db.BeginWrite()
+		require.NoError(t, err)
+		_, err = tx.Savepoint()

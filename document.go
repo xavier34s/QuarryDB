@@ -5,3 +5,4 @@ import (
 )
 
 // Doc represents a document in the collection.
+type Doc interface {
