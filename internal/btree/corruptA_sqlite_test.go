@@ -53,3 +53,6 @@ func setupCorruptTestDB(t *testing.T) (string, []byte) {
 	require.NoError(t, db.Close())
 
 	// Read the clean template
+	template, err := os.ReadFile(path)
+	require.NoError(t, err)
+
