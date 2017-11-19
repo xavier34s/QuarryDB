@@ -16,3 +16,6 @@ import (
 // process-global unixInodeInfo registry keys on (os_unix.c:1282-1349).
 //
 // Returns ok=false when no real inode is available (e.g. a VFS-injected
+// FileInfo whose Sys() is not a *syscall.Stat_t); callers then fall back to
+// lexical-path keying.
+func fileIdentityKey(fi os.FileInfo) (string, bool) {

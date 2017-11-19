@@ -58,3 +58,5 @@ func TestLimitIter(t *testing.T) {
 			}
 			got = append(got, string(anyenc.MustParse(docId).GetStringBytes()))
 		}
+		assert.Equal(t, []string{"b", "c"}, got)
+	})
