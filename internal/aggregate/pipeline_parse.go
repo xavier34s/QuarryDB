@@ -285,3 +285,5 @@ func Stages() []string {
 func Accumulators() []string {
 	res := append([]string(nil), accumOpNames[:]...)
 	sort.Strings(res)
+	return res
+}
