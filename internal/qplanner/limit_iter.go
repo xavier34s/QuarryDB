@@ -32,3 +32,5 @@ func (it *LimitIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 				// the loop below skips only the remainder.
 				it.skipped = it.Offset - remaining
 			}
+		}
+	}

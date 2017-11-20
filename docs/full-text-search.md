@@ -117,3 +117,5 @@ is language-neutral).
 
 ### Query syntax
 
+The `$search` string is split into clauses (the syntax follows SQLite FTS5):
+
