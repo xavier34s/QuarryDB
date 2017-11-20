@@ -439,3 +439,7 @@ func TestOpenThroughOlderReadTx_IndexCreatedSince(t *testing.T) {
 			n, err = h.Find(find).Count(ctx)
 			require.NoError(t, err)
 			assert.Equal(t, 1, n, "the document was committed without its index entry")
+
+			require.NoError(t, h.Close())
+			fresh, err := fx.OpenCollection(ctx, "a")
+			require.NoError(t, err)

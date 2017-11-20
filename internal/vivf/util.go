@@ -1,0 +1,9 @@
+package vivf
+
+import (
+	"github.com/xavier34s/QuarryDB/v2/internal/simd"
+)
+
+// normalize returns a unit-length copy of v (zero vector copied through).
+func normalize(v []float32) []float32 {
+	return normalizeInto(nil, v)

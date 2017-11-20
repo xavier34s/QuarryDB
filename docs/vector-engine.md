@@ -74,3 +74,6 @@ shadow in-memory structure that can diverge from disk.
 - Search = probe `NProbe` cells → score every member → keep the `ef` best → resolve
   docIDs; results stream back distance-ordered (the planner then skips the sort).
 
+---
+
+## Approaches & techniques (the full list)
