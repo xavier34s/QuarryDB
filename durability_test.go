@@ -18,3 +18,4 @@ import (
 func TestRecovery_IdleFlushOutlivesOpenCtx(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "test.db")
+	sentinelPath := dbPath + ".lock"

@@ -239,3 +239,5 @@ func TestSqlite_WALCksum_1(t *testing.T) {
 		// Verify each frame individually
 		for f := 1; f <= validFrames; f++ {
 			t.Run(fmt.Sprintf("f=%d", f), func(t *testing.T) {
+				ok := verifyWALFrameChecksumAt(t, walPath, 1024, f)
+				assert.True(t, ok, "frame %d checksum should be valid", f)
