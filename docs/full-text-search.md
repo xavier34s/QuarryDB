@@ -119,3 +119,5 @@ is language-neutral).
 
 The `$search` string is split into clauses (the syntax follows SQLite FTS5):
 
+| Clause | Matches |
+|---|---|
