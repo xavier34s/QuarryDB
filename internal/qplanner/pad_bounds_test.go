@@ -26,3 +26,7 @@ func TestFinalizeIndexBounds_ForwardExclusiveStartPad(t *testing.T) {
 		require.Len(t, idx.Bounds, 1)
 		assert.Equal(t, append(append([]byte{}, k...), 0xff), []byte(idx.Bounds[0].Start))
 		assert.True(t, idx.Bounds[0].StartInclude)
+		assert.Empty(t, idx.Bounds[0].End)
+		// CanonicalKeyDedupIter tests least keys against the same padded set.
+		assert.Equal(t, idx.Bounds, dedup)
+	})
