@@ -243,3 +243,6 @@ func TestSqlite_InsertDelete_LargeScaleMultiNamespace(t *testing.T) {
 
 	// IntegrityCheck
 	require.NoError(t, db.IntegrityCheck())
+}
+
+// =============================================================================

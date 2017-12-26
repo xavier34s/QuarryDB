@@ -12,3 +12,4 @@ import (
 // guarantee 4-byte alignment of the decode buffer.
 
 // appendVectorF32LE appends vec as packed float32 bytes (host order) to dst.
+func appendVectorF32LE(dst []byte, vec []float32) []byte {
