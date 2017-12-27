@@ -38,3 +38,7 @@ func TestSearchInsideWriteTxSeesOwnInsert(t *testing.T) {
 	require.NoError(t, err)
 	for i := 0; i < 50; i++ {
 		require.NoError(t, ix.Insert(wtx, rbID(i), rbVec(rng, dim, 10)))
+	}
+	require.NoError(t, wtx.Commit())
+
+	wtx, err = db.BeginWrite()

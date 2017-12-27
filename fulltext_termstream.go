@@ -48,3 +48,5 @@ func newTermStream(tx *btree.ReadTx, ns *btree.Namespace, term string) *termStre
 func (ts *termStream) onTerm() bool {
 	if !ts.cur.Valid() {
 		return false
+	}
+	key, err := ts.cur.Key()

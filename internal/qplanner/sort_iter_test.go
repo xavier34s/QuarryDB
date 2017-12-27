@@ -96,3 +96,4 @@ func TestSortIter_FallbackFetch(t *testing.T) {
 			{docId: anyenc.AppendAnyValue(nil, "b")},
 			{docId: anyenc.AppendAnyValue(nil, "c")},
 		},
+	}

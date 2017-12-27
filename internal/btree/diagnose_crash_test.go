@@ -63,3 +63,7 @@ func TestDiagnoseCrashCorruption(t *testing.T) {
 
 	// Get docs namespace
 	docsNs, err := db.GetNamespace("docs")
+	if err != nil {
+		t.Fatalf("GetNamespace 'docs': %v", err)
+	}
+	t.Logf("docs namespace rootPage=%d", docsNs.RootPage())
