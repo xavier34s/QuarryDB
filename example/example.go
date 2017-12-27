@@ -40,3 +40,6 @@ func main() {
 	a := &anyenc.Arena{}
 	doc = a.NewObject()
 	doc.Set("id", a.NewNumberInt(2))
+	doc.Set("name", a.NewString("Jane"))
+	err = coll.Insert(ctx, doc)
+	if err != nil {

@@ -16,3 +16,6 @@ import (
 type Metric uint8
 
 const (
+	L2 Metric = iota
+	Cosine
+	Dot

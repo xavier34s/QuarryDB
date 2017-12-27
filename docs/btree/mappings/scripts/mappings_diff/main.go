@@ -78,3 +78,7 @@ func main() {
 	skipped := loadSkipSet(filepath.Join(*dir, "sqlite_skip.json"))
 	codecActual, codecCtx := loadCodecBlocks(filepath.Join(*dir, "sqlcipher_codec_blocks.gen.json"))
 	codecMapped := loadCodecMap(filepath.Join(*dir, "sqlcipher_codec.json"))
+
+	// Forward map keys = Go funcs we have rows for.
+	goMapped := map[string]bool{}
+	cCited := map[string]bool{}
