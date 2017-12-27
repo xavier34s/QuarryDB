@@ -24,3 +24,5 @@ func (s *SkipStage) Next(ctx *Ctx) (*anyenc.Value, error) {
 
 func (s *SkipStage) Close() { s.Src.Close() }
 
+func (s *SkipStage) String() string { return SkipSpec{N: s.N}.String() }
+

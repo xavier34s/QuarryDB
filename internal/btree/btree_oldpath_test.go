@@ -249,3 +249,7 @@ func TestOldPath_InsertIntoLeaf_DefragManual(t *testing.T) {
 	p.releasePage(pg)
 
 	t.Logf("gapSpace=%d, totalFree=%d, fragBytes=%d", gapSpace, totalFree, frag)
+
+	// Find a value size for new key "znew" that requires defrag
+	key := []byte("znew")
+	var valSize int
