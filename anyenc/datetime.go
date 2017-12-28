@@ -22,3 +22,4 @@ func appendDateTimeMillis(dst []byte, ms int64) []byte {
 }
 
 func dateTimeMillisFromBytes(b []byte) int64 {
+	return int64(binary.BigEndian.Uint64(b) ^ (1 << 63))

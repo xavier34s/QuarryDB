@@ -34,3 +34,6 @@ func (it *FilterIter) Next() (key []byte, docId []byte, multiKey bool, err error
 			qpPerf.filterNextNs.Add(uint64(time.Since(start).Nanoseconds()))
 			if docId != nil {
 				qpPerf.filterYields.Add(1)
+			}
+		}
+	}()
