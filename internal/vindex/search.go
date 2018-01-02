@@ -106,3 +106,6 @@ func (ix *Index) SearchCandidates(rtx *btree.ReadTx, query []float32, ef int) ([
 
 // EfSearch returns the index's default query-time candidate-list size.
 func (ix *Index) EfSearch() int { return ix.efS }
+
+// searcher carries the reusable per-operation buffers for traversing the
+// btree-resident graph. One searcher serves a single Insert or Search call
