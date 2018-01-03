@@ -33,3 +33,7 @@ func findModuleRoot(t *testing.T) string {
 			t.Fatal("cannot find module root")
 		}
 		dir = parent
+	}
+}
+
+// TestInitBtreeTrace_Stderr runs a subprocess with BTREE_TRACE=stderr
