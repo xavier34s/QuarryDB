@@ -40,3 +40,5 @@ index. Measured on the index path against the scan, a random fetch costs about
 4 KB; the model errs toward the index because a full scan chosen for a range
 that turns out selective costs 10–20× while an index chosen for a broad one
 costs 1.3–1.6× on small documents and nothing on 1 KB ones.
+
+#### Selectivity Estimation

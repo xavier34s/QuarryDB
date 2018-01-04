@@ -5,3 +5,4 @@ import (
 	"golang.org/x/sys/cpu"
 )
 
+// init selects the best arm64 kernel: SVE when present, else NEON (ASIMD).
