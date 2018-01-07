@@ -57,3 +57,6 @@ func newInV3(values ...*anyenc.Value) inV3 {
 	sorted := make([]string, 0, len(values))
 	for _, v := range values {
 		start := len(arena)
+		arena = v.MarshalTo(arena)
+		span := arena[start:]
+		sorted = append(sorted, unsafe.String(unsafe.SliceData(span), len(span)))

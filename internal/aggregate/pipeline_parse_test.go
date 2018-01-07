@@ -271,3 +271,6 @@ func TestParseGroup(t *testing.T) {
 	t.Run("both id spellings rejected", func(t *testing.T) {
 		_, err := ParsePipeline(`[{"$group": {"_id": "$a", "id": "$b"}}]`)
 		assert.ErrorContains(t, err, "both id and _id")
+	})
+	t.Run("missing key", func(t *testing.T) {
+		_, err := ParsePipeline(`[{"$group": {"n": {"$sum": 1}}}]`)

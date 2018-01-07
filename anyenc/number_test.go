@@ -17,3 +17,7 @@ var testData = []floats{
 	{36.6, 8.8},
 	{0, -0.00000001},
 	{0.00000001, 0},
+}
+
+func TestAppendFloat64ToBytes(t *testing.T) {
+	for _, f := range testData {

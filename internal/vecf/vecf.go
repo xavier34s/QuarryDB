@@ -30,3 +30,5 @@ func BytesAsF32(b []byte, dim int) []float32 {
 // Int8Bias is the offset-binary bias: a quantized component q ∈ [-127,127] is
 // stored as the unsigned byte q+128 ∈ [1,255]. Offset-binary (rather than
 // signed two's-complement) lets the UNSIGNED SIMD float×byte kernel compute
+// the signed dot via scale·(DotFloatByte(query,u) − bias·Σquery); see
+// internal/simd. Adding 128 mod 256 is exactly flipping the sign bit, so
