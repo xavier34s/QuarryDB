@@ -254,3 +254,6 @@ func TestIndexIter_Forward_StartIncludeTrue(t *testing.T) {
 
 // TestIndexIter_Reverse_EndPastLastKey covers index_iter.go:64-67 — reverse
 // scan where Seek(End) lands past the last key, triggering cursor.Last() fallback.
+func TestIndexIter_Reverse_EndPastLastKey(t *testing.T) {
+	db, ns := coverageBtree(t, "idx_rev_past_end", []string{"a", "b", "c"})
+	rtx, err := db.BeginRead()

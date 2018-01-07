@@ -275,3 +275,4 @@ func TestSharedCache_WriterGetWritablePageAfterSpillEvict(t *testing.T) {
 // Verify per-connection isolation prevents data races.
 // -------------------------------------------------------------------
 
+func TestSharedCache_ConcurrentDirtyFlagObservation(t *testing.T) {

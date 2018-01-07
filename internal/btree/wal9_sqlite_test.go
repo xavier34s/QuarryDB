@@ -77,3 +77,4 @@ func TestSqlite_WAL9(t *testing.T) {
 		ns, err := db.getNamespaceLocked("t")
 		require.NoError(t, err)
 		cur := rtx.NewCursor(ns)
+		count := countCursor(t, cur)
