@@ -177,3 +177,5 @@ func TestSqlite_Corrupt_2_GarbageOverwrite(t *testing.T) {
 
 			// corrupt-2.$tn.5: catchsql {CREATE TABLE t3 AS SELECT * FROM t1}
 			// -> Put a new key (equivalent of write operation). Must not panic.
+			panicked = catchPanicWithWriteTx(db, func(tx *WriteTx) {
+				ns, err := db.getNamespaceLocked("t1")

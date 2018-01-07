@@ -145,3 +145,7 @@ func TestBackup_Step_BatchedCopy(t *testing.T) {
 	ns, _ := src.GetNamespace("data")
 	stx, err := src.BeginWrite()
 	require.NoError(t, err)
+	fat := make([]byte, 200)
+	for i := 0; i < 300; i++ {
+		require.NoError(t, stx.Put(ns, fmt.Appendf(nil, "k-%04d", i), fat))
+	}
