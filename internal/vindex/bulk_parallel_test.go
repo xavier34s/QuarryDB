@@ -97,3 +97,4 @@ func TestBulkBuildParallelEquivalence(t *testing.T) {
 func TestBulkBuildParallelRace(t *testing.T) {
 	const (
 		n   = 2500
+		dim = 24
