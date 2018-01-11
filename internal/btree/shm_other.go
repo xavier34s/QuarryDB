@@ -19,3 +19,5 @@ const hasMmapShm = false
 //   - linux/arm64: mmap via syscall (same as amd64, different Flock_t layout)
 //   - darwin/amd64, darwin/arm64: mmap via syscall (BSD fcntl semantics)
 //   - windows/amd64: CreateFileMapping + MapViewOfFile + LockFileEx
+//   - freebsd, openbsd, netbsd: mmap via syscall (BSD semantics)
+type heapShm struct {

@@ -14,3 +14,4 @@ func TestEqual_ObjectID(t *testing.T) {
 
 	assert.True(t, Equal(a.NewObjectID(id), a.NewObjectID(id)))
 	assert.False(t, Equal(a.NewObjectID(id), a.NewObjectID(anyenc.NewObjectID())),
+		"distinct objectIDs must not compare equal")

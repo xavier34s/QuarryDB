@@ -107,3 +107,5 @@ func TestPageSlab_PutClearsPressure(t *testing.T) {
 	if s.UnderPressure() {
 		t.Fatal("pressure should be cleared with 2 buffers (nReserve=2)")
 	}
+
+	// Put back the rest

@@ -43,3 +43,4 @@ func main() {
 	doc.Set("name", a.NewString("Jane"))
 	err = coll.Insert(ctx, doc)
 	if err != nil {
+		log.Fatalf("unable to insert document: %v", err)
