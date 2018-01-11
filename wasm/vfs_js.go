@@ -24,3 +24,4 @@ func awaitPromise(promise js.Value) (js.Value, error) {
 		return nil
 	})
 	promise.Call("then", then).Call("catch", catch)
+	<-ch

@@ -41,3 +41,7 @@ func TestDBMmap_EnabledSmallDB(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, tx.Commit())
 	require.NoError(t, db.Checkpoint(CheckpointFull))
+
+	// Force a read that exercises readDBPage.
+	tx2, err := db.BeginRead()
+	require.NoError(t, err)

@@ -119,3 +119,6 @@ func (b Bound) String() string {
 		if len(b.prefix) != 0 && len(k) > len(b.prefix) {
 			k = k[len(b.prefix):]
 		}
+		if edge && len(k) == 1 {
+			if k[0] >= 0x80 {
+				return "<^" + anyenc.Type(^k[0]).String() + ">"
