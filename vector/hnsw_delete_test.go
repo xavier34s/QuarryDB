@@ -35,3 +35,4 @@ func TestDeleteExcludesFromResults(t *testing.T) {
 	for _, r := range g.Search(vecs[100], 10) {
 		assert.NotEqual(t, keys[100], r.Key, "deleted key leaked into results")
 	}
+}

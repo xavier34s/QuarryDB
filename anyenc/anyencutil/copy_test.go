@@ -24,3 +24,5 @@ func TestCopy(t *testing.T) {
 			`{}`,
 			`{"a":1,"b":"2","c":[1,2,{"d":null}],"e":{"f":{"g":false}}}`,
 		}
+		a := &anyenc.Arena{}
+		for _, src := range cases {

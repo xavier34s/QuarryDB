@@ -10,3 +10,6 @@ var (
 	osStat   = os.Stat
 	osRemove = os.Remove
 )
+
+// File and VFS are always available for type-checking.
+type File = btree.File
