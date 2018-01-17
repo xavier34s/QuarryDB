@@ -64,3 +64,5 @@ func (h *FlatHNSW) Update(key uint64, vec []float32) bool {
 	}
 	h.deleteLocked(key)
 	h.addLocked(key, vec)
+	return true
+}

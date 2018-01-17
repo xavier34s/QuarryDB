@@ -19,3 +19,7 @@ type VerifyIter struct {
 	keyBuf   []byte // reusable buffer for verification key construction
 }
 
+func (it *VerifyIter) Next() (key []byte, docId []byte, multiKey bool, err error) {
+	for {
+		key, docId, multiKey, err = it.Source.Next()
+		if err != nil || docId == nil {
