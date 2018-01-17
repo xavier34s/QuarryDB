@@ -23,3 +23,5 @@ go build -o vectorbench ./cmd/vectorbench
 
 ## Machines
 
+| host | cores | RAM | **SIMD (AVX2+FMA)** |
+|------|------:|----:|:-------------------:|
