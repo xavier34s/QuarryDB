@@ -67,3 +67,7 @@ func TestDiagnoseCrashCorruption(t *testing.T) {
 		t.Fatalf("GetNamespace 'docs': %v", err)
 	}
 	t.Logf("docs namespace rootPage=%d", docsNs.RootPage())
+
+	maxFrame, slot, err := db.pager.beginRead()
+	if err != nil {
+		t.Fatalf("beginRead: %v", err)

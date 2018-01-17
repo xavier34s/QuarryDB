@@ -41,3 +41,4 @@ func TestFacetStage(t *testing.T) {
 		got := runPipeline(t, newSliceSource(rows...), `[
 			{"$facet": {"count": [{"$count": "n"}], "top": [{"$sort": {"v": -1}}, {"$limit": 1}]}},
 			{"$unwind": "$count"},
+			{"$unwind": "$top"},
