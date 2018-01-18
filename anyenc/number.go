@@ -15,3 +15,4 @@ func AppendFloat64(b []byte, f float64) []byte {
 	// handle negative numbers
 	if bits&(1<<63) != 0 {
 		// Normalize -0 to +0: equal floats must encode to identical key bytes
+		// (an index seek for 0 would miss -0 entries). The raw bytes of -0

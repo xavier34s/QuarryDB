@@ -13,3 +13,4 @@ type SearchResult struct {
 }
 
 // Brute is an exact k-NN index: it keeps every vector in one contiguous slab
+// and scans all of them per query. It is O(n·dim) per search but always returns

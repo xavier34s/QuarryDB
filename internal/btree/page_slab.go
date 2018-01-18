@@ -68,3 +68,6 @@ func initPageBufferPool(pageSize uint32) error {
 }
 
 // resetPageBufferPool clears the page buffer pool and its size tracking.
+// This allows re-initialization with a different page size.
+// Must only be called when no databases are open (used in tests).
+func resetPageBufferPool() {
