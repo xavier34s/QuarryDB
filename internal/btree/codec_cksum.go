@@ -53,3 +53,6 @@ func (c *cksumCodec) Overhead() int { return cksumOverhead }
 func (c *cksumCodec) SetVerify(on bool) {
 	if on {
 		c.verify.Store(1)
+	} else {
+		c.verify.Store(0)
+	}
