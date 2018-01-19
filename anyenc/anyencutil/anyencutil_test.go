@@ -19,3 +19,6 @@ func TestEqual(t *testing.T) {
 			{`[0,"1",2.2,null]`, `[0,"1",2.2,null]`},
 			{`{"a":1, "b":2}`, `{"a":1, "b":2}`},
 			{`{"b":2, "a":1}`, `{"a":1, "b":2}`},
+		}
+		for _, v := range equalList {
+			assert.True(t, Equal(anyenc.MustParseJson(v[0]), anyenc.MustParseJson(v[1])), v[0], v[1])

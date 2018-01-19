@@ -25,3 +25,6 @@ func awaitPromise(promise js.Value) (js.Value, error) {
 	})
 	promise.Call("then", then).Call("catch", catch)
 	<-ch
+	then.Release()
+	catch.Release()
+	return result, jsErr

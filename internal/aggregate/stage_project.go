@@ -40,3 +40,5 @@ func (s *ProjectStage) Next(ctx *Ctx) (*anyenc.Value, error) {
 	}
 	return out, nil
 }
+
+func (s *ProjectStage) Close() { s.Src.Close() }
