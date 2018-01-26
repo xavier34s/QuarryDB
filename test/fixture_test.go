@@ -70,3 +70,7 @@ type fixture struct {
 	t      testing.TB
 }
 
+func (fx *fixture) finish() {
+	closeErr := fx.Close()
+	if !errors.Is(closeErr, quarrydb.ErrDBIsClosed) {
+		require.NoError(fx.t, closeErr)

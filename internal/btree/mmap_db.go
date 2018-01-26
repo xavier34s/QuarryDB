@@ -34,3 +34,7 @@ var errMmapNotRealFile = errors.New("btree: mmap unavailable: file is not a real
 // so the memcpy cost is secondary.
 type dbMmap struct {
 	mu      sync.RWMutex
+	file    fileHandle
+	region  []byte // mmap'd bytes; len() == curSize
+	maxSize int64  // configured cap (Config.MmapSize)
+}
