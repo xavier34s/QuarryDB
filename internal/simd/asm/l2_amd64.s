@@ -18,3 +18,4 @@ TEXT ·L2(SB), NOSPLIT, $0-52
 	VXORPS Y7, Y7, Y7
 
 blockloop:
+	CMPQ        DX, $0x00000020

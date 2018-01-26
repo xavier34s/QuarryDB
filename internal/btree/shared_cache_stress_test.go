@@ -276,3 +276,4 @@ func TestSharedCache_WriterGetWritablePageAfterSpillEvict(t *testing.T) {
 // -------------------------------------------------------------------
 
 func TestSharedCache_ConcurrentDirtyFlagObservation(t *testing.T) {
+	db := tempDBWithCacheSize(t, 20)
