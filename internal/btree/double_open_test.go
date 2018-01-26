@@ -73,3 +73,6 @@ func shmProbeChild(t *testing.T, shmPath string) {
 	defer f.Close()
 	fl := syscall.Flock_t{Type: syscall.F_WRLCK, Whence: 0, Start: shmDMSOffset, Len: 1}
 	require.Zero(t, fcntlFlock(f.Fd(), syscall.F_GETLK, &fl))
+	name := map[int16]string{syscall.F_RDLCK: "F_RDLCK", syscall.F_WRLCK: "F_WRLCK", syscall.F_UNLCK: "F_UNLCK"}[fl.Type]
+	raw, err := os.ReadFile(shmPath)
+	require.NoError(t, err)

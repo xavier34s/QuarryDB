@@ -39,3 +39,7 @@ LBB0_26:
 	WORD $0x8948; BYTE $0xec // movq	%rbp, %rsp
 	BYTE $0x5d               // popq	%rbp
 	BYTE $0xc3               // retq
+
+LBB0_9:
+	LONG $0xc057f8c5         // vxorps	%xmm0, %xmm0, %xmm0
+	WORD $0xf883; BYTE $0x20 // cmpl	$32, %eax

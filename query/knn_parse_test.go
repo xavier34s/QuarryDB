@@ -92,3 +92,4 @@ func TestKnnParse(t *testing.T) {
 				json:    `{"v":{"$knn":[1,2,3]}}`,
 				wantErr: `$knn must be an object, e.g. {"$knn":{"$query":[...],"$k":10}}`,
 			},
+			{
