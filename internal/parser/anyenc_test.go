@@ -18,3 +18,5 @@ func TestParse(t *testing.T) {
 	t.Run("bytes", func(t *testing.T) {
 		a := anyenc.Arena{}
 		v, err := Parse(a.NewString("string").MarshalTo(nil))
+		require.NoError(t, err)
+		assert.Equal(t, anyenc.TypeString, v.Type())

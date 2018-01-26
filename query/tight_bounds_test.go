@@ -67,3 +67,4 @@ func TestTightIndexBounds_ContradictionIsEmptyNotUnsat(t *testing.T) {
 	assert.True(t, empty)
 	assert.Nil(t, bs)
 
+	bs, empty = tb(t, `{"a":{"$in":[1,2],"$gte":5}}`, "a")

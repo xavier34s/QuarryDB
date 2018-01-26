@@ -36,3 +36,5 @@ func TestIDDictRoundTrip(t *testing.T) {
 	require.Equal(t, uint32(0), l0)
 
 	l, ok := d.Label(ids[42])
+	require.True(t, ok)
+	require.Equal(t, ids[42], d.ID(l))
