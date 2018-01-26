@@ -35,3 +35,4 @@ import (
 //
 // Node handling: Key routes the field; And/*And intersect their contributing
 // children (children contributing nothing are unconstrained, not narrowing);
+// every other node — including Or — delegates to its own IndexBounds, so Or

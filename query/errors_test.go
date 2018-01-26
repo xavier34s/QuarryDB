@@ -76,3 +76,7 @@ func TestParseError(t *testing.T) {
 			wantReason: "$nor must be an array",
 		},
 		{
+			name: "$and element not an object",
+			json: `{"$and":[1]}`,
+			wantPath: "$and.0",
+			wantReason: "query filter must be an object",
