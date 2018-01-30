@@ -486,3 +486,7 @@ func TestCheckpointBackfill_SilentCorruption_WriteAtGarbles(t *testing.T) {
 		OpenFile: func(name string, flag int, perm os.FileMode) (File, error) {
 			f, err := os.OpenFile(name, flag, perm)
 			if err != nil {
+				return nil, err
+			}
+			if strings.HasSuffix(name, ".db") && !strings.Contains(name, "-wal") && !strings.Contains(name, "-shm") {
+				return &garbleFile{

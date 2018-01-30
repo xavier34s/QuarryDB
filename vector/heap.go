@@ -33,3 +33,4 @@ func (h *cheap) less(i, j int) bool {
 	return h.s[i].dist < h.s[j].dist
 }
 
+func (h *cheap) push(c candidate) {
