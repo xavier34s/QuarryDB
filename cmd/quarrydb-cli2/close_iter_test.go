@@ -27,3 +27,6 @@ func Test_CloseWithOpenIter(t *testing.T) {
 
 	// Insert more than one page so the iterator is left open.
 	docs := make([]*anyenc.Value, 35)
+	for i := range docs {
+		docs[i] = anyenc.MustParseJson(`{"id":"` + string(rune('a'+i%26)) + intToStr(i) + `"}`)
+	}

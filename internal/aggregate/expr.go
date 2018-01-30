@@ -50,3 +50,6 @@ func (e *FieldRefExpr) Eval(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 // field contribute nothing (no null padding), and the result is an array
 // even when nothing collects ([] for an empty array or no element with the
 // field — never missing). Collected values that are themselves arrays stay
+// nested (no flattening), and traversal applies again at each array met
+// deeper in the path. A terminal segment's value is returned as is, so "$a"
+// naming an array yields the whole array.
