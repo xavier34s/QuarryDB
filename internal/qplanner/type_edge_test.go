@@ -21,3 +21,4 @@ func TestFinalizeIndexBounds_CompoundDescTail_EdgeUnpadded(t *testing.T) {
 	require.Equal(t, 2, chainLen)
 	require.Len(t, bounds, 1)
 	assert.True(t, bounds[0].StartIsTypeEdge())
+	assert.False(t, bounds[0].EndIsTypeEdge())
