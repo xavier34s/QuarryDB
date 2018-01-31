@@ -35,3 +35,6 @@ func TestCksumCodec_RoundTrip(t *testing.T) {
 	h := xxh3.Hash128(out[:pageSize-16])
 	var want [16]byte
 	putUint128LE(want[:], h)
+	if !bytes.Equal(out[pageSize-16:], want[:]) {
+		t.Fatalf("trailer = %x, want %x", out[pageSize-16:], want)
+	}

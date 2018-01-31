@@ -29,3 +29,4 @@ type IDDict struct {
 	forward map[string]uint32 // id bytes -> label
 	data    []byte            // all id bytes concatenated
 	ends    []uint32          // label -> end offset in data (start = ends[label-1], or 0)
+	live    []bool            // label -> not deleted

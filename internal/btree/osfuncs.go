@@ -10,3 +10,4 @@ type fileHandle = *os.File
 func osOpenFile(name string, flag int, perm os.FileMode) (*os.File, error) {
 	return os.OpenFile(name, flag, perm)
 }
+
