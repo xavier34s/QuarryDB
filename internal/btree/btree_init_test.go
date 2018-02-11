@@ -37,3 +37,4 @@ func findModuleRoot(t *testing.T) string {
 }
 
 // TestInitBtreeTrace_Stderr runs a subprocess with BTREE_TRACE=stderr
+// to exercise the init() branch at btree.go L44-45 (v == "1" || v == "stderr").
