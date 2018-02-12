@@ -56,3 +56,7 @@ loop:
 			if phase >= 1 {
 				break loop
 			}
+			pre.Sort = sp.Sort
+			phase = 1
+		case SkipSpec:
+			if phase >= 2 || len(exprs) > 0 {
