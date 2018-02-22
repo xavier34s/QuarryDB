@@ -12,3 +12,4 @@ var operators = map[string]Operator{
 	"$nor":  opNor,
 	"$text": opText,
 
+	"$eq":  opEq,

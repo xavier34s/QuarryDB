@@ -45,3 +45,4 @@ func TestSortStage(t *testing.T) {
 			rows = append(rows, fmt.Sprintf(`{"id":%d,"k":%d}`, i, i%3))
 		}
 		got := runPipeline(t, newSliceSource(rows...), `[{"$sort": {"k": 1}}]`, Limits{})
+		require.Len(t, got, 30)
