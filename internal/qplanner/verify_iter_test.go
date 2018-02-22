@@ -19,3 +19,5 @@ import (
 // a fresh slice on every successful match — the source of the +500
 // allocs/op regression on Cbo/TwoIdx (see
 // quarrydb-tests/results/7180d3c_vs_v2.0.0-alpha.2/cbo-twoidx-investigation.md).
+func TestVerifyIter_AllocFree_OnHotCache(t *testing.T) {
+	// Populate the verify namespace with all probed docIds so every probe

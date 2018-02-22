@@ -137,3 +137,7 @@ func ftsCJKColl(t *testing.T) (*fixture, quarrydb.Collection) {
 func TestFtsOps_CJKImplicitPhrase(t *testing.T) {
 	fx, coll := ftsCJKColl(t)
 	defer fx.finish()
+	// "東京都" analyzes to the bigrams 東京,京都 and is matched as an implicit
+	// phrase: only j has them at consecutive positions in order.
+	ids, _ := collectIter(t, coll.Find(`{"$text":{"$search":"東京都"}}`))
+	assert.Equal(t, []string{"j"}, ids)
