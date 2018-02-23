@@ -165,3 +165,7 @@ func TestFts_GetIndexesIncludesFulltext(t *testing.T) {
 func TestFts_DeleteRemovesPostings(t *testing.T) {
 	fx, coll := ftsTestColl(t, "body")
 	defer fx.finish()
+
+	insertJSON(t, coll,
+		`{"id":"a","body":"shared token alpha"}`,
+		`{"id":"b","body":"shared token beta"}`,
