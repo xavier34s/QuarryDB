@@ -142,3 +142,4 @@ then literally:
 
 ```go
 for _, listID := range nprobeNearestCells(q) {        // few; from the in-RAM coarse centroids
+    c.Seek(u32be(listID))                              // one descent

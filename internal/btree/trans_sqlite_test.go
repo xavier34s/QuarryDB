@@ -164,3 +164,4 @@ func TestSqlite_Trans_3_ReadIsolation(t *testing.T) {
 	count2 := countKeysInReadTx(t, rtx1, nsTwoR)
 	assert.Equal(t, 3, count2, "initial read: namespace 'two' should have 3 keys")
 
+	// trans-3.5 through 3.9: Write and commit new data

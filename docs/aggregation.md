@@ -88,3 +88,4 @@ Inside `$project`/`$addFields` values, `$group` keys and accumulator arguments:
   `{"$cond": [{"$lt": ["$a", 10]}, "low", {"$concat": ["$a", "!"]}]}`.
 
 | Operator | Form | Notes |
+|---|---|---|
