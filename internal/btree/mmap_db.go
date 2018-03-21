@@ -38,3 +38,5 @@ type dbMmap struct {
 	region  []byte // mmap'd bytes; len() == curSize
 	maxSize int64  // configured cap (Config.MmapSize)
 }
+
+// newDBMmap returns a disabled dbMmap when maxSize <= 0 (SQLite
