@@ -59,3 +59,5 @@ The relevant machinery (verified, with file:line):
 - **Writer vs reader publish** (`db.go:381-397`, `collection.go:963-985`):
   - write tx (sole mutator under the btree write lock) reloads **in place** into the live
     sketch, then `storePubSketch(live)`;
+  - read tx swaps a **fresh copy-on-write** snapshot via an `atomic.Pointer`
+    (`idx.sketchPub`), so it can never clobber a concurrent in-process writer.

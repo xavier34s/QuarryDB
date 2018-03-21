@@ -92,3 +92,5 @@ func AppendChunk(dst []byte, postings []Posting) []byte {
 
 		var prevPos uint32
 		for j, pos := range p.Positions {
+			if j == 0 {
+				dst = binary.AppendUvarint(dst, uint64(pos))
