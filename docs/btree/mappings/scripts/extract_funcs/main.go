@@ -108,3 +108,5 @@ func scanGo(dir string) ([]Entry, error) {
 			out = append(out, Entry{File: name, Func: fname})
 		}
 		return nil
+	})
+	return out, err

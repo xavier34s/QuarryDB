@@ -186,3 +186,6 @@ func TestSearchCorrupt_SearchLeafWithOverflow_LeafFullKeyError(t *testing.T) {
 	bigKey := bytes.Repeat([]byte("k"), maxLocal+100)
 	val := []byte("v")
 
+	err = bt.rebuildLeafPage(pg, []cellData{{key: bigKey, value: val}})
+	require.NoError(t, err)
+

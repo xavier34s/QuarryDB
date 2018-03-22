@@ -62,3 +62,6 @@ func TestCountCommonAndSearch(t *testing.T) {
 	assert.Equal(t, uint32(1), countCommon([]uint32{7}, []uint32{1, 7}))
 	i, ok := searchU32([]uint32{2, 4, 8}, 4)
 	assert.True(t, ok)
+	assert.Equal(t, 1, i)
+	i, ok = searchU32([]uint32{2, 4, 8}, 5)
+	assert.False(t, ok)
