@@ -19,3 +19,4 @@ const (
 	TypeDateTime  = Type(anyenc.TypeDateTime)
 )
 
+var stringToType = map[string]Type{}

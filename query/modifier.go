@@ -83,3 +83,6 @@ func (m modifierInc) Modify(a *anyenc.Arena, v *anyenc.Value) (result *anyenc.Va
 			modified = true
 			return a.NewNumberFloat64(m.val), nil
 		}
+		if value.Type() != anyenc.TypeNumber {
+			return nil, fmt.Errorf("not numeric value '%s'", value.String())
+		}

@@ -60,3 +60,5 @@ func reportWALMetrics(b *testing.B, db *DB, path string) {
 }
 
 func BenchmarkReadLargeWAL_NoAutoCheckpoint(b *testing.B) {
+	db, ns, keys, path := prepareBenchDBWithLargeWAL(b, true)
+	b.ResetTimer()
