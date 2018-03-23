@@ -20,3 +20,6 @@ func Walk(a *anyenc.Arena, v *anyenc.Value, fieldPath []string, create bool, fin
 			}
 			if newVal == nil {
 				if field != nil {
+					prevField.Del(path)
+				}
+				return
