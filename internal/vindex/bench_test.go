@@ -42,3 +42,7 @@ func buildBench(b testing.TB, n, dim int) (*btree.DB, *Index, [][]float32) {
 // BenchmarkVindexSelectNeighbors isolates the Malkov neighbour-selection
 // heuristic: a realistic ~efConstruction candidate set, selecting M0. It must be
 // allocation-free (all scratch is reused on the pooled searcher).
+func BenchmarkVindexSelectNeighbors(b *testing.B) {
+	db, ix, _ := buildBench(b, benchN, benchDim)
+	defer db.Close()
+	rtx, err := db.BeginRead()
