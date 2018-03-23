@@ -11,3 +11,6 @@ import (
 
 func TestEqual_DateTime(t *testing.T) {
 	a := &anyenc.Arena{}
+	assert.True(t, Equal(a.NewDateTimeMillis(123), a.NewDateTimeMillis(123)))
+	assert.False(t, Equal(a.NewDateTimeMillis(123), a.NewDateTimeMillis(124)))
+	assert.False(t, Equal(a.NewDateTimeMillis(123), a.NewNumberInt(123)),
