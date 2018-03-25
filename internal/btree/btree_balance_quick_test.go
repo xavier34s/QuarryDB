@@ -260,3 +260,6 @@ func reportFillStats(t *testing.T, mode string, s *leafFillStats, usable, nRows 
 		{"  90-99%", 90, 99},
 		{" 99-100%", 99, 100.01},
 	}
+	for _, b := range buckets {
+		count := 0
+		for _, u := range s.perLeafUsed {

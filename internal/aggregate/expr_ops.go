@@ -262,3 +262,4 @@ func (e *ArithExpr) evalAdd(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 		acc    float64
 		dateMs int64
 		dates  int
+	)
