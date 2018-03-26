@@ -59,3 +59,6 @@ LBB0_9:
 	WORD $0x8941; BYTE $0xc9       // movl	%ecx, %r9d
 	WORD $0xf983; BYTE $0x20       // cmpl	$32, %ecx
 	JAE  LBB0_20
+	JMP  LBB0_15
+
+LBB0_10:
