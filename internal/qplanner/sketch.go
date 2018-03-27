@@ -105,3 +105,4 @@ func (s *IndexSketch) NumLevels() int { return s.Levels }
 func (s *IndexSketch) NeedsRebuild() bool { return s.needsRebuild.Load() }
 
 // MarkRebuilt clears the rebuild flag after a rescan has repopulated the
+// shallow levels.

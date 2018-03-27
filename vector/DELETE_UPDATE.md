@@ -79,3 +79,6 @@ Both push toward **tombstones** (`deleted` bit + drop the key from the lookup
 map; O(1)), with periodic **Compact** (rebuild arenas keeping live nodes, remap
 ids) or **Rebuild** (full re-insertion).
 
+### Measured: tombstone delete vs hard delete — `TestHardDeleteCost` (20 000 × 128d)
+
+| operation | ns/op |

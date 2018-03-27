@@ -10,3 +10,5 @@ import (
 func TestApplyProjection_PrimaryKey(t *testing.T) {
 	val := anyenc.MustParseJson(`{"uuid":"x","name":"n","extra":"e"}`)
 	out, err := applyProjection(val, json.RawMessage(`{"name":1}`), "uuid")
+	if err != nil {
+		t.Fatal(err)
