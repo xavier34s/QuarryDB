@@ -19,3 +19,4 @@ const (
 	L2 Metric = iota
 	Cosine
 	Dot
+)

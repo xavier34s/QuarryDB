@@ -182,3 +182,6 @@ func TestCollection_Aggregate_IndexPushdown(t *testing.T) {
 	assert.Contains(t, explain.Plan, "$group")
 
 	got := aggRows(t, coll, q)
+	assert.Equal(t, expectJson(t, `{"id":"c1","top":[97,93,89]}`), got)
+}
+
