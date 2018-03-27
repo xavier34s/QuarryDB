@@ -189,3 +189,6 @@ func (ic *integrityChecker) checkPageCoverage(pg *page, context string, h []uint
 	// Validate against usableSize, matching SQLite's allocateSpace()
 	// validation (btree.c lines 1843-1853).
 	contentOffset, coErr := pg.contentAreaOffset(ic.usableSize)
+	if coErr != nil {
+		ic.report("%s: invalid cell content offset", context)
+		return
