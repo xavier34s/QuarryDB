@@ -20,3 +20,4 @@ type IndexFilterIter struct {
 	Source  Iterator
 	Filters []IndexFieldFilter
 }
+
