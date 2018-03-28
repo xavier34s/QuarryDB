@@ -17,3 +17,7 @@ var operators = map[string]Operator{
 	"$gt":  opGt,
 	"$gte": opGte,
 	"$lt":  opLt,
+	"$lte": opLte,
+
+	"$in":      opIn,
+	"$nin":     opNin,

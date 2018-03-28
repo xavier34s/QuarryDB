@@ -42,3 +42,6 @@ func TestFacetStage(t *testing.T) {
 			{"$facet": {"count": [{"$count": "n"}], "top": [{"$sort": {"v": -1}}, {"$limit": 1}]}},
 			{"$unwind": "$count"},
 			{"$unwind": "$top"},
+			{"$project": {"best": "$top.v", "n": "$count.n"}}
+		]`, Limits{})
+		assert.Equal(t, jsonRows(t, `{"best":40,"n":4}`), got)

@@ -86,3 +86,6 @@ func TestDMSFirstAttacherTruncatesStaleShm(t *testing.T) {
 // mappings.
 func TestDMSNonFirstAttacherDoesNotTruncate(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "x-wal-shm")
+	writeGarbageShm(t, path)
+
+	stubDMSFcntl(t, func(real func(uintptr, int, *syscall.Flock_t) syscall.Errno, fd uintptr, cmd int, flock *syscall.Flock_t) (syscall.Errno, bool) {
