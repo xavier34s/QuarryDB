@@ -18,3 +18,4 @@ import (
 // append truncated) and the caller must fall back to AppendKey on the parsed
 // document. When handled=true, the appended bytes are identical to what
 // AppendKey would produce (TestSortAppendKeyRawParity).
+type RawSort interface {
