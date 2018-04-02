@@ -36,3 +36,7 @@ func shmNBackfillAttemptedForTest(wi *walIndex) uint32 {
 	if err != nil {
 		return 0
 	}
+	return atomic.LoadUint32((*uint32)(unsafe.Pointer(&region[htNBackfillAttemptedOff])))
+}
+
+const (

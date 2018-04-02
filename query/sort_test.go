@@ -37,3 +37,6 @@ func TestSortField_AppendKey(t *testing.T) {
 		k = s.AppendKey(k, anyenc.MustParseJson(`{"a":321}`))
 		assert.Equal(t, "123/321", anyenc.Tuple(k).String())
 	})
+	t.Run("desc", func(t *testing.T) {
+		s := MustParseSort("-a")
+		k1 := s.AppendKey(nil, anyenc.MustParseJson(`{"a":123}`))

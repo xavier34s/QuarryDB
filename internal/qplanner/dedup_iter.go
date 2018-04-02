@@ -74,3 +74,4 @@ func (it *CanonicalKeyDedupIter) Next() (key []byte, docId []byte, multiKey bool
 	for {
 		// Read upstream's multiKey but don't propagate it: this iterator's
 		// contract is that emitted entries are unique-by-docId, so we
+		// always return multiKey=false. Upstream may flag entries
