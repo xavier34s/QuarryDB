@@ -28,3 +28,7 @@ func awaitPromise(promise js.Value) (js.Value, error) {
 	then.Release()
 	catch.Release()
 	return result, jsErr
+}
+
+// awaitIDBRequest waits for an IDBRequest's onsuccess/onerror and returns the
+// result. The callbacks are one-shot so their js.Func values are released

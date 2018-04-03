@@ -131,3 +131,6 @@ func TestCursorSave_DeleteCurrent(t *testing.T) {
 		defer cur.Close()
 		require.NoError(t, cur.Seek(saveKey(1000)))
 		require.NoError(t, tx.Delete(ns, saveKey(1000)))
+		require.NoError(t, cur.Next())
+		cursorKeyIs(t, cur, saveKey(1001))
+		require.NoError(t, cur.Previous())
