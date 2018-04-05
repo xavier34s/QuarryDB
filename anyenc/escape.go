@@ -43,3 +43,6 @@ import "bytes"
 //     the old encoder could never produce there) or 0xFF (possible in old
 //     data only for an invalid-UTF-8 key, unsupported — see above), so
 //     old-format keys that genuinely start with 0x1F otherwise decode
+//     verbatim. A key therefore never starts with EOS (keeps the
+//     end-of-object check unambiguous; a leading 0x00 would also invert
+//     to the inverted end-of-object 0xFF) nor with 0xFF (would collide

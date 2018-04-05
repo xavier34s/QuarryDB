@@ -48,3 +48,4 @@ func TestBinary(t *testing.T) {
 	buf := bin.MarshalTo(nil)
 	val, err := p.Parse(buf)
 	require.NoError(t, err)
+	assert.True(t, bytes.Equal(payload, val.GetBytes()))
