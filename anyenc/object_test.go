@@ -13,3 +13,4 @@ func TestObject_Get(t *testing.T) {
 	obj.Set("k", a.NewNumberInt(2))
 	assert.Equal(t, 2, obj.GetInt("k"))
 }
+
