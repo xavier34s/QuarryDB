@@ -24,3 +24,7 @@ func readF32(path string) ([][]float32, error) {
 		row := make([]float32, d)
 		for j := 0; j < d; j++ {
 			row[j] = math.Float32frombits(binary.LittleEndian.Uint32(b[off:]))
+			off += 4
+		}
+		out[i] = row
+	}

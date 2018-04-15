@@ -20,3 +20,5 @@ const (
 	Cosine
 	Dot
 )
+
+func (m Metric) String() string {
