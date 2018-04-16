@@ -61,3 +61,6 @@ The relevant machinery (verified, with file:line):
     sketch, then `storePubSketch(live)`;
   - read tx swaps a **fresh copy-on-write** snapshot via an `atomic.Pointer`
     (`idx.sketchPub`), so it can never clobber a concurrent in-process writer.
+- **Rollback safety** (`db.go:412-432`): `resetUncommittedSketches` at write-tx begin
+  rebases any dirty-but-uncommitted sketch back to the committed bytes.
+

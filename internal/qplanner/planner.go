@@ -1011,3 +1011,5 @@ func inMemorySortCost(n, topK float64) float64 {
 // caller wants the full result tail past Offset, so the heap must be unbounded
 // (TopK == 0 → full sort): a heap sized to just Offset would retain exactly the
 // rows the subsequent LimitIter then skips, yielding zero results. See the
+// offset-without-limit regression in offset/limit tests.
+func sortTopK(params *PlanParams) int {
