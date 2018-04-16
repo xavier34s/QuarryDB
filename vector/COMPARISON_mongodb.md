@@ -32,3 +32,6 @@ separate Lucene process to keep indexing off the transaction commit path — at 
 cost of eventual consistency. quarrydb, like pgvector-in-Postgres, is
 **single-process and embedded**, so it can offer **synchronous, read-your-writes
 vector indexing in the same write transaction** — a guarantee Atlas trades away.
+For an embedded store this is a real, marketable advantage.
+
+So: borrow MongoDB's **external API**, but keep quarrydb's **single-process,

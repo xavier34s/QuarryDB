@@ -21,3 +21,7 @@ var operators = map[string]Operator{
 
 	"$in":      opIn,
 	"$nin":     opNin,
+	"$all":     opAll,
+	"$not":     opNot,
+	"$exists":  opExists,
+	"$type":    opType,

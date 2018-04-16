@@ -24,3 +24,5 @@ func AppendAnyValue(b []byte, v any) []byte {
 		b = append(b, EOS)
 	case uint:
 		b = append(b, uint8(TypeNumber))
+		b = AppendNumber(b, tv)
+	case uint8:
