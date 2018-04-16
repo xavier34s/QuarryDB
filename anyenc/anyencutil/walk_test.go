@@ -30,3 +30,4 @@ func TestWalk(t *testing.T) {
 		assert.Equal(t, `{"a":{"b":true}}`, v.String())
 	})
 	t.Run("rewrite key", func(t *testing.T) {
+		v := anyenc.MustParseJson(`{"a":1}`)

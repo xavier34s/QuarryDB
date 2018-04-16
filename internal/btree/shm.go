@@ -50,3 +50,5 @@ func newHeapShm() shm {
 type inProcessShm struct {
 	mu      [lockSlotCount]shmLock
 	regions [][]byte
+	regMu   sync.Mutex
+}

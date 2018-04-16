@@ -45,3 +45,7 @@ func TestFacetStage(t *testing.T) {
 			{"$project": {"best": "$top.v", "n": "$count.n"}}
 		]`, Limits{})
 		assert.Equal(t, jsonRows(t, `{"best":40,"n":4}`), got)
+	})
+	t.Run("mutating facet does not leak into siblings", func(t *testing.T) {
+		// "mut" overlays/unwinds its (private) rows; "raw", driven after it
+		// each round, must see the pristine shared documents.
