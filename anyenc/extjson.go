@@ -22,3 +22,4 @@ import (
 // stays an ordinary object, so a document that merely uses one of these keys is
 // never rejected. A plain object of exactly this shape is therefore
 // indistinguishable from the typed value — the same trade-off Extended JSON
+// makes in MongoDB.

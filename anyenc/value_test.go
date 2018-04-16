@@ -63,3 +63,6 @@ func TestValue_Getters(t *testing.T) {
 		v, err := val.Get("object", "true").Bool()
 		require.NoError(t, err)
 		assert.True(t, v)
+
+		v, err = val.Get("object", "false").Bool()
+		require.NoError(t, err)
