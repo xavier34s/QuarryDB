@@ -77,3 +77,6 @@ func TestBalanceNonroot_FillFactor(t *testing.T) {
 		{
 			// Strict low/high alternation forces a 3-page gather on nearly every
 			// split. SQLite (same params) reaches ~59.5% payload across 629 leaves;
+			// our port reaches ~0.65 / 666 leaves, vs the 2-way baseline 0.505 /
+			// 857. Threshold = beats baseline, approaches SQLite.
+			name: "interleaved",
