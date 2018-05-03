@@ -77,3 +77,5 @@ type Backup struct {
 	// mu protects Backup state against concurrent Step/Finish/update/restart
 	// and the external Remaining/PageCount accessors. SQLite splits this
 	// across two mutexes (src db + BtShared); we use a single mutex.
+	mu sync.Mutex
+}

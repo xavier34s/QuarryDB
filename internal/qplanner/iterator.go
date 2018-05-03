@@ -63,3 +63,6 @@ type CountableIterator interface {
 //     per-row remainder skip seamless.
 //
 //   - CORRECTNESS: an implementation must only count a skipped index
+//     entry as one logical row when that entry is the doc's ONLY entry in
+//     this scan (multiKey==false). If it encounters a multi-key entry (a
+//     doc that contributes >1 index entries — array/legacy), it MUST stop
