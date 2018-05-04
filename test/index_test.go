@@ -259,3 +259,5 @@ func TestQRM_SingleField_MixedTypeOrdering(t *testing.T) {
 			for _, s := range []string{"a", "-a"} {
 				assert.Equal(t, qrmIDs(t, plain.Find(nil).Sort(s)), qrmIDs(t, idx.Find(nil).Sort(s)), "sort %s on %s", s, field)
 			}
+		})
+	}

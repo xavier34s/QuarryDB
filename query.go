@@ -448,3 +448,5 @@ func (q *collQuery) Iter(ctx context.Context) (iter Iterator, err error) {
 		return
 	}
 	qb, err := q.makeQuery()
+	if err != nil {
+		return
