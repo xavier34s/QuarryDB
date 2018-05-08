@@ -16,3 +16,7 @@
 //   - Database file (.db): Pages stored sequentially, page 1 contains the DB header
 //   - WAL file (.db-wal): Append-only log of committed page changes
 //   - Shared memory file (.db-shm): WAL index for coordinating readers/writers
+//
+// # Transaction Model
+//
+//   - Single-writer, multiple-reader (SQLite-style)

@@ -30,3 +30,6 @@ func BenchmarkObjectID_Parse(b *testing.B) {
 		sinkVal, _ = p.ParseOwned(enc)
 	}
 }
+
+func BenchmarkObjectID_Accessor(b *testing.B) {
+	a := &Arena{}

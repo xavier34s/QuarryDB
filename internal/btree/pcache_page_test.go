@@ -707,3 +707,6 @@ func TestMmapShm_LockInvalidSlot(t *testing.T) {
 	err = s.lock(lockSlotCount, lockExclusive)
 	assert.Error(t, err)
 }
+
+func TestMmapShm_UnlockInvalidSlot(t *testing.T) {
+	dir := t.TempDir()

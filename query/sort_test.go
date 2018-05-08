@@ -40,3 +40,7 @@ func TestSortField_AppendKey(t *testing.T) {
 	t.Run("desc", func(t *testing.T) {
 		s := MustParseSort("-a")
 		k1 := s.AppendKey(nil, anyenc.MustParseJson(`{"a":123}`))
+		k2 := s.AppendKey(nil, anyenc.MustParseJson(`{"a":321}`))
+		assert.Equal(t, 1, bytes.Compare(k1, k2))
+	})
+}
