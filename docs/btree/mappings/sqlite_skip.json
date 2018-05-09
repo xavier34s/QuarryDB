@@ -441,3 +441,6 @@
         "func": "sqlite3BtreeSetSpillSize"
       },
       {
+        "file": "btree.c",
+        "func": "sqlite3BtreeSetVersion"
+      },
