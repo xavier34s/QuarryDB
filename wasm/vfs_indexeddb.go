@@ -124,3 +124,6 @@ func makeRecord(path string, data []byte, isDir bool, mode fs.FileMode, modTime 
 	return rec
 }
 
+// ---------------------------------------------------------------------------
+// FS implementation
+// ---------------------------------------------------------------------------

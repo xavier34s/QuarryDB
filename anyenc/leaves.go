@@ -57,3 +57,6 @@ func (v *Value) GetLeaf(path ...string) (leaf *Value, single bool) {
 			return nil, true
 		}
 		switch v.t {
+		case TypeObject:
+			v = v.o.Get(seg)
+		case TypeArray:

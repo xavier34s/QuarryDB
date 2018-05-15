@@ -55,3 +55,7 @@ import (
 // Port of wal2-7.* (lines 786-817 in wal2.test)
 // Original: Tests WAL checksum validation. Creates a DB with page_size=4096,
 // creates a table, copies db+WAL, corrupts one byte in the WAL frame checksum
+// (offset 48), reopens the copy. After corruption, the frame with the bad
+// checksum should be ignored during recovery, so the copy should appear to
+// have an empty table.
+func TestSqlite_WAL2_7(t *testing.T) {
