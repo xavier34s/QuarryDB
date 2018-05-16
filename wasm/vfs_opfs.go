@@ -55,3 +55,4 @@ func (o *OPFSFS) getDirectoryHandle(path string, create bool) (js.Value, error) 
 }
 
 // getParentAndBase splits a path into the parent directory handle and the
+// base filename. The parent directories are optionally created.

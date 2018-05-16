@@ -6,3 +6,5 @@ export CGO_ENABLED:=1
 BUILD_GOOS:=$(shell go env GOOS)
 BUILD_GOARCH:=$(shell go env GOARCH)
 
+ifeq ($(CGO_ENABLED), 0)
+	TAGS:=-tags nographviz
