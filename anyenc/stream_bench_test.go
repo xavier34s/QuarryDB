@@ -47,3 +47,4 @@ func BenchmarkWriter(b *testing.B) {
 // read stops at a value boundary and each value is parsed once, in place.
 func BenchmarkReader(b *testing.B) {
 	small, large := benchStreamDocs()
+	for _, bc := range []struct {

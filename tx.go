@@ -261,3 +261,7 @@ func (tx *commonTx) tripItersFrom(mark uint64) {
 // schema change that frees the collection's trees — Drop, DropIndex,
 // CompactVectorIndex — is refused while one is (collection.droppable).
 // The iterator's cursors stand on those trees, or are created on them at
+// its next move; an aggregation's $lookup reads them through its inner
+// iterator's transaction (collQuery.lookupSource). SQLite's OP_Destroy
+// refuses while any other statement of the connection is running
+// (SQLITE_LOCKED, vdbe.c; a statement counts from its first step to its

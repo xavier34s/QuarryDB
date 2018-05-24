@@ -76,3 +76,5 @@ func (e *ftsExec) scorePrefixUnion(stem string, reqBit uint64) error {
 			row[f] += it.FieldTF(f)
 		}
 		return nil
+	})
+	tab.aux = tfs
