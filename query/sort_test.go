@@ -44,3 +44,7 @@ func TestSortField_AppendKey(t *testing.T) {
 		assert.Equal(t, 1, bytes.Compare(k1, k2))
 	})
 }
+
+// Array-valued sort fields use Mongo semantics: the sort key is the MINIMUM
+// element ascending / MAXIMUM element descending, independent of any query
+// predicate. Empty arrays keep their whole-array encoding; missing fields
