@@ -238,3 +238,6 @@ func (pc *pcache) resizeHash() {
 			apNew[h] = p
 			p = next
 		}
+	}
+	pc.apHash = apNew
+}

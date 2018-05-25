@@ -89,3 +89,4 @@ type planIterator struct {
 	// rollback trips it are the ones opened by then and still open
 	// (commonTx.spSeq).
 	mark uint64
+	// s is the schema version the plan was compiled against, resolved for tx.
