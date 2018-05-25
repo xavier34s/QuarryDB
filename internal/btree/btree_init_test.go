@@ -38,3 +38,6 @@ func findModuleRoot(t *testing.T) string {
 
 // TestInitBtreeTrace_Stderr runs a subprocess with BTREE_TRACE=stderr
 // to exercise the init() branch at btree.go L44-45 (v == "1" || v == "stderr").
+func TestInitBtreeTrace_Stderr(t *testing.T) {
+	cmd := exec.Command("go", "test", "-run", "TestOpenClose", "-count=1", "-v", "./internal/btree/")
+	cmd.Dir = findModuleRoot(t)

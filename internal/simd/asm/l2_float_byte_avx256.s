@@ -51,3 +51,5 @@ LBB0_14:
 	LONG $0x317d62c4; WORD $0x1846 // vpmovzxbd	24(%rsi), %ymm8         # ymm8 = mem[0],zero,zero,zero,mem[1],zero,zero,zero,mem[2],zero,zero,zero,mem[3],zero,zero,zero,mem[4],zero,zero,zero,mem[5],zero,zero,zero,mem[6],zero,zero,zero,mem[7],zero,zero,zero
 	LONG $0x5b7c41c4; BYTE $0xc0   // vcvtdq2ps	%ymm8, %ymm8
 	LONG $0x5c44c1c4; BYTE $0xf8   // vsubps	%ymm8, %ymm7, %ymm7
+	LONG $0xb85de2c4; BYTE $0xdc   // vfmadd231ps	%ymm4, %ymm4, %ymm3     # ymm3 = (ymm4 * ymm4) + ymm3
+	LONG $0xb855e2c4; BYTE $0xd5   // vfmadd231ps	%ymm5, %ymm5, %ymm2     # ymm2 = (ymm5 * ymm5) + ymm2
