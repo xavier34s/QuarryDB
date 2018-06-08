@@ -44,3 +44,6 @@ func TestFilterIter_RejectsNonMatching(t *testing.T) {
 		Data:   &CursorSource{Tx: rtx, Ns: ns},
 		Filter: query.MustParseCondition(`{"id":"a"}`),
 		Buf:    buf,
+		// Plan: nil → filter-reject branch must NOT try to cache DocParsed
+	}
+
