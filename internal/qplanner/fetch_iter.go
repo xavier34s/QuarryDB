@@ -20,3 +20,7 @@ type FetchIter struct {
 
 func (it *FetchIter) Next() (key []byte, docId []byte, multiKey bool, err error) {
 	perf := perfCountersEnabled()
+	var start time.Time
+	if perf {
+		start = time.Now()
+		qpPerf.fetchNextCalls.Add(1)
