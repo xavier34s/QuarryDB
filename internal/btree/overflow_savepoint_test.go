@@ -107,3 +107,6 @@ func testOverflowDeepNesting(t *testing.T, seed int64) {
 		require.NoError(t, err)
 		expectedAtSp1 := snapshotMap(expected)
 
+		doOps(t, tx, ns, rng, expected, maxDocs, 1+rng.Intn(5))
+
+		// Level 3: deeply nested savepoint (mimics executeOp creating savepoint)

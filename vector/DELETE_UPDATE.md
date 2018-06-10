@@ -82,3 +82,6 @@ ids) or **Rebuild** (full re-insertion).
 ### Measured: tombstone delete vs hard delete — `TestHardDeleteCost` (20 000 × 128d)
 
 | operation | ns/op |
+|-----------|------:|
+| tombstone `Delete` | **99** |
+| `DeleteHardRepair` (full-arena scan) | 250 612 |
