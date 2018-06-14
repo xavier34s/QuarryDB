@@ -35,3 +35,5 @@ var (
 
 	// ErrBusy indicates the database is locked by another writer.
 	ErrBusy = errors.New("btree: database is busy")
+
+	// ErrClosed indicates the database has been closed.

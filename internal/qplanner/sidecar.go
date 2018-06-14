@@ -26,3 +26,4 @@ func fnv1a64(key []byte) uint64 {
 	for _, b := range key {
 		h ^= uint64(b)
 		h *= prime64
+	}
