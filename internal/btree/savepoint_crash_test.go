@@ -196,3 +196,5 @@ func TestSavepointCrashPartialCheckpoint(t *testing.T) {
 // TestSavepointCrashConcurrentReadersCheckpoint is a high-concurrency variant
 // that runs readers and checkpoints concurrently with savepoint operations,
 // then crashes.
+func TestSavepointCrashConcurrentReadersCheckpoint(t *testing.T) {
+	dir := t.TempDir()

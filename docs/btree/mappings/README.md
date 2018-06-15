@@ -8,3 +8,5 @@ For prose-level drift analysis (cell formats, page layouts, missing features, ar
 
 Hand-edited (tracked):
 
+- **`go_to_sqlite.json`** — forward map, the source of truth. Each Go function gets a list of SQLite cites + a free-form note for drift.
+- **`sqlite_skip.json`** — grouped rationale for SQLite functions deliberately not ported (deprecated features, divergent designs, inlined helpers, etc.).
