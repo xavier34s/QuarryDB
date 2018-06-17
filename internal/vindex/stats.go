@@ -32,3 +32,4 @@ func (ix *Index) Counts(rtx *btree.ReadTx) (live, deleted, total int, err error)
 	if err != nil {
 		return 0, 0, 0, err
 	}
+	return int(mt.count), int(mt.deletedCount), int(mt.nextLabel), nil

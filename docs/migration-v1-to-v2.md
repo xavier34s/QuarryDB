@@ -89,3 +89,6 @@ func Migrate(ctx context.Context, srcPath, dstPath string) (Report, error) {
 	if err != nil {
 		return rep, err // ErrV2Database if srcPath is already a v2 file
 	}
+	defer src.Close()
+
+	// Build into a temp file and swap at the end, so an interrupted migration

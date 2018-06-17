@@ -6,3 +6,4 @@ import (
 
 // Doc represents a document in the collection.
 type Doc interface {
+	// Value returns the document as a *anyenc.Value.
