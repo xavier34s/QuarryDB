@@ -47,3 +47,7 @@ func TestFilterOkRawParity(t *testing.T) {
 		`{"a":{"$not":{"$eq":50}}}`,
 		`{"$or":[{"tags.0":"x"},{"a":50}]}`, // partially lazy Or
 		`{"missing.path.deep":{"$exists":false}}`,
+		`{"n":null}`,
+	}
+
+	parser := &anyenc.Parser{}

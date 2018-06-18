@@ -30,3 +30,5 @@ func TestFinalizeIndexBounds_ForwardExclusiveStartPad(t *testing.T) {
 		// CanonicalKeyDedupIter tests least keys against the same padded set.
 		assert.Equal(t, idx.Bounds, dedup)
 	})
+	t.Run("gte and ends untouched", func(t *testing.T) {
+		in := query.Bounds{
