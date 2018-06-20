@@ -16,3 +16,7 @@ BenchmarkCursorScan/keys=100-8 	   69744	     16257 ns/op	   20998 B/op	      13
 BenchmarkCursorScan/keys=100-8 	   76388	     15366 ns/op	   20997 B/op	      13 allocs/op
 BenchmarkCursorScan/keys=100-8 	   86786	     17564 ns/op	   20998 B/op	      13 allocs/op
 BenchmarkCursorScan/keys=100-8 	   72691	     15702 ns/op	   20997 B/op	      13 allocs/op
+BenchmarkCursorScan/keys=1000-8         	    9552	    125476 ns/op	  171433 B/op	      85 allocs/op
+BenchmarkCursorScan/keys=1000-8         	   10074	    116753 ns/op	  171427 B/op	      85 allocs/op
+BenchmarkCursorScan/keys=1000-8         	   10000	    146811 ns/op	  171444 B/op	      85 allocs/op
+BenchmarkCursorScan/keys=1000-8         	    8239	    132544 ns/op	  171434 B/op	      85 allocs/op

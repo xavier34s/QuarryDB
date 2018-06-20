@@ -25,3 +25,6 @@ func TestReadTx_NamespaceSize(t *testing.T) {
 		assert.Equal(t, 0, sz.OverflowPages)
 		assert.Equal(t, 0, sz.PayloadBytes)
 	})
+
+	t.Run("small entries", func(t *testing.T) {
+		db, ns := tempDBWithNS(t, "ns")
