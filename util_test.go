@@ -18,3 +18,5 @@ func skipIfInMemory(t testing.TB, reason string) {
 // assertCollCount counts through Collection.Count, which reads the namespace
 // directly. For the planner's count see assertCollCountInTx or assertQueryCount.
 func assertCollCount(t interface {
+	Helper()
+	Errorf(format string, args ...any)
