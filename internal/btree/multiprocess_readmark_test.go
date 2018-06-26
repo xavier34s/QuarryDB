@@ -40,3 +40,7 @@ func shmNBackfillAttemptedForTest(wi *walIndex) uint32 {
 }
 
 const (
+	mpMarkNumDocs = 8
+	mpMarkValSize = 32 * 1024 // overflow-chain values, several pages per doc
+)
+

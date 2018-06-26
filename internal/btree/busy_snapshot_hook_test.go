@@ -23,3 +23,4 @@ func TestBeginWrite_SurfacesBusySnapshotAfterBoundedRetries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
+	t.Cleanup(func() { _ = db.Close() })

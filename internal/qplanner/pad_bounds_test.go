@@ -32,3 +32,5 @@ func TestFinalizeIndexBounds_ForwardExclusiveStartPad(t *testing.T) {
 	})
 	t.Run("gte and ends untouched", func(t *testing.T) {
 		in := query.Bounds{
+			{Start: k, StartInclude: true},
+			{End: k},
