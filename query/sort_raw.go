@@ -19,3 +19,6 @@ import (
 // document. When handled=true, the appended bytes are identical to what
 // AppendKey would produce (TestSortAppendKeyRawParity).
 type RawSort interface {
+	AppendKeyRaw(k anyenc.Tuple, doc []byte, buf *syncpool.DocBuffer) (anyenc.Tuple, bool)
+}
+

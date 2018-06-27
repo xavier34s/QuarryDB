@@ -134,3 +134,7 @@ func (h *FlatHNSW) neighbors(id uint32, layer int32) []uint32 {
 // addNeighbor links newID into id's neighbour set on layer, pruning to the
 // farthest-out if the set is full (the same "drop worst" rule coder/hnsw uses).
 func (h *FlatHNSW) addNeighbor(id, newID uint32, layer int32) {
+	start, capacity := h.neighborSlots(id, layer)
+	cntIdx := int(h.countOff[id]) + int(layer)
+	cnt := int(h.counts[cntIdx])
+

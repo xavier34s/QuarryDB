@@ -122,3 +122,5 @@ func (b Bound) String() string {
 		if edge && len(k) == 1 {
 			if k[0] >= 0x80 {
 				return "<^" + anyenc.Type(^k[0]).String() + ">"
+			}
+			return "<" + anyenc.Type(k[0]).String() + ">"
