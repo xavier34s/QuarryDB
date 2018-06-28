@@ -67,3 +67,4 @@ type OutSpec struct {
 }
 
 func (MergeSpec) stageSpec() {}
+func (OutSpec) stageSpec()   {}

@@ -78,3 +78,5 @@ func TestSqlite_WAL9(t *testing.T) {
 		require.NoError(t, err)
 		cur := rtx.NewCursor(ns)
 		count := countCursor(t, cur)
+		assert.Equal(t, 0, count, "namespace t should be empty initially")
+		require.NoError(t, rtx.Rollback())

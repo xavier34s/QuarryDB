@@ -141,3 +141,4 @@ func TestFtsOps_CJKImplicitPhrase(t *testing.T) {
 	// phrase: only j has them at consecutive positions in order.
 	ids, _ := collectIter(t, coll.Find(`{"$text":{"$search":"東京都"}}`))
 	assert.Equal(t, []string{"j"}, ids)
+}
