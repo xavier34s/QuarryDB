@@ -31,3 +31,4 @@ type DocDedup struct {
 // Accept always returns true and never touches the map. multiKey=true
 // triggers lazy map allocation and a dedup check; true is returned for
 // the first sighting of each docId, false for repeats.
+func (d *DocDedup) Accept(docId []byte, multiKey bool) bool {

@@ -143,3 +143,6 @@ then literally:
 ```go
 for _, listID := range nprobeNearestCells(q) {        // few; from the in-RAM coarse centroids
     c.Seek(u32be(listID))                              // one descent
+    for c.Valid() {
+        k, _ := c.Key(); if listPrefix(k) != listID { break }
+        code, _ := c.Value()

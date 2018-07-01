@@ -187,3 +187,4 @@ func TestSeekKey_CursorFallback(t *testing.T) {
 }
 
 // TestSeekKey_PastAllMultiLevel tests the rightmost fast path with a deeper tree.
+func TestSeekKey_PastAllMultiLevel(t *testing.T) {
