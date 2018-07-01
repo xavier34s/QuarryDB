@@ -175,3 +175,6 @@ const legacyDocs = 20
 // index, all made to look pre-versioning, and closes the db. The caller
 // reopens it, which rebuilds the sparse and dotted-path ones.
 func legacyFixture(t *testing.T) (dir string) {
+	dir = t.TempDir()
+	fx := newFixturePath(t, dir)
+	coll, err := fx.CreateCollection(ctx, "test")

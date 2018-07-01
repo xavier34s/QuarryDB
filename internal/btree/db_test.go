@@ -935,3 +935,7 @@ func TestBeginReadFast(t *testing.T) {
 // cache, which lags a peer's commit, and for a reader that began before a
 // commit not that commit's.
 func TestBeginReadFast_SnapshotCountersAreTheSnapshots(t *testing.T) {
+	for _, inProcess := range []bool{false, true} {
+		t.Run(fmt.Sprintf("inProcess=%v", inProcess), func(t *testing.T) {
+			opts := DefaultOptions()
+			opts.InProcess = inProcess

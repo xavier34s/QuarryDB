@@ -56,3 +56,6 @@ LBB0_14:
 	LONG $0xb84de2c4; BYTE $0xce   // vfmadd231ps	%ymm6, %ymm6, %ymm1     # ymm1 = (ymm6 * ymm6) + ymm1
 	LONG $0xb845e2c4; BYTE $0xc7   // vfmadd231ps	%ymm7, %ymm7, %ymm0     # ymm0 = (ymm7 * ymm7) + ymm0
 	WORD $0xc083; BYTE $0xe0       // addl	$-32, %eax
+	LONG $0x80ef8348               // subq	$-128, %rdi
+	LONG $0x20c68348               // addq	$32, %rsi
+	WORD $0xf883; BYTE $0x1f       // cmpl	$31, %eax
