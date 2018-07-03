@@ -20,3 +20,4 @@ BenchmarkCursorScan/keys=1000-8         	    9552	    125476 ns/op	  171433 B/op
 BenchmarkCursorScan/keys=1000-8         	   10074	    116753 ns/op	  171427 B/op	      85 allocs/op
 BenchmarkCursorScan/keys=1000-8         	   10000	    146811 ns/op	  171444 B/op	      85 allocs/op
 BenchmarkCursorScan/keys=1000-8         	    8239	    132544 ns/op	  171434 B/op	      85 allocs/op
+BenchmarkCursorScan/keys=1000-8         	    9619	    112381 ns/op	  171430 B/op	      85 allocs/op

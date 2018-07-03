@@ -90,3 +90,7 @@ type planIterator struct {
 	// (commonTx.spSeq).
 	mark uint64
 	// s is the schema version the plan was compiled against, resolved for tx.
+	s          *collSchema
+	err        error
+	plan       *qplanner.Plan
+	buf        *syncpool.DocBuffer
