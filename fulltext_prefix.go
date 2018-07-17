@@ -78,3 +78,7 @@ func (e *ftsExec) scorePrefixUnion(stem string, reqBit uint64) error {
 		return nil
 	})
 	tab.aux = tfs
+	if err != nil {
+		return err
+	}
+	n := tab.len()
