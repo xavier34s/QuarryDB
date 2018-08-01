@@ -34,3 +34,6 @@ func (m *u32fmap) reset() {
 		m.key = make([]uint32, init)
 		m.val = make([]float32, init)
 		m.seen = make([]uint32, init)
+		m.mask = uint32(init - 1)
+		m.gen = 1
+		m.n = 0

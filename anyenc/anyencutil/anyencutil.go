@@ -24,3 +24,5 @@ func (v *Value) FillCopy(fv *anyenc.Value) {
 func (v *Value) Equal(b *anyenc.Value) bool {
 	return Equal(v.Value, b)
 }
+
+// Equal checks if two JSON values are equal

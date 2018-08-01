@@ -140,3 +140,6 @@ func newFtsIndex(c *collection, collName string, info IndexInfo) (*ftsIndex, err
 	}
 	if len(fx.fieldPaths) > fts.MaxFields {
 		return nil, errors.New("fts: too many full-text fields (max 64)")
+	}
+	fx.nFields = len(fx.fieldPaths)
+	if p := info.Fulltext; p != nil {
