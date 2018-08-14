@@ -48,3 +48,5 @@ func TestComp_VectorIsNotOrdered(t *testing.T) {
 		{"ne different vector", `{"v":{"$ne":{"$vector":[9,9,9]}}}`, true},
 		{"ne same vector", `{"v":{"$ne":{"$vector":[1,2,3]}}}`, false},
 		{"ne vector vs absent field", `{"nosuchfield":{"$ne":{"$vector":[1,2,3]}}}`, true},
+
+		// --- $exists is unaffected ---
