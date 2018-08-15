@@ -21,3 +21,4 @@ import (
 // quarrydb-tests/results/7180d3c_vs_v2.0.0-alpha.2/cbo-twoidx-investigation.md).
 func TestVerifyIter_AllocFree_OnHotCache(t *testing.T) {
 	// Populate the verify namespace with all probed docIds so every probe
+	// hits — this is the path that previously allocated in tx.Get.

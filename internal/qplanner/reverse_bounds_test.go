@@ -38,3 +38,4 @@ func TestComputeIndexBounds_ReverseSingleField(t *testing.T) {
 		require.Len(t, bounds, 1)
 		assert.Equal(t, invAll(k), []byte(bounds[0].Start))
 		assert.Equal(t, invAll(k), []byte(bounds[0].End))
+		assert.True(t, bounds[0].StartInclude)
