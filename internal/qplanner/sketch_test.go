@@ -71,3 +71,4 @@ func TestIndexSketch_DocCount(t *testing.T) {
 	assert.Equal(t, uint64(2), s.GetDocCount())
 	s.DecrementDocCount()
 	assert.Equal(t, uint64(1), s.GetDocCount())
+	s.DecrementDocCount()
