@@ -46,3 +46,5 @@ LBB0_3:
 	WORD $0x4e35d463 // fadd	v3.4s, v3.4s, v21.4s
 	WORD $0x4e36d421 // fadd	v1.4s, v1.4s, v22.4s
 	WORD $0x4e24d400 // fadd	v0.4s, v0.4s, v4.4s
+	WORD $0x54fffe69 // b.ls	.LBB0_3
+

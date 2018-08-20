@@ -50,3 +50,7 @@ func TestIntegrityCheck_DividerRange_PositiveRandom(t *testing.T) {
 						if present[k] {
 							require.NoError(t, tx.Delete(ns, key))
 							delete(present, k)
+						}
+					}
+				}
+				require.NoError(t, tx.Commit())

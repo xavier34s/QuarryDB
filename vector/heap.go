@@ -34,3 +34,6 @@ func (h *cheap) less(i, j int) bool {
 }
 
 func (h *cheap) push(c candidate) {
+	h.s = append(h.s, c)
+	i := len(h.s) - 1
+	for i > 0 {
