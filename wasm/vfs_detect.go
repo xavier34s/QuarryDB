@@ -21,3 +21,6 @@ const (
 // backend name. Detection priority:
 //
 //  1. OPFS (Origin Private File System) — requires Web Worker context
+//  2. IndexedDB — universal persistent fallback
+//  3. MemFS — in-memory, no persistence (always available)
+//
