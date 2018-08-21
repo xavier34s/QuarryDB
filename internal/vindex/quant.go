@@ -20,3 +20,7 @@ const (
 	// QuantInt8 stores a per-vector scale + int8 components (4+dim bytes), ~4x
 	// smaller, at a small recall cost. Symmetric scalar quantization.
 	QuantInt8
+)
+
+func (q Quantization) String() string {
+	switch q {

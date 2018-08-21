@@ -55,3 +55,6 @@ func TestPcacheGhostPage_ReleaseAfterRemovalWhilePinned(t *testing.T) {
 		assert.Equal(t, nRecBefore, pc.nRecyclable, "ghost must NOT be added to the LRU on release")
 		assert.Equal(t, 1, pc.nPage, "nPage must be unchanged by releasing a ghost")
 
+		// evictOne must drain the one real page and then stop — no infinite loop.
+		ev := pc.evictOne()
+		require.NotNil(t, ev)
