@@ -51,3 +51,5 @@ func TestFilterOkRawParity(t *testing.T) {
 	}
 
 	parser := &anyenc.Parser{}
+	sp := syncpool.NewSyncPool(0)
+
