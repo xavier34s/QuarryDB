@@ -44,3 +44,7 @@ const (
 	mpMarkValSize = 32 * 1024 // overflow-chain values, several pages per doc
 )
 
+func mpMarkOpts() Options {
+	return Options{
+		PageSize:              4096,
+		CacheSize:             2000,

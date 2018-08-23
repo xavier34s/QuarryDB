@@ -474,3 +474,6 @@ func (db *DB) writerUnwind(pager *pager) func() {
 			}
 		}()
 		pager.unwindWriter()
+	}
+}
+
