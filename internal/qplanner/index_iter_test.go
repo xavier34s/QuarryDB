@@ -257,3 +257,7 @@ func TestIndexIter_Forward_StartIncludeTrue(t *testing.T) {
 func TestIndexIter_Reverse_EndPastLastKey(t *testing.T) {
 	db, ns := coverageBtree(t, "idx_rev_past_end", []string{"a", "b", "c"})
 	rtx, err := db.BeginRead()
+	require.NoError(t, err)
+	defer func() { _ = rtx.Rollback() }()
+
+	// End = "z" — past every key. Seek("z") → invalid cursor → Last().

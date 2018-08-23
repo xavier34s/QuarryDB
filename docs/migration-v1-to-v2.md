@@ -92,3 +92,7 @@ func Migrate(ctx context.Context, srcPath, dstPath string) (Report, error) {
 	defer src.Close()
 
 	// Build into a temp file and swap at the end, so an interrupted migration
+	// never leaves a half-written database at dstPath.
+	tmpPath := dstPath + ".tmp"
+	removeDB(tmpPath)
+

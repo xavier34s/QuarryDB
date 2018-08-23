@@ -17,3 +17,4 @@ func captureStdout(t *testing.T, fn func()) string {
 	r, w, err := os.Pipe()
 	require.NoError(t, err)
 	orig := os.Stdout
+	os.Stdout = w

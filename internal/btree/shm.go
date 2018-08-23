@@ -52,3 +52,6 @@ type inProcessShm struct {
 	regions [][]byte
 	regMu   sync.Mutex
 }
+
+type shmLock struct {
+	mu    sync.Mutex
