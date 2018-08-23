@@ -34,3 +34,7 @@ func TestCodec_DecryptPlainNil(t *testing.T) {
 		t.Fatalf("decryptWith(nil) error: %v", err)
 	}
 	if !bytes.Equal(out, src) {
+		t.Fatalf("nil codec must pass-through")
+	}
+}
+

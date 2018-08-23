@@ -19,3 +19,6 @@ import (
 // FileInfo whose Sys() is not a *syscall.Stat_t); callers then fall back to
 // lexical-path keying.
 func fileIdentityKey(fi os.FileInfo) (string, bool) {
+	st, ok := fi.Sys().(*syscall.Stat_t)
+	if !ok || st == nil {
+		return "", false

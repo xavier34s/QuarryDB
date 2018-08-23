@@ -30,3 +30,7 @@ func TestRangeFraction_Interpolation(t *testing.T) {
 	rtx, err := db.BeginRead()
 	require.NoError(t, err)
 	defer func() { _ = rtx.Rollback() }()
+	ns, err = db.getNamespaceLocked("t")
+	require.NoError(t, err)
+	cur := rtx.NewCursor(ns)
+	defer cur.Close()
