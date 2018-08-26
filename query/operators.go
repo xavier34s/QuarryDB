@@ -25,3 +25,5 @@ var operators = map[string]Operator{
 	"$not":     opNot,
 	"$exists":  opExists,
 	"$type":    opType,
+	"$regex":   opRegexp,
+	"$options": opOptions,
