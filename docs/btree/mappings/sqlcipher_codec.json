@@ -37,3 +37,4 @@
     "code": [],
     "note": "sqlite3PagerDirectReadOk — direct subpage read fast path that bypasses the cache. SQLCipher disables it when a codec is installed (the read would skip decrypt). quarrydb has no equivalent fast path; getPageWriter/getPageReader/readTempPage always go through decryptPageWithCodec. Drift, intentional."
   },
+  "pager.c:1080-1082": {

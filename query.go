@@ -450,3 +450,7 @@ func (q *collQuery) Iter(ctx context.Context) (iter Iterator, err error) {
 	qb, err := q.makeQuery()
 	if err != nil {
 		return
+	}
+
+	// Source validation precedes the unsatisfiable() short-circuit: an invalid
+	// $knn/_distance/legacy clause must error here exactly as it would with a
