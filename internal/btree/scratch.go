@@ -1,0 +1,19 @@
+package btree
+
+// scratchPool is a small bounded free-list of reusable []T scratch slices,
+// generalizing the cell-buffer scratch pattern (SQLite Pager.pTmpSpace /
+// sqlite3ScratchMalloc, pager.c). A free-list rather than a single slot because
+// the balance path needs several alive AT ONCE: balanceNonroot's pooled cells
+// coexist with the collect* buffers of up to NB gathered siblings, and a
+// cascade up the tree (insertSepIntoAncestor → balanceNonroot on the parent)
+// nests another full set before the child's set is recycled.
+//
+// RAM stays controllable: at most cellScratchMax entries are retained per pool,
+// each converging on the working-set size of one balance (see put's
+// keep-the-larger policy) — no sync.Pool, no unbounded growth. Writes are
+// single-threaded, so no locking.
+type scratchPool[T any] struct {
+	free [][]T
+	// clearOnPut zeroes the full capacity of a returned slice before pooling
+	// it, releasing references (pointers, sub-slices) held by stale entries so
+	// they do not pin their backing arrays in the GC. Enable for element types

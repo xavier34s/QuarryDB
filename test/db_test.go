@@ -146,3 +146,4 @@ func TestTxPanic_BulkUpdateIsAtomic(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	db := openPanicDB(t, dir)
+
