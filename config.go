@@ -93,3 +93,6 @@ type Config struct {
 	// Default (false) is the safe choice: corrupt pages cause reads to
 	// fail, callers see the error, app halts or recovers. Enable only
 	// for forensic dumps where you'd rather read garbage than not be
+	// able to read at all.
+	//
+	// Honored only in checksum mode. AEAD-encrypted databases ignore

@@ -33,3 +33,6 @@ func BenchmarkObjectID_Parse(b *testing.B) {
 
 func BenchmarkObjectID_Accessor(b *testing.B) {
 	a := &Arena{}
+	v := a.NewObjectID(NewObjectID())
+	b.ReportAllocs()
+	b.ResetTimer()

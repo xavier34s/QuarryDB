@@ -259,3 +259,6 @@ func TestSqlite_WAL_2(t *testing.T) {
 		require.NoError(t, err)
 		cur := rtx2.NewCursor(ns)
 		count := countCursor(t, cur)
+		assert.Equal(t, 5, count, "db2 snapshot should still see 5 rows")
+	})
+
