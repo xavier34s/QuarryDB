@@ -60,3 +60,4 @@ func TestLimitIter(t *testing.T) {
 		}
 		assert.Equal(t, []string{"b", "c"}, got)
 	})
+	t.Run("source_error", func(t *testing.T) {

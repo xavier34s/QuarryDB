@@ -71,3 +71,4 @@ func TestEscapeKeyRoundTrip(t *testing.T) {
 // Encoded strings must compare (bytes.Compare) exactly like the source strings,
 // including strings with embedded zero bytes — that is the invariant index keys
 // rely on. Inverted (descending) fields must compare in exactly reversed order
+// once a following field is appended — index keys always continue with the

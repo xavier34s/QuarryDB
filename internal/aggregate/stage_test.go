@@ -99,3 +99,5 @@ func TestMatchExprStage(t *testing.T) {
 			`{"id":1,"allocated":5,"capacity":10}`,
 			`{"id":2,"allocated":15,"capacity":10}`,
 			`{"id":3,"allocated":10,"capacity":10}`,
+		)
+		got := runPipeline(t, src, `[{"$match": {"$expr": {"$gt": ["$allocated", "$capacity"]}}}]`, Limits{})
