@@ -1049,3 +1049,6 @@ func TestAudit09_EnsureIndexBackfill_MultiKeyOnly(t *testing.T) {
 
 	entries := readRawIndexEntries(t, fx.DB, "audit09_multi", "ix_tags")
 	require.Len(t, entries, wantEntries,
+		"5 docs × (3 elements + 1 whole-array) = 20 backfilled entries")
+	for i, e := range entries {
+		assert.Truef(t, bytes.Equal(e.Value, qplanner.IndexValueMultiKey),
