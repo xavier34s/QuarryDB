@@ -1,0 +1,74 @@
+package btree
+
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestDBHeaderSerializeDeserialize(t *testing.T) {
+	h := dbHeader{
+		PageSize:         4096,
+		WriteVersion:     2,
+		ReadVersion:      2,
+		ReservedSpace:    0,
+		FileChangeCount:  42,
+		DatabaseSize:     10,
+		FirstFreelistPg:  3,
+		TotalFreelistPgs: 1,
+		SchemaCookie:     5,
+		SchemaFormat:     5,
+		DefaultCacheSize: 2000,
+		TextEncoding:     1,
+		UserVersion:      7,
+		AppID:            12345,
+		VersionValidFor:  42,
+	}
+
+	buf := make([]byte, dbHeaderSize)
+	h.serialize(buf)
+
+	// New databases carry the v2 magic across the whole 16-byte field.
+	// Literal on purpose: a rename or edit of dbMagicV2 must fail here rather
+	// than pass by comparing the constant against itself.
+	assert.Equal(t, "quarrydb v2\x00\x00\x00\x00", string(buf[0:16]))
+
+	var h2 dbHeader
+	require.NoError(t, h2.deserialize(buf))
+	assert.Equal(t, h.PageSize, h2.PageSize)
+	assert.Equal(t, h.WriteVersion, h2.WriteVersion)
+	assert.Equal(t, h.ReadVersion, h2.ReadVersion)
+	assert.Equal(t, h.FileChangeCount, h2.FileChangeCount)
+	assert.Equal(t, h.DatabaseSize, h2.DatabaseSize)
+	assert.Equal(t, h.FirstFreelistPg, h2.FirstFreelistPg)
+	assert.Equal(t, h.TotalFreelistPgs, h2.TotalFreelistPgs)
+	assert.Equal(t, h.SchemaCookie, h2.SchemaCookie)
+	assert.Equal(t, h.SchemaFormat, h2.SchemaFormat)
+	assert.Equal(t, h.DefaultCacheSize, h2.DefaultCacheSize)
+	assert.Equal(t, h.TextEncoding, h2.TextEncoding)
+	assert.Equal(t, h.UserVersion, h2.UserVersion)
+	assert.Equal(t, h.AppID, h2.AppID)
+	assert.Equal(t, h.VersionValidFor, h2.VersionValidFor)
+}
+
+func TestDBHeaderPageSize65536(t *testing.T) {
+	h := dbHeader{PageSize: 65536, WriteVersion: 2, ReadVersion: 2}
+	buf := make([]byte, dbHeaderSize)
+	h.serialize(buf)
+
+	// Page size 65536 should be stored as 1
+	assert.Equal(t, uint8(0), buf[16])
+	assert.Equal(t, uint8(1), buf[17])
+
+	var h2 dbHeader
+	require.NoError(t, h2.deserialize(buf))
+	assert.Equal(t, uint32(65536), h2.PageSize)
+}
+
+func TestDBHeaderDeserializeCorrupt(t *testing.T) {
+	// Too short
+	var h dbHeader
+	assert.ErrorIs(t, h.deserialize(make([]byte, 50)), ErrCorrupt)
+

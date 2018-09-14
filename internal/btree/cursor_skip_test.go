@@ -36,3 +36,6 @@ func TestCursorSkip(t *testing.T) {
 
 	keyVal := func(t *testing.T, cur *Cursor) uint32 {
 		t.Helper()
+		k, err := cur.Key()
+		require.NoError(t, err)
+		return binary.BigEndian.Uint32(k)

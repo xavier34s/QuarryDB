@@ -23,3 +23,5 @@ type PerfCounters struct {
 
 var qpPerf struct {
 	enabled atomic.Bool
+
+	indexNextCalls atomic.Uint64
