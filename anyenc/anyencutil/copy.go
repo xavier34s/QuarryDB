@@ -15,3 +15,4 @@ func Copy(a *anyenc.Arena, v *anyenc.Value) *anyenc.Value {
 	}
 	switch v.Type() {
 	case anyenc.TypeNull:
+		return a.NewNull()
