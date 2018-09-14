@@ -14,3 +14,5 @@ make build
 Produces `dist/quarrydb.wasm`, `dist/wasm_exec.js`, `dist/loader.js`
 and a gzipped `dist/quarrydb.wasm.gz`.
 
+## Manual smoke test in a browser
+

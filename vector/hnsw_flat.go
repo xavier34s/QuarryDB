@@ -138,3 +138,5 @@ func (h *FlatHNSW) addNeighbor(id, newID uint32, layer int32) {
 	cntIdx := int(h.countOff[id]) + int(layer)
 	cnt := int(h.counts[cntIdx])
 
+	// already linked?
+	for i := 0; i < cnt; i++ {
