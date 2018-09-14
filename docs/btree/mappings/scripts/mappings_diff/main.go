@@ -82,3 +82,4 @@ func main() {
 	// Forward map keys = Go funcs we have rows for.
 	goMapped := map[string]bool{}
 	cCited := map[string]bool{}
+	stubRows := 0
