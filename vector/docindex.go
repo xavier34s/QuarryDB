@@ -14,3 +14,4 @@ type DocResult struct {
 //
 // Labels are stable for the life of a document id (they survive graph Compact,
 // because Compact only reshuffles the graph's *internal* arena ids, never the
+// labels it is keyed by). That stability is what lets the on-disk node records
