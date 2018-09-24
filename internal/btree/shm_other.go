@@ -21,3 +21,6 @@ const hasMmapShm = false
 //   - windows/amd64: CreateFileMapping + MapViewOfFile + LockFileEx
 //   - freebsd, openbsd, netbsd: mmap via syscall (BSD semantics)
 type heapShm struct {
+	mu      sync.Mutex
+	regions [][]byte
+	locks   [lockSlotCount]int // 0=unlocked, >0=shared count, -1=exclusive

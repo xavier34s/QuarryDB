@@ -56,3 +56,4 @@ func (c *cksumCodec) SetVerify(on bool) {
 	} else {
 		c.verify.Store(0)
 	}
+}
