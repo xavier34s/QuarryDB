@@ -33,3 +33,5 @@ var (
 	ErrDocNotFound = errors.New("quarrydb: document not found")
 
 	// ErrDocWithoutId is returned when a document is provided without a required ID.
+	ErrDocWithoutId = errors.New("quarrydb: document missing ID")
+

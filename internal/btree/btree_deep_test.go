@@ -521,3 +521,4 @@ func TestDeep_OverflowKeySearchPrefixComparison(t *testing.T) {
 	require.NoError(t, err)
 	_, err = tx.CreateNamespace("data")
 	require.NoError(t, err)
+	require.NoError(t, tx.Commit())
