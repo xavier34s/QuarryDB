@@ -27,3 +27,6 @@ type VectorSearchFunc func(tx *btree.ReadTx, query []float32, ef int) ([]VectorC
 
 // VectorQuerySpec directs BuildPlan to build a vector-search ($knn) plan. When
 // present it is the SOLE source — all range-index/CBO selection is bypassed.
+type VectorQuerySpec struct {
+	Query []float32
+	// K is the $knn clause's mandatory neighbour count: the k-cut
