@@ -282,3 +282,5 @@ func TestIndex_UniqueSparse_CreateUniqueOnExistingDuplicates(t *testing.T) {
 	require.NoError(t, coll.Insert(ctx,
 		anyenc.MustParseJson(`{"id":1,"a":5}`),
 		anyenc.MustParseJson(`{"id":2,"a":5}`),
+	))
+

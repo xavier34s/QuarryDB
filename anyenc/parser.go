@@ -139,3 +139,4 @@ func parseValue(b []byte, c *cache, depth int) (v *Value, tail []byte, err error
 		return nil, nil, fmt.Errorf("expected value, but got 0 byte")
 	}
 	// Index keys store reverse-flagged fields bitwise-inverted (see
+	// index.go writeValues / anyenc.Tuple.AppendInverted). An inverted

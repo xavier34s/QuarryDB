@@ -2,3 +2,4 @@
 
 package btree
 
+const debugTrace = false
