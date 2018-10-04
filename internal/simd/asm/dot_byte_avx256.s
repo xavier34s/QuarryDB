@@ -46,3 +46,6 @@ LBB0_2:
 	WORD $0x3948; BYTE $0xc1       // cmpq	%rax, %rcx
 	JL   LBB0_2
 	WORD $0x8945; BYTE $0xc8       // movl	%r9d, %r8d
+	LONG $0xe0e08341               // andl	$-32, %r8d
+	LONG $0x397de3c4; WORD $0x01c1 // vextracti128	$1, %ymm0, %xmm1
+	LONG $0xc0fef1c5               // vpaddd	%xmm0, %xmm1, %xmm0
