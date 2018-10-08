@@ -42,3 +42,6 @@ func readI32(t *testing.T, path string) [][]int32 {
 		row := make([]int32, w)
 		for j := 0; j < w; j++ {
 			row[j] = int32(binary.LittleEndian.Uint32(b[off:]))
+			off += 4
+		}
+		out[i] = row
