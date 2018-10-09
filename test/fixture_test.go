@@ -74,3 +74,6 @@ func (fx *fixture) finish() {
 	closeErr := fx.Close()
 	if !errors.Is(closeErr, quarrydb.ErrDBIsClosed) {
 		require.NoError(fx.t, closeErr)
+	}
+	if fx.tmpDir != "" {
+		_ = os.RemoveAll(fx.tmpDir)
