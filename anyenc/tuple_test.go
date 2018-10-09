@@ -60,3 +60,7 @@ func TestTuple_AppendInverted_OffsetAfter_Copy(t *testing.T) {
 
 	off0, err := regular.OffsetAfter(0)
 	require.NoError(t, err)
+	assert.Equal(t, 0, off0)
+
+	off1, err := regular.OffsetAfter(1)
+	require.NoError(t, err)
