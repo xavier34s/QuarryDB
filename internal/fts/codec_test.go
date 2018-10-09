@@ -35,3 +35,6 @@ func TestChunk_MultiField_RoundTrip(t *testing.T) {
 		{DocID: 2, Fields: 0b010, FieldTF: []uint32{3}, Positions: []uint32{100, 101, 102}},
 	}
 	out, err := DecodeChunk(nil, AppendChunk(nil, in))
+	require.NoError(t, err)
+	assert.Equal(t, in, out)
+}

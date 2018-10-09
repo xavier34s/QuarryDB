@@ -96,3 +96,5 @@ func (p *ftsPending) reset() {
 	if cap(p.tfArena) > ftsSpillPostings*4 {
 		p.tfArena = nil
 	} else {
+		p.tfArena = p.tfArena[:0]
+	}

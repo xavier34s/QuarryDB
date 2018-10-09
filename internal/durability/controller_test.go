@@ -62,3 +62,7 @@ func TestController_StartStop(t *testing.T) {
 
 	controller := NewController(Options{
 		AutoFlushEnable:    true,
+		AutoFlushIdleAfter: 100 * time.Millisecond,
+		Sentinel:           tracker,
+		AcquireWrite: func(ctx context.Context, fn func(db *btree.DB) error) error {
+			return fn(nil)
