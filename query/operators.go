@@ -27,3 +27,7 @@ var operators = map[string]Operator{
 	"$type":    opType,
 	"$regex":   opRegexp,
 	"$options": opOptions,
+	"$size":    opSize,
+
+	"$elemMatch": opElemMatch,
+

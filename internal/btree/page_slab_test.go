@@ -109,3 +109,6 @@ func TestPageSlab_PutClearsPressure(t *testing.T) {
 	}
 
 	// Put back the rest
+	for i := 2; i < len(bufs); i++ {
+		s.Put(bufs[i])
+	}
