@@ -37,3 +37,7 @@ func (h *cheap) push(c candidate) {
 	h.s = append(h.s, c)
 	i := len(h.s) - 1
 	for i > 0 {
+		parent := (i - 1) / 2
+		if !h.less(i, parent) {
+			break
+		}
