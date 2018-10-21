@@ -24,3 +24,5 @@ func (it *FetchIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 	if perf {
 		start = time.Now()
 		qpPerf.fetchNextCalls.Add(1)
+	}
+	defer func() {

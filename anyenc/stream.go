@@ -81,3 +81,5 @@ func (w *Writer) Write(v *Value) error {
 	// every ordinary value to bound a case the caller already holds in memory:
 	// here the limit keeps dumps readable, it does not fend off hostile input
 	// the way the Reader's does.
+	mark := len(w.buf)
+	w.buf = v.MarshalTo(w.buf)
