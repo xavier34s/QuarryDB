@@ -21,3 +21,4 @@ type IndexFilterIter struct {
 	Filters []IndexFieldFilter
 }
 
+func (it *IndexFilterIter) Next() (key []byte, docId []byte, multiKey bool, err error) {

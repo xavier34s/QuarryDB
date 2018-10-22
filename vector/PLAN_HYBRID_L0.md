@@ -64,3 +64,7 @@ The relevant machinery (verified, with file:line):
 - **Rollback safety** (`db.go:412-432`): `resetUncommittedSketches` at write-tx begin
   rebases any dirty-but-uncommitted sketch back to the committed bytes.
 
+**Why this is exactly the right trigger but an insufficient contract:**
+
+The sketch is **advisory** — a stale or slightly-wrong sketch only changes *which index the
+planner picks*, never query *results*. So "eventually consistent, atomically published" is
