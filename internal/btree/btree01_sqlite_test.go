@@ -1,0 +1,48 @@
+/*
+Ported from SQLite: btree01.test
+Source: test/btree01.test
+
+Test scenario:
+Exercises the b-tree balance() routine. Inserts rows with large blobs into
+a 65536-byte page-size database, then shrinks and selectively expands values
+to trigger rebalancing. Verifies integrity after each permutation.
+
+Deviations from original:
+- btree01-1.4: Conditional UPDATE (WHERE a%3==N) translated to loop with if-check
+- btree01-2.1, btree01-2.2: Skipped — require WITHOUT ROWID and SQL JOINs
+*/
+package btree
+
+import (
+	"encoding/binary"
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+// Port of btree01-1.1 (lines 23-32 in btree01.test)
+// Original: Insert 30 rows with 6500-byte blobs at page_size=65536,
+// shrink all to 3000, expand row 2 to 64000, integrity check.
+func TestSqlite_Btree01_1_1(t *testing.T) {
+	db := tempDBWithPageSize(t, 65536)
+
+	// CREATE TABLE t1 -> CreateNamespace
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	_, err = tx.CreateNamespace("t1")
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit())
+
+	// INSERT 30 rows with zeroblob(6500)
+	putN(t, db, "t1", 30, 6500)
+
+	// UPDATE t1 SET b=zeroblob(3000)
+	updateAll(t, db, "t1", 30, 3000)
+
+	// UPDATE t1 SET b=zeroblob(64000) WHERE a=2
+	updateOne(t, db, "t1", 2, 64000)
+
+	// PRAGMA integrity_check -> {ok}
+	require.NoError(t, db.IntegrityCheck())
+}
