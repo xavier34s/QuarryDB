@@ -76,3 +76,7 @@ func shmProbeChild(t *testing.T, shmPath string) {
 	name := map[int16]string{syscall.F_RDLCK: "F_RDLCK", syscall.F_WRLCK: "F_WRLCK", syscall.F_UNLCK: "F_UNLCK"}[fl.Type]
 	raw, err := os.ReadFile(shmPath)
 	require.NoError(t, err)
+	require.GreaterOrEqual(t, len(raw), 136)
+	fmt.Printf("DMS=%s\nSIZE=%d\nHDR=%s\n", name, len(raw), hex.EncodeToString(raw[:136]))
+}
+
