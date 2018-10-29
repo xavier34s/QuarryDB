@@ -111,3 +111,4 @@ const (
 )
 
 // maxLocalPayload returns the max payload stored locally before overflow.
+// Matches SQLite's formula for index B-trees.
