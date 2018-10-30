@@ -710,3 +710,7 @@ func TestMmapShm_LockInvalidSlot(t *testing.T) {
 
 func TestMmapShm_UnlockInvalidSlot(t *testing.T) {
 	dir := t.TempDir()
+	path := filepath.Join(dir, "test.shm")
+
+	s, err := newPlatformShm(path)
+	require.NoError(t, err)

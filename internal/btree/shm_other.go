@@ -24,3 +24,7 @@ type heapShm struct {
 	mu      sync.Mutex
 	regions [][]byte
 	locks   [lockSlotCount]int // 0=unlocked, >0=shared count, -1=exclusive
+}
+
+// newPlatformShm creates a heap-backed shm (single-process fallback).
+func newPlatformShm(_ string) (shm, error) {
