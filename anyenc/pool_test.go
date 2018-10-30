@@ -31,3 +31,6 @@ func TestParserPool_GetPut(t *testing.T) {
 	// Seed p with observable state before Put so any returned pointer that
 	// equals p definitionally came from the pool.
 	_, err = p.Parse(encoded)
+	require.NoError(t, err)
+	pp.Put(p)
+

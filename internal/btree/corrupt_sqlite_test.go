@@ -179,3 +179,6 @@ func TestSqlite_Corrupt_2_GarbageOverwrite(t *testing.T) {
 			// -> Put a new key (equivalent of write operation). Must not panic.
 			panicked = catchPanicWithWriteTx(db, func(tx *WriteTx) {
 				ns, err := db.getNamespaceLocked("t1")
+				if err != nil {
+					return
+				}

@@ -113,3 +113,7 @@ func parseSkip(s string) []string {
 		if p != "" {
 			out = append(out, p)
 		}
+	}
+	return out
+}
+
