@@ -36,3 +36,6 @@ func BenchmarkObjectID_Accessor(b *testing.B) {
 	v := a.NewObjectID(NewObjectID())
 	b.ReportAllocs()
 	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		sinkOID, _ = v.ObjectID()
+	}

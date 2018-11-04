@@ -35,3 +35,4 @@ func newPooledSeenSet() *pooledSeenSet {
 		chunks: [][]byte{make([]byte, 0, seenChunkSize)},
 	}
 }
+
