@@ -66,3 +66,5 @@ build per query and carry no such guarantee.
    verb, `err == nil`. A custom filter that INVERTS its inner `Ok` reflects
    fail-closed into match-all, exactly like `Not` would — that is arbitrary
    user matching code, outside what any walk can guard. Pinned by
+   `TestKnn_InsideCustomFilterFailsClosed` in the `quarrydb-tests`
+   repository.

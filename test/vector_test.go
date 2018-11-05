@@ -475,3 +475,7 @@ func driftedRecallMode(t *testing.T, collName string, compactRatio float64, manu
 // TestVectorMode_IVFSQ_AutoRebuild runs the CompactRatio drift trigger: inserting
 // a distribution the build-time centroids don't cover auto-rebuilds the index
 // (when CompactRatio>0) through the public write path, and the rebuilt index
+// answers correctly. Stale centroids cost IVF-SQ scan balance rather than recall
+// (every probed record is scored exactly), so the frozen index is the floor the
+// rebuilt one must hold, not a loss it must recover.
+func TestVectorMode_IVFSQ_AutoRebuild(t *testing.T) {
