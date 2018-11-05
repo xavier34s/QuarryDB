@@ -92,3 +92,6 @@ func TestSqlite_Savepoint_1(t *testing.T) {
 		tx, err := db.BeginWrite()
 		require.NoError(t, err)
 		_, err = tx.Savepoint()
+		require.NoError(t, err)
+		// Rollback tx (implicit in SQLite's db close), then close
+		require.NoError(t, tx.Rollback())

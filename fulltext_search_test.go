@@ -133,3 +133,6 @@ func TestFtsPointerFilterForms(t *testing.T) {
 var ftoFields = []string{"tags", "title", "body"}
 
 type ftoTok struct {
+	term             string
+	field, elem, idx int
+}
