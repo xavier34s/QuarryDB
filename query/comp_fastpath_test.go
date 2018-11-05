@@ -84,3 +84,6 @@ func TestCompOkScalar_MatchesMarshalReference(t *testing.T) {
 	buf := &syncpool.DocBuffer{}
 	refBuf := &syncpool.DocBuffer{}
 	for _, eqV := range values {
+		for _, op := range ops {
+			cmp := &Comp{CompOp: op, EqValue: eqV.MarshalTo(nil)}
+			for _, probe := range values {

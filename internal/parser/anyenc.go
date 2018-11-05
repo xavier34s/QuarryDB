@@ -7,3 +7,5 @@ import (
 
 	"github.com/xavier34s/QuarryDB/v2/anyenc"
 )
+
+func Parse(v any) (*anyenc.Value, error) {

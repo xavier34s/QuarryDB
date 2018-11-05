@@ -7,3 +7,5 @@
 //  Copyright © 2016 - 2026 Weaviate B.V. All rights reserved.
 //
 //  CONTACT: hello@weaviate.io
+//
+
