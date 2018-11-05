@@ -127,3 +127,5 @@ func TestSqlite_Savepoint7_3(t *testing.T) {
 			// SAVEPOINT twoB
 			spTwoB, err := tx.Savepoint()
 			require.NoError(t, err)
+
+			// INSERT INTO t1(x,y) SELECT x*10+2, printf('%04d%.800c',x,'*') FROM c

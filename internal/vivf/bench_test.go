@@ -25,3 +25,4 @@ func benchIndex(b *testing.B, n, dim int, normalize bool) (*btree.DB, *btree.Rea
 	_, err = BulkBuild(wtx, "ivf", p, ids, vecs)
 	require.NoError(b, err)
 	require.NoError(b, wtx.Commit())
+	rtx, err := db.BeginRead()

@@ -22,3 +22,7 @@ const (
 )
 
 func (m Metric) String() string {
+	switch m {
+	case L2:
+		return "l2"
+	case Cosine:
