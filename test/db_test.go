@@ -147,3 +147,5 @@ func TestTxPanic_BulkUpdateIsAtomic(t *testing.T) {
 	dir := t.TempDir()
 	db := openPanicDB(t, dir)
 
+	coll, err := db.Collection(ctx, "c")
+	require.NoError(t, err)

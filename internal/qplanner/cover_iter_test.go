@@ -50,3 +50,7 @@ func TestCoverIter_Next(t *testing.T) {
 		}
 		_, docId, _, err := it.Next()
 		require.NoError(t, err)
+		assert.Nil(t, docId, "missing prefix must not yield")
+	})
+}
+
