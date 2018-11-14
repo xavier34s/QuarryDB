@@ -52,3 +52,7 @@ func BenchmarkSeekKey(b *testing.B) {
 		b.Fatal(err)
 	}
 
+	// Checkpoint so reads come from the main DB file.
+	if err := db.Checkpoint(CheckpointFull); err != nil {
+		b.Fatal(err)
+	}

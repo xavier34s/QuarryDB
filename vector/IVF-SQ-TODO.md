@@ -22,3 +22,4 @@ quarrydb-tests `results/dist-runs/`, findings in PERF-1..3.
 
 ## Concerns / TODOs (impact order)
 
+1. **Residual filters are the weak spot — 7x degradation.**
