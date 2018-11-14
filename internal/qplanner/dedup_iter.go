@@ -75,3 +75,7 @@ func (it *CanonicalKeyDedupIter) Next() (key []byte, docId []byte, multiKey bool
 		// Read upstream's multiKey but don't propagate it: this iterator's
 		// contract is that emitted entries are unique-by-docId, so we
 		// always return multiKey=false. Upstream may flag entries
+		// multiKey=true (e.g. IndexIter on a multi-key index); we filter
+		// the duplicates so the consumer sees a clean unique stream.
+		key, docId, _, err = it.Source.Next()
+		if err != nil || docId == nil {
