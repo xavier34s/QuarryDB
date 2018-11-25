@@ -166,3 +166,4 @@ func TestSqlite_Trans_3_ReadIsolation(t *testing.T) {
 
 	// trans-3.5 through 3.9: Write and commit new data
 	tx, err = db.BeginWrite()
+	require.NoError(t, err)

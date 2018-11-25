@@ -31,3 +31,4 @@ func TestBtreeHNSWPersistAndReload(t *testing.T) {
 	vecs, keys := randVectors(n, dim, 11)
 	queries, _ := randVectors(60, dim, 77)
 
+	dir := t.TempDir()
