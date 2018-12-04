@@ -198,3 +198,6 @@ func TestGap_DB_AppendValue_ParseCellError(t *testing.T) {
 	}
 	defer db2.Close()
 
+	rtx, err := db2.BeginRead()
+	if err != nil {
+		return

@@ -192,3 +192,7 @@ func (ic *integrityChecker) checkPageCoverage(pg *page, context string, h []uint
 	if coErr != nil {
 		ic.report("%s: invalid cell content offset", context)
 		return
+	}
+
+	// Walk freeblock chain and add to heap
+	fb := int(pg.header.firstFreeBlk)

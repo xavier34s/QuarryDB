@@ -70,3 +70,7 @@ func TestValue_Getters(t *testing.T) {
 
 		_, err = val.Get("id").Bool()
 		require.Error(t, err)
+	})
+	t.Run("binary", func(t *testing.T) {
+		assert.Equal(t, TypeBinary, val.Get("bin").Type())
+		assert.Equal(t, []byte{1, 2, 3}, val.GetBytes("bin"))
