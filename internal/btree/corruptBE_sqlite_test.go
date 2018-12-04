@@ -266,3 +266,5 @@ func TestSqlite_CorruptB_1_1_Setup(t *testing.T) {
 // DEVIATION: auto_vacuum=0 (vs original auto_vacuum=1). Root page and offsets
 // computed dynamically.
 func TestSqlite_CorruptB_1_3(t *testing.T) {
+	path, template, rootPgno, pageSize := setupCorruptBSmall(t)
+	hdrOff := pageOffset(rootPgno, pageSize)
