@@ -16,3 +16,4 @@ func TestEqual_DateTime(t *testing.T) {
 	assert.False(t, Equal(a.NewDateTimeMillis(123), a.NewNumberInt(123)),
 		"dateTime must not compare equal to a number")
 }
+

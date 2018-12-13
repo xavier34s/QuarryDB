@@ -18,3 +18,5 @@ type closeTrackingIter struct {
 func (c *closeTrackingIter) Next() ([]byte, []byte, bool, error) { return nil, nil, false, nil }
 func (c *closeTrackingIter) Close()                        { c.closed++ }
 func (c *closeTrackingIter) String() string                { return "track" }
+
+// errIter is an Iterator that always returns an error from Next.
