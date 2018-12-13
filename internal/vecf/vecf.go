@@ -32,3 +32,5 @@ func BytesAsF32(b []byte, dim int) []float32 {
 // signed two's-complement) lets the UNSIGNED SIMD float×byte kernel compute
 // the signed dot via scale·(DotFloatByte(query,u) − bias·Σquery); see
 // internal/simd. Adding 128 mod 256 is exactly flipping the sign bit, so
+// encode is the XOR `byte(q) ^ 0x80` (cheaper and self-evidently reversible)
+// and decode subtracts the bias back off — the two are inverse on the full

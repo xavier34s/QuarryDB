@@ -59,3 +59,5 @@ LBB0_14:
 	LONG $0x80ef8348               // subq	$-128, %rdi
 	LONG $0x20c68348               // addq	$32, %rsi
 	WORD $0xf883; BYTE $0x1f       // cmpl	$31, %eax
+	JA   LBB0_14
+	WORD $0xf883; BYTE $0x08       // cmpl	$8, %eax

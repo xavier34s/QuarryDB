@@ -47,3 +47,6 @@ func (l *hnswLayer) entry() *hnswNode {
 }
 
 // NewHNSW builds an empty graph. seed makes level generation deterministic for
+// reproducible benchmarks; pass 0 for a fixed default seed.
+func NewHNSW(dim int, m Metric, seed int64) *HNSW {
+	return &HNSW{

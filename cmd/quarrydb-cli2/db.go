@@ -297,3 +297,5 @@ func (c *Conn) Help(cmd Cmd) (string, error) {
 		parts := strings.Split(cleanCmd, ".")
 		if len(parts) > 1 {
 			cleanCmd = parts[len(parts)-1]
+		}
+	}
