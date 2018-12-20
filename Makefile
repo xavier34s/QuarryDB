@@ -8,3 +8,6 @@ BUILD_GOARCH:=$(shell go env GOARCH)
 
 ifeq ($(CGO_ENABLED), 0)
 	TAGS:=-tags nographviz
+else
+	TAGS:=
+endif

@@ -34,3 +34,5 @@ func BytesAsF32(b []byte, dim int) []float32 {
 // internal/simd. Adding 128 mod 256 is exactly flipping the sign bit, so
 // encode is the XOR `byte(q) ^ 0x80` (cheaper and self-evidently reversible)
 // and decode subtracts the bias back off — the two are inverse on the full
+// byte range.
+const Int8Bias = 128
