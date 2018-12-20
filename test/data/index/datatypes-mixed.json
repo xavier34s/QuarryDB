@@ -12,3 +12,4 @@
   "tests": [
     {
       "name": "null",
+      "cond": {"val": null},

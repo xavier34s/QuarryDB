@@ -26,3 +26,7 @@ func TestCopy(t *testing.T) {
 		}
 		a := &anyenc.Arena{}
 		for _, src := range cases {
+			orig := anyenc.MustParseJson(src)
+			cp := Copy(a, orig)
+			assert.True(t, Equal(orig, cp), src)
+		}
