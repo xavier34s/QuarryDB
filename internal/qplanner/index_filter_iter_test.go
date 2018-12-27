@@ -35,3 +35,6 @@ func TestIndexFilterIter_MatchesKey(t *testing.T) {
 		}
 		assert.True(t, it.matchesKey(key))
 	})
+	t.Run("value_mismatch", func(t *testing.T) {
+		it := &IndexFilterIter{
+			Filters: []IndexFieldFilter{

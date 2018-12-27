@@ -80,3 +80,4 @@ func TestBalanceNonroot_FillFactor(t *testing.T) {
 			// our port reaches ~0.65 / 666 leaves, vs the 2-way baseline 0.505 /
 			// 857. Threshold = beats baseline, approaches SQLite.
 			name: "interleaved",
+			fillKey: func(i int) []byte {
