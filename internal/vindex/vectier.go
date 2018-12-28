@@ -29,3 +29,4 @@ type vecTier struct {
 	mu     sync.Mutex
 	stride int
 	n      uint32 // labels [0, n) are populated
+	data   []byte // contiguous slab, record i at [i*stride : (i+1)*stride]

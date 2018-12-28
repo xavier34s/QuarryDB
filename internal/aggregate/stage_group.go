@@ -46,3 +46,7 @@ func newGroupStage(src Stage, spec GroupSpec, limits Limits) *GroupStage {
 	return &GroupStage{
 		Src:       src,
 		Spec:      spec,
+		Limits:    limits,
+		factories: makeAccFactories(spec.Accums, limits),
+		idx:       make(map[string]uint32),
+	}
