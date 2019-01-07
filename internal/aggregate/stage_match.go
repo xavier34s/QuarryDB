@@ -15,3 +15,4 @@ type MatchStage struct {
 	Filter query.Filter // nil: no ordinary-filter part
 	Exprs  []Expr       // nil: no $expr part
 
+	// resetArena is set by Build when the stage evaluates expressions and no

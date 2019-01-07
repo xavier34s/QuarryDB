@@ -38,3 +38,4 @@ func TestCreateNamespaceLongNameOverflowCell(t *testing.T) {
 	}
 
 	for _, name := range names {
+		ns, err := db.GetNamespace(name)
