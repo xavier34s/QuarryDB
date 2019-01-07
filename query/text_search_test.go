@@ -63,3 +63,7 @@ func TestParseTextSearch(t *testing.T) {
 			"phrase-prefix: star after the closing quote",
 			`"east tok"* crash`,
 			[]TextClause{
+				{Raw: "east tok", Phrase: true, Prefix: true, Op: TextShould},
+				{Raw: "crash", Op: TextShould},
+			},
+		},

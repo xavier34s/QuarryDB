@@ -77,3 +77,7 @@ func TestInMemory_Checkpoint(t *testing.T) {
 
 	// Write data
 	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns, err := tx.CreateNamespace("test")
+	require.NoError(t, err)
+	for i := range 100 {

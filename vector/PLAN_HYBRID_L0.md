@@ -68,3 +68,4 @@ The relevant machinery (verified, with file:line):
 
 The sketch is **advisory** — a stale or slightly-wrong sketch only changes *which index the
 planner picks*, never query *results*. So "eventually consistent, atomically published" is
+fine.
