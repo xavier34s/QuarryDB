@@ -207,3 +207,6 @@ func TestResolve_ReaderBetweenCommitAndEpoch(t *testing.T) {
 		go func() {
 			defer close(done)
 			time.Sleep(2 * time.Millisecond)
+			dbi.endAnnouncement(after.known)
+		}()
+		noDroppedIndex(t, coll)

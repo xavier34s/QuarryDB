@@ -48,3 +48,5 @@ func BenchmarkWriter(b *testing.B) {
 func BenchmarkReader(b *testing.B) {
 	small, large := benchStreamDocs()
 	for _, bc := range []struct {
+		name    string
+		doc     *Value
