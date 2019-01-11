@@ -37,3 +37,4 @@ indexes whose metadata has no `mode` field).
 
 ## Phase 1 — modes scaffolding & backend abstraction
 
+**Public API** (`index.go`):
