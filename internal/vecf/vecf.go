@@ -36,3 +36,7 @@ func BytesAsF32(b []byte, dim int) []float32 {
 // and decode subtracts the bias back off — the two are inverse on the full
 // byte range.
 const Int8Bias = 128
+
+// QuantizeInt8 appends v's offset-binary int8 components to dst using a
+// per-vector symmetric scale (maxAbs/127) and returns dst and the scale. The
+// caller writes its own record header (scale, optional norm) around the
