@@ -32,3 +32,5 @@ func TestBtreeHNSWPersistAndReload(t *testing.T) {
 	queries, _ := randVectors(60, dim, 77)
 
 	dir := t.TempDir()
+	path := filepath.Join(dir, "vec.db")
+

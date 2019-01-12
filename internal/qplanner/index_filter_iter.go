@@ -22,3 +22,4 @@ type IndexFilterIter struct {
 }
 
 func (it *IndexFilterIter) Next() (key []byte, docId []byte, multiKey bool, err error) {
+	for {

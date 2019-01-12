@@ -4,3 +4,4 @@ go 1.26.0
 // the pinned release in cmd/any-store-cli2/go.mod.
 // Ignored by `go install <module>@<version>`, which uses the pinned require.
 use (
+	.
