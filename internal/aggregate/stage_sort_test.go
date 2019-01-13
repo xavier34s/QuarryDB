@@ -47,3 +47,7 @@ func TestSortStage(t *testing.T) {
 		got := runPipeline(t, newSliceSource(rows...), `[{"$sort": {"k": 1}}]`, Limits{})
 		require.Len(t, got, 30)
 		// Within each key bucket, ids must be in source order.
+		var lastK, lastId float64 = -1, -1
+		for _, j := range got {
+			var k, id float64
+			_, err := fmt.Sscanf(j, `{"id":%v,"k":%v}`, &id, &k)

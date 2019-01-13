@@ -6,3 +6,4 @@ package btree
 // (wasm/js). These platforms run with InProcess=true forced (db.go via
 // hasMmapShm=false) and have no second-process notion, so all DB-file lock
 // primitives — including acquireExclusiveDBLock — are no-ops. They must still
+// compile because the pager open/close paths reference them unconditionally.

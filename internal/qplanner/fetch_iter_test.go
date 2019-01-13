@@ -32,3 +32,7 @@ func TestFetchIter_Next_SkipsMissingDocId(t *testing.T) {
 	source := &fakeIter{
 		hits: []fakeHit{
 			makeHit("a"),
+			makeHit("missing"), // ErrKeyNotFound swallow arm
+			makeHit("b"),
+		},
+	}

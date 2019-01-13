@@ -38,3 +38,4 @@ func TestIndexFilterIter_MatchesKey(t *testing.T) {
 	t.Run("value_mismatch", func(t *testing.T) {
 		it := &IndexFilterIter{
 			Filters: []IndexFieldFilter{
+				{FieldIdx: 1, MatchValue: []byte{0xff, 0xff, 0xff}}, // wrong
