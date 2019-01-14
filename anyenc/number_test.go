@@ -21,3 +21,7 @@ var testData = []floats{
 
 func TestAppendFloat64ToBytes(t *testing.T) {
 	for _, f := range testData {
+		assert.Equal(t, 1, bytes.Compare(AppendFloat64(nil, f.a), AppendFloat64(nil, f.b)))
+	}
+}
+

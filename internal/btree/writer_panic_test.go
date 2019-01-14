@@ -63,3 +63,6 @@ func testWriterPanicReleasesLocks(t *testing.T, finish func(tx *WriteTx) error) 
 			return
 		}
 		done <- wtx2.Commit()
+	}()
+	select {
+	case err = <-done:
