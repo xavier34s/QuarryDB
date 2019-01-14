@@ -140,3 +140,5 @@ func (h *FlatHNSW) addNeighbor(id, newID uint32, layer int32) {
 
 	// already linked?
 	for i := 0; i < cnt; i++ {
+		if h.links[start+i] == newID {
+			return

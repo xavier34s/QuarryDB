@@ -54,3 +54,5 @@ func TestVerifyIntegrity_Cksum_AllGood(t *testing.T) {
 	opts := DefaultOptions()
 	opts.Checksum = true
 	opts.InProcess = true
+	setupSweepDB(t, path, opts)
+

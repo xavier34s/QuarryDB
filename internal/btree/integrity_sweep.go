@@ -56,3 +56,5 @@ func (db *DB) IntegrityMode() IntegrityMode {
 // CksumCodec returns the active *cksumCodec if one is installed, else nil.
 // Used by quarrydb wrappers to expose the runtime PRAGMA-equivalent toggle
 // (SetVerifyOnRead). No-op for AEAD codecs.
+func (db *DB) CksumCodec() *cksumCodec {
+	if c, ok := db.pager.codec.(*cksumCodec); ok {

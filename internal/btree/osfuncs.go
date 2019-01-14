@@ -13,3 +13,4 @@ func osOpenFile(name string, flag int, perm os.FileMode) (*os.File, error) {
 
 var osRemove = os.Remove
 
+// SetVFS replaces OS-level operations. Panics unless built with -tags vfs
