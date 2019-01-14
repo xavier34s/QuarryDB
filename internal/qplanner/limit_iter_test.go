@@ -61,3 +61,4 @@ func TestLimitIter(t *testing.T) {
 		assert.Equal(t, []string{"b", "c"}, got)
 	})
 	t.Run("source_error", func(t *testing.T) {
+		it := &LimitIter{Source: &errIter{err: errors.New("boom")}}

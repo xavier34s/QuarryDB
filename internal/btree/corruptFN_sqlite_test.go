@@ -131,3 +131,6 @@ func TestSqlite_CorruptI_4(t *testing.T) {
 			return
 		}
 		_ = tx.Delete(ns, key0)
+	})
+	assert.Nil(t, panicked, "should not panic on zeroed cell content offset and free block pointer")
+}

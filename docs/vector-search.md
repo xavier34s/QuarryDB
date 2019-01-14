@@ -105,3 +105,7 @@ coll.Insert(ctx, anyenc.MustParseJson(
 
 The two encodings are interchangeable within a collection — the index reads both,
 and you can mix them or migrate by re-inserting documents. Reuse one `Arena`
+across documents and call `arena.Reset()` between batches to avoid allocations.
+
+Inserts are batched: pass many documents to one `Insert(...)` call so they share a
+single transaction.
