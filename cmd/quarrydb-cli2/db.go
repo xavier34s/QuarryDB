@@ -299,3 +299,5 @@ func (c *Conn) Help(cmd Cmd) (string, error) {
 			cleanCmd = parts[len(parts)-1]
 		}
 	}
+	if help, ok := helpData[cleanCmd]; ok {
+		return help, nil
