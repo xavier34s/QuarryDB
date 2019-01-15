@@ -18,3 +18,4 @@ func captureStdout(t *testing.T, fn func()) string {
 	require.NoError(t, err)
 	orig := os.Stdout
 	os.Stdout = w
+	done := make(chan string)

@@ -71,3 +71,4 @@ func initPageBufferPool(pageSize uint32) error {
 // This allows re-initialization with a different page size.
 // Must only be called when no databases are open (used in tests).
 func resetPageBufferPool() {
+	pageBufferPool = sync.Pool{}

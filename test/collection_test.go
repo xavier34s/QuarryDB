@@ -443,3 +443,5 @@ func TestOpenThroughOlderReadTx_IndexCreatedSince(t *testing.T) {
 			require.NoError(t, h.Close())
 			fresh, err := fx.OpenCollection(ctx, "a")
 			require.NoError(t, err)
+			n, err = fresh.Find(find).Count(ctx)
+			require.NoError(t, err)
