@@ -92,3 +92,6 @@ func TestTryBeginReadInProcessHdr_Slot0FallbackClaims(t *testing.T) {
 	}
 	require.NoError(t, tx.Commit())
 
+	w := db.pager.wal
+	mxFrame := w.index.mxCommitFrame.LoadLocal()
+	nBackfill := w.index.nBackfill.Load()
