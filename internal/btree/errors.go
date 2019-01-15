@@ -37,3 +37,5 @@ var (
 	ErrBusy = errors.New("btree: database is busy")
 
 	// ErrClosed indicates the database has been closed.
+	ErrClosed = errors.New("btree: database is closed")
+

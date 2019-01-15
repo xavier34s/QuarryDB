@@ -25,3 +25,4 @@ const filterZoo = `{
 	"d": {"$ne": 5},
 	"e": {"$nin": [7, 8]},
 	"g": {"$all": [1, 2]},
+	"h": {"$exists": true},
