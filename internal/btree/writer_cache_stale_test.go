@@ -28,3 +28,6 @@ func testVal(t *testing.T, size int) []byte {
 	copy(val, []byte(fmt.Sprintf("v-%d-%d-", size, time.Now().UnixNano())))
 	return val
 }
+
+// TestWriterCacheStaleAfterWALReset reproduces the stale writerCache bug.
+// Concurrent readers + checkpoint cycling causes WAL reset without cache

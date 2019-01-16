@@ -110,3 +110,5 @@ func TestCrash2_CommitWithoutCheckpoint(t *testing.T) {
 	require.NoError(t, tx.Commit())
 
 	// Close without checkpoint (simulates crash after commit)
+	rawClose(db)
+

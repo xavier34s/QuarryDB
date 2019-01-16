@@ -98,3 +98,6 @@ func TestBulkBuildParallelRace(t *testing.T) {
 	const (
 		n   = 2500
 		dim = 24
+	)
+	vecs := randVecs(n, dim, 5)
+	ids := make([][]byte, n)
