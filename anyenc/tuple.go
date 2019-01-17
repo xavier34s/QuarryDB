@@ -38,3 +38,6 @@ func (t Tuple) ReadValues(p *Parser, f func(v *Value) error) error {
 // ReadBytes iterates over every value in the tuple and passes the raw bytes
 // to the provided function `f`. It continues until all values are processed.
 func (t Tuple) ReadBytes(f func(b []byte) error) (err error) {
+	var tail = t
+	var nextTail []byte
+	for len(tail) > 0 {

@@ -142,3 +142,5 @@ func buildKnnPlan(params *PlanParams) *Plan {
 				est:  min(e, float64(spec.K)), kind: knnPlanProbeSeek,
 			})
 		}
+	}
+

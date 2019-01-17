@@ -348,3 +348,5 @@ func TestCollQuery_Explain(t *testing.T) {
 			if i < l {
 				builder.WriteString(",")
 			}
+		}
+		builder.WriteString("]}}")
