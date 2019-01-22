@@ -34,3 +34,6 @@ type Stage interface {
 //
 // RowArena ownership: the arena is reset only by the current "row owner" —
 // the source stage (once per source row), a blocking stage on its output side
+// (once per emitted row), and $project/$addFields when Build proves nothing
+// below them keeps arena-allocated data alive across pulls. Non-owning stages
+// allocate on RowArena freely and never reset it, so synthesized values and

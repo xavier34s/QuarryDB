@@ -144,3 +144,4 @@ func buildKnnPlan(params *PlanParams) *Plan {
 		}
 	}
 
+	// Hint boosts: the vector index name boosts the driver, the pk field the
