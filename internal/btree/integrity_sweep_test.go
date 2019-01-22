@@ -56,3 +56,5 @@ func TestVerifyIntegrity_Cksum_AllGood(t *testing.T) {
 	opts.InProcess = true
 	setupSweepDB(t, path, opts)
 
+	db, err := Open(path, opts)
+	if err != nil {

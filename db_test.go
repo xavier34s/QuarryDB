@@ -534,3 +534,5 @@ func testSavepointOverflowWithSeed(t *testing.T, seed int64) {
 func testSavepointOverflowConcurrent(t *testing.T, seed int64) {
 	t.Helper()
 	fx := newFixture(t)
+	ctx := context.Background()
+
