@@ -54,3 +54,7 @@ func TestIntegrityCheck_DividerRange_PositiveRandom(t *testing.T) {
 					}
 				}
 				require.NoError(t, tx.Commit())
+				require.NoError(t, db.IntegrityCheck())
+			}
+		})
+	}

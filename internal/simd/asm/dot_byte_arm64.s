@@ -26,3 +26,6 @@ TEXT ·dot_byte_256(SB), $0-32
 LBB0_2:
 	WORD $0x6f00e401 // movi	v1.2d, #0000000000000000
 	WORD $0xaa1f03ec // mov	x12, xzr
+	WORD $0x6f00e403 // movi	v3.2d, #0000000000000000
+	WORD $0x93407d4b // sxtw	x11, w10
+	WORD $0x6f00e402 // movi	v2.2d, #0000000000000000
