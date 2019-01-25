@@ -445,3 +445,6 @@ func TestOpenThroughOlderReadTx_IndexCreatedSince(t *testing.T) {
 			require.NoError(t, err)
 			n, err = fresh.Find(find).Count(ctx)
 			require.NoError(t, err)
+			assert.Equal(t, 1, n)
+			require.NoError(t, fx.IntegrityCheck(ctx))
+		})

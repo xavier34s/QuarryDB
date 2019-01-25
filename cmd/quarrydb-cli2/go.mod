@@ -1,0 +1,6 @@
+module github.com/xavier34s/QuarryDB/cmd/quarrydb-cli2/v2
+
+go 1.26.0
+
+require (
+	github.com/xavier34s/QuarryDB/v2 v2.4.0

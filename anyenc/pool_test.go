@@ -37,3 +37,6 @@ func TestParserPool_GetPut(t *testing.T) {
 	// After Put, Get must return a usable Parser. sync.Pool is
 	// non-deterministic, but either branch (pooled or fresh fallback) must
 	// produce a working Parser.  Try up to 10 times to see the same pointer;
+	// if the pool GC'd the entry, that's acceptable — still require the
+	// returned parser works on the encoded bytes.
+	var p2 *Parser
