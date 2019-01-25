@@ -24,3 +24,7 @@ import (
 // be computed from the same byte-dot kernel (cosine needs only the dot, since the
 // stored vectors are unit-normalized). Offset-binary encode is the sign-bit flip
 // `byte(q) ^ 0x80` (== q+128 mod 256); decode subtracts the bias back. This
+// mirrors — and for L2 goes beyond — internal/vindex/quant.go.
+
+// int8Bias is the offset-binary bias (see vecf.Int8Bias).
+const int8Bias = vecf.Int8Bias
