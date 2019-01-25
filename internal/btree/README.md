@@ -4,3 +4,4 @@ Embedded btree/pager/wal engine — Go port of SQLite's storage layer (`btree.c`
 
 ## Documentation
 
+All package documentation lives under [`docs/btree/`](../../docs/btree/):
