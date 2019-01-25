@@ -138,3 +138,5 @@ func BulkBuildParallel(wtx *btree.WriteTx, prefix string, p Params, seed int64, 
 	if err := ix.writeMeta(wtx, mt); err != nil {
 		return nil, err
 	}
+	ix.build = mt.build
+	return ix, nil
