@@ -60,3 +60,7 @@ func ensureNS(wtx *btree.WriteTx, name string) (*btree.Namespace, error) {
 }
 
 // PersistPaged writes g to db under name in the split on-disk form (:topo, :vec,
+// :pmeta) in a single write transaction.
+func PersistPaged(g *FlatHNSW, db *btree.DB, name string, metric Metric) error {
+	wtx, err := db.BeginWrite()
+	if err != nil {

@@ -77,3 +77,6 @@ shadow in-memory structure that can diverge from disk.
 ---
 
 ## Approaches & techniques (the full list)
+
+| Technique | What it is | Lever |
+|---|---|---|
