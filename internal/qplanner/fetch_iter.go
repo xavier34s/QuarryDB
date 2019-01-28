@@ -26,3 +26,4 @@ func (it *FetchIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 		qpPerf.fetchNextCalls.Add(1)
 	}
 	defer func() {
+		if perf {

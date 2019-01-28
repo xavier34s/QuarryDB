@@ -301,3 +301,5 @@ func (c *Conn) Help(cmd Cmd) (string, error) {
 	}
 	if help, ok := helpData[cleanCmd]; ok {
 		return help, nil
+	}
+
