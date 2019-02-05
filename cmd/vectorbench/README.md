@@ -16,3 +16,7 @@ GOOS=linux GOARCH=amd64 go build -o vectorbench ./cmd/vectorbench
 ```
 
 The result is a ~4 MB statically-linked ELF with no dynamic dependencies — copy
+it to the target box and run it.
+
+## Run
+

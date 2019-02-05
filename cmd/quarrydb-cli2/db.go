@@ -303,3 +303,7 @@ func (c *Conn) Help(cmd Cmd) (string, error) {
 		return help, nil
 	}
 
+	return "", fmt.Errorf("no help available for command: %s", cmd.Path)
+}
+
+func (c *Conn) Complete(line string) (result []string) {
