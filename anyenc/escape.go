@@ -46,3 +46,5 @@ import "bytes"
 //     verbatim. A key therefore never starts with EOS (keeps the
 //     end-of-object check unambiguous; a leading 0x00 would also invert
 //     to the inverted end-of-object 0xFF) nor with 0xFF (would collide
+//     with the escape tail after a preceding string's terminator).
+//   - known wart kept for compatibility: the single-byte key "\x1f"

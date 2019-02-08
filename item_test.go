@@ -21,3 +21,5 @@ func TestNewItem(t *testing.T) {
 		val, _ := anyenc.ParseJson(`{"key":"value"}`)
 		_, err := newItem(val)
 		require.Error(t, err)
+	})
+}
