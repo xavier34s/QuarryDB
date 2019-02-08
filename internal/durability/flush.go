@@ -12,3 +12,7 @@ type FlushMode string
 
 const (
 	FlushModeCheckpointPassive  FlushMode = "CHECKPOINT_PASSIVE"
+	FlushModeCheckpointFull     FlushMode = "CHECKPOINT_FULL"
+	FlushModeCheckpointRestart  FlushMode = "CHECKPOINT_RESTART"
+	FlushModeCheckpointTruncate FlushMode = "CHECKPOINT_TRUNCATE"
+)
