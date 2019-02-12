@@ -136,3 +136,4 @@ func (fx *ftsIndex) newFtsProber(tx *btree.ReadTx, text query.Text) (*ftsProber,
 	scope, scoped, err := fx.resolveScope(text.Fields)
 	if err != nil {
 		return nil, err
+	}
