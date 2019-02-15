@@ -36,3 +36,4 @@ func clusteredVecs(n, dim, centers int, seed int64) [][]float32 {
 func recallAtEf(t *testing.T, db interface { /*unused*/
 }, ix *Index, rtxVecs [][]float32, queries [][]float32, k, ef int, search func(q []float32, k, ef int) []string) float64 {
 	var sum float64
+	for _, q := range queries {

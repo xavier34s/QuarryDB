@@ -185,3 +185,4 @@ func TestCollection_Aggregate_IndexPushdown(t *testing.T) {
 	assert.Equal(t, expectJson(t, `{"id":"c1","top":[97,93,89]}`), got)
 }
 
+func TestCollection_Aggregate_ExprMatch(t *testing.T) {
