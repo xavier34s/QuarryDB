@@ -13,3 +13,4 @@ import "sync/atomic"
 // By offering only .LoadLocal() here, callers that want the local value
 // type the word "Local" (affirmative choice). Callers that need the
 // cross-process truth use (*wal).authoritativeMxFrame(). The compiler
+// enforces the distinction.

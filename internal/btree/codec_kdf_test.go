@@ -23,3 +23,5 @@ func TestDeriveKey_DifferentSaltDifferentKey(t *testing.T) {
 	k1 := DeriveKey(pass, bytes.Repeat([]byte{1}, 16), 1000)
 	k2 := DeriveKey(pass, bytes.Repeat([]byte{2}, 16), 1000)
 	if bytes.Equal(k1, k2) {
+		t.Fatalf("different salts produced same key")
+	}
