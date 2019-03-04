@@ -159,3 +159,6 @@ func TestSqlite_Walcrash_2(t *testing.T) {
 
 			rawClose(db2)
 
+			db3 := openDBNoCleanup(t, path)
+			defer func() { _ = db3.Close() }()
+

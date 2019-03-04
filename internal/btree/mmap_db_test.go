@@ -45,3 +45,7 @@ func TestDBMmap_EnabledSmallDB(t *testing.T) {
 	// Force a read that exercises readDBPage.
 	tx2, err := db.BeginRead()
 	require.NoError(t, err)
+	require.NoError(t, tx2.Rollback())
+
+	// The mapping should be populated after at least one readDBPage hit.
+	db.pager.dbMmap.mu.RLock()
