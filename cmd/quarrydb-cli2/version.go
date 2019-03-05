@@ -16,3 +16,5 @@ func printVersion() {
 	cliVersion := info.Main.Version
 	quarrydbVersion := "unknown"
 
+	for _, dep := range info.Deps {
+		if dep.Path == "github.com/xavier34s/QuarryDB/v2" {

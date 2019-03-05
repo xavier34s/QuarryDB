@@ -23,3 +23,7 @@ func TestSentinelTracker_OnOpen(t *testing.T) {
 	assert.False(t, dirty, "should not be dirty when sentinel doesn't exist")
 
 	file, err := os.Create(sentinelPath)
+	require.NoError(t, err)
+	file.Close()
+
+	dirty, err = tracker.OnOpen(ctx)

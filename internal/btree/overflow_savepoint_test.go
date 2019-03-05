@@ -113,3 +113,5 @@ func testOverflowDeepNesting(t *testing.T, seed int64) {
 		sp2, err := tx.Savepoint()
 		require.NoError(t, err)
 		expectedAtSp2 := snapshotMap(expected)
+
+		doOps(t, tx, ns, rng, expected, maxDocs, 1+rng.Intn(3))

@@ -34,3 +34,7 @@ func (a *Arena) ApproxSize() int {
 }
 
 // NewObject returns new empty object value.
+//
+// New entries may be added to the returned object via Set call.
+//
+// The returned object is valid until Reset is called on a.
