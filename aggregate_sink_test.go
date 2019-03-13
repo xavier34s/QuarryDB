@@ -155,3 +155,4 @@ func TestCollection_AggregateOut(t *testing.T) {
 			{"$out": "out_dup"}
 		]`).Count(ctx)
 		require.ErrorIs(t, err, ErrDocExists)
+		// The whole write rolled back: the old contents survive.
