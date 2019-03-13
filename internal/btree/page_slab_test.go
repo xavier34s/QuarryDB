@@ -112,3 +112,7 @@ func TestPageSlab_PutClearsPressure(t *testing.T) {
 	for i := 2; i < len(bufs); i++ {
 		s.Put(bufs[i])
 	}
+
+	s.mu.Lock()
+	freeCount := len(s.freeList)
+	s.mu.Unlock()
