@@ -51,3 +51,4 @@ func TestSortStage(t *testing.T) {
 		for _, j := range got {
 			var k, id float64
 			_, err := fmt.Sscanf(j, `{"id":%v,"k":%v}`, &id, &k)
+			require.NoError(t, err)
