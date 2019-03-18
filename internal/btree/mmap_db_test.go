@@ -49,3 +49,5 @@ func TestDBMmap_EnabledSmallDB(t *testing.T) {
 
 	// The mapping should be populated after at least one readDBPage hit.
 	db.pager.dbMmap.mu.RLock()
+	regionLen := len(db.pager.dbMmap.region)
+	db.pager.dbMmap.mu.RUnlock()

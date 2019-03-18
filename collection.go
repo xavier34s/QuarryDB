@@ -415,3 +415,6 @@ func (c *collection) FindIdWithParser(ctx context.Context, p *anyenc.Parser, doc
 	}
 
 	err = c.db.doReadTx(ctx, func(tx *btree.ReadTx) (err error) {
+		s, err := c.resolve(tx)
+		if err != nil {
+			return err

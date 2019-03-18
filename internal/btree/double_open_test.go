@@ -80,3 +80,7 @@ func shmProbeChild(t *testing.T, shmPath string) {
 	fmt.Printf("DMS=%s\nSIZE=%d\nHDR=%s\n", name, len(raw), hex.EncodeToString(raw[:136]))
 }
 
+// A second Open of a DB this process already holds is refused before it
+// takes a lock or opens the WAL and shm, so the live handle sees nothing
+// of it: its wal-index header, its DMS attachment and its readers'
+// snapshots stay as they were. A same-process attacher would win the DMS
