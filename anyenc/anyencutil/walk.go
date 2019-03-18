@@ -23,3 +23,7 @@ func Walk(a *anyenc.Arena, v *anyenc.Value, fieldPath []string, create bool, fin
 					prevField.Del(path)
 				}
 				return
+			}
+			if prevField.Type() == anyenc.TypeArray {
+				idx, err := strconv.Atoi(path)
+				if err != nil || idx < 0 {

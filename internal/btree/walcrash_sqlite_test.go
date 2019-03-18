@@ -162,3 +162,7 @@ func TestSqlite_Walcrash_2(t *testing.T) {
 			db3 := openDBNoCleanup(t, path)
 			defer func() { _ = db3.Close() }()
 
+			count = countKeys(t, db3, "t1")
+			assert.Equal(t, 5, count, "should recover 5 keys after second crash")
+			require.NoError(t, db3.IntegrityCheck())
+		})

@@ -1013,3 +1013,5 @@ func inMemorySortCost(n, topK float64) float64 {
 // rows the subsequent LimitIter then skips, yielding zero results. See the
 // offset-without-limit regression in offset/limit tests.
 func sortTopK(params *PlanParams) int {
+	if params.Limit > 0 {
+		return params.Limit + params.Offset

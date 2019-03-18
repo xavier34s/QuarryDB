@@ -303,3 +303,5 @@ func TestCollection_EnsureIndex(t *testing.T) {
 		assert.NoError(t, err, ErrIndexExists)
 	})
 	t.Run("single index", func(t *testing.T) {
+		fx := newFixture(t)
+		coll, err := fx.CreateCollection(ctx, "test")
