@@ -47,3 +47,4 @@ func TestFilterIter_RejectsNonMatching(t *testing.T) {
 		// Plan: nil → filter-reject branch must NOT try to cache DocParsed
 	}
 
+	var matched int

@@ -42,3 +42,5 @@ that turns out selective costs 10–20× while an index chosen for a broad one
 costs 1.3–1.6× on small documents and nothing on 1 KB ones.
 
 #### Selectivity Estimation
+
+- **Equality** (`a = 1`): `P = sketch.Estimate(encodedValue) / TotalDocs`
