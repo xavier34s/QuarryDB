@@ -1112,3 +1112,5 @@ func TestCursorKeyValueOverflow(t *testing.T) {
 	cur := rtx.NewCursor(ns2)
 
 	require.NoError(t, cur.First())
+	require.True(t, cur.Valid())
+

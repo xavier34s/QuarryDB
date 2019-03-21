@@ -61,3 +61,7 @@ LBB0_16:
 	LONG $0xb855e2c4; WORD $0x2057 // vfmadd231ps	32(%rdi), %ymm5, %ymm2  # ymm2 = (ymm5 * mem) + ymm2
 	LONG $0xb84de2c4; WORD $0x404f // vfmadd231ps	64(%rdi), %ymm6, %ymm1  # ymm1 = (ymm6 * mem) + ymm1
 	LONG $0xb845e2c4; WORD $0x6047 // vfmadd231ps	96(%rdi), %ymm7, %ymm0  # ymm0 = (ymm7 * mem) + ymm0
+	LONG $0xe0c28341               // addl	$-32, %r10d
+	LONG $0x80ef8348               // subq	$-128, %rdi
+	LONG $0x20c68348               // addq	$32, %rsi
+	LONG $0x1ffa8341               // cmpl	$31, %r10d

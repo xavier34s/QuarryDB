@@ -169,3 +169,7 @@ func TestFts_DeleteRemovesPostings(t *testing.T) {
 	insertJSON(t, coll,
 		`{"id":"a","body":"shared token alpha"}`,
 		`{"id":"b","body":"shared token beta"}`,
+	)
+	require.NoError(t, coll.DeleteId(ctx, "a"))
+
+	assert.Equal(t, uint64(1), ftsReadMeta(t, coll, ftsMetaCount))
