@@ -74,3 +74,5 @@ func parseSortJSON(ss string) (Sort, error) {
 	}
 	var (
 		ts    *TextScoreSort
+		perr  error
+		count int

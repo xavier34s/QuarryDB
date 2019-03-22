@@ -38,3 +38,6 @@ func TestBackupWriterCacheBounded(t *testing.T) {
 		"source must be several times larger than the cache to force spilling")
 
 	dst, err := Open(filepath.Join(dir, "dst.db"), opts)
+	require.NoError(t, err)
+	defer dst.Close()
+

@@ -16,3 +16,5 @@
       "expectedCount": 5
     },
     {
+      "name": "only negatives",
+      "cond": {"n": {"$lt": 0}},
