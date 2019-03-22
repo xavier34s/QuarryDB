@@ -178,3 +178,5 @@ func legacyFixture(t *testing.T) (dir string) {
 	dir = t.TempDir()
 	fx := newFixturePath(t, dir)
 	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx,
