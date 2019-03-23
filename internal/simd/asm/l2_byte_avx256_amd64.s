@@ -47,3 +47,6 @@ LBB0_2:
 	LONG $0xe0c08348               // addq	$-32, %rax
 	LONG $0x3fc18348               // addq	$63, %rcx
 	WORD $0x394c; BYTE $0xc9       // cmpq	%r9, %rcx
+	JL   LBB0_2
+	LONG $0x397de3c4; WORD $0x01c8 // vextracti128	$1, %ymm1, %xmm0
+	LONG $0xc1fef9c5               // vpaddd	%xmm1, %xmm0, %xmm0

@@ -67,3 +67,5 @@ func TestCountCommonAndSearch(t *testing.T) {
 	assert.False(t, ok)
 	assert.Equal(t, 2, i)
 	_, ok = searchU32(nil, 0)
+	assert.False(t, ok)
+}
