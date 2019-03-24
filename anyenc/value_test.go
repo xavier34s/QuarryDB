@@ -74,3 +74,5 @@ func TestValue_Getters(t *testing.T) {
 	t.Run("binary", func(t *testing.T) {
 		assert.Equal(t, TypeBinary, val.Get("bin").Type())
 		assert.Equal(t, []byte{1, 2, 3}, val.GetBytes("bin"))
+
+		assert.Nil(t, val.GetBytes("int"))

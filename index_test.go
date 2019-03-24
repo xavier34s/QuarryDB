@@ -1052,3 +1052,5 @@ func TestAudit09_EnsureIndexBackfill_MultiKeyOnly(t *testing.T) {
 		"5 docs × (3 elements + 1 whole-array) = 20 backfilled entries")
 	for i, e := range entries {
 		assert.Truef(t, bytes.Equal(e.Value, qplanner.IndexValueMultiKey),
+			"entry %d: array-doc backfill must write IndexValueMultiKey, got %v",
+			i, e.Value)
