@@ -34,3 +34,6 @@ func TestFinalizeIndexBounds_ForwardExclusiveStartPad(t *testing.T) {
 		in := query.Bounds{
 			{Start: k, StartInclude: true},
 			{End: k},
+			{End: append(append([]byte{}, k...), 0xff), EndInclude: true},
+		}
+		idx.Bounds = in

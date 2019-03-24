@@ -37,3 +37,4 @@ func (it *FilterIter) Next() (key []byte, docId []byte, multiKey bool, err error
 			}
 		}
 	}()
+
