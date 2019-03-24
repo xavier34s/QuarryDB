@@ -91,3 +91,4 @@ func TestFtsSayt_PhrasePrefix(t *testing.T) {
 		{`"nosuch tok"*`, nil},                             // dead fixed term
 	}
 	for _, c := range cases {
+		ids, _ := ftsSaytQuery(t, coll, map[string]any{"$search": c.search})

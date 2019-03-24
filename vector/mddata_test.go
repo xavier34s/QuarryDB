@@ -34,3 +34,7 @@ func TestMDDataset(t *testing.T) {
 	for i := range vecs {
 		g.Add(ids[i], vecs[i])
 	}
+	t.Logf("build flat HNSW (in-mem): %s  (%.0f docs/s)", time.Since(tb).Round(time.Millisecond), float64(n)/time.Since(tb).Seconds())
+
+	const qRecall = 200
+	brute := NewBrute(dim, Cosine)
