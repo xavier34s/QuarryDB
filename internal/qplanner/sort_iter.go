@@ -70,3 +70,4 @@ type sortEntry struct {
 	_        [3]uint8 // explicit padding so the struct size stays predictable across archs
 }
 
+func (it *SortIter) Next() (key []byte, docId []byte, multiKey bool, err error) {

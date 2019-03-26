@@ -332,3 +332,6 @@ func TestPcacheTruncateDirty(t *testing.T) {
 	pc.truncate(2)
 	assert.Equal(t, 2, pc.nDirty)
 	assert.NotNil(t, pc.hashFind(1))
+	assert.NotNil(t, pc.hashFind(2))
+	assert.Nil(t, pc.hashFind(3))
+}
