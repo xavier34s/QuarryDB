@@ -27,3 +27,4 @@ func TestSentinelTracker_OnOpen(t *testing.T) {
 	file.Close()
 
 	dirty, err = tracker.OnOpen(ctx)
+	require.NoError(t, err)

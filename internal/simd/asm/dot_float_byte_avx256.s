@@ -65,3 +65,7 @@ LBB0_16:
 	LONG $0x80ef8348               // subq	$-128, %rdi
 	LONG $0x20c68348               // addq	$32, %rsi
 	LONG $0x1ffa8341               // cmpl	$31, %r10d
+	JA   LBB0_16
+	LONG $0x08fa8341               // cmpl	$8, %r10d
+	JAE  LBB0_11
+	JMP  LBB0_13
