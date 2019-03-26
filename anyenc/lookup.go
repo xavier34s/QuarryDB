@@ -74,3 +74,5 @@ func (p *Parser) Float32sByPath(doc []byte, buf []float32, path ...string) ([]fl
 	if err != nil || b == nil {
 		return buf, false, err
 	}
+	out, ok := AppendFloat32s(b, buf)
+	return out, ok, nil

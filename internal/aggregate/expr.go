@@ -53,3 +53,6 @@ func (e *FieldRefExpr) Eval(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 // nested (no flattening), and traversal applies again at each array met
 // deeper in the path. A terminal segment's value is returned as is, so "$a"
 // naming an array yields the whole array.
+//
+// Engine extension over Mongo: a numeric segment indexes an array
+// (anyenc.Value.Get semantics — out of range means missing) instead of
