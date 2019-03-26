@@ -138,3 +138,4 @@ func TestCursorSave_DeleteCurrent(t *testing.T) {
 	})
 }
 
+// The last entry, which the cursor stands on, is deleted: the restored

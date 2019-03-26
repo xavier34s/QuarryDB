@@ -1054,3 +1054,7 @@ func TestAudit09_EnsureIndexBackfill_MultiKeyOnly(t *testing.T) {
 		assert.Truef(t, bytes.Equal(e.Value, qplanner.IndexValueMultiKey),
 			"entry %d: array-doc backfill must write IndexValueMultiKey, got %v",
 			i, e.Value)
+		require.NotEmptyf(t, e.Value, "entry %d: value must not be empty", i)
+		assert.NotZerof(t, e.Value[0]&qplanner.IndexEntryFlagMultiKey,
+			"entry %d: multi-key flag bit must be SET for array-doc entry", i)
+	}
