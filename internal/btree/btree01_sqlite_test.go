@@ -46,3 +46,6 @@ func TestSqlite_Btree01_1_1(t *testing.T) {
 	// PRAGMA integrity_check -> {ok}
 	require.NoError(t, db.IntegrityCheck())
 }
+
+// Port of btree01-1.2.* (lines 38-50 in btree01.test)
+// Original: Same as 1.1 but loops target row 1..30 (expand each row in turn).
