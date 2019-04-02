@@ -48,3 +48,4 @@ LBB0_3:
 	WORD $0x4e24d400 // fadd	v0.4s, v0.4s, v4.4s
 	WORD $0x54fffe69 // b.ls	.LBB0_3
 
+LBB0_4:

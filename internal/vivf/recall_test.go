@@ -28,3 +28,4 @@ func readF32(path string) ([][]float32, error) {
 		}
 		out[i] = row
 	}
+	return out, nil

@@ -41,3 +41,7 @@ func L2AVX512(x []float32, y []float32) float32 {
 
 	return res
 }
+
+func L2ByteAVX256(x []uint8, y []uint8) uint32 {
+	switch len(x) {
+	case 1:
