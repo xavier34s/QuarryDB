@@ -64,3 +64,5 @@ func TestPagePoolRecycling(t *testing.T) {
 	require.NoError(t, rtx3.Rollback())
 }
 
+// TestPagePoolConcurrentReaders verifies that the page pool works correctly
+// under concurrent read transaction load.

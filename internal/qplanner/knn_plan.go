@@ -145,3 +145,7 @@ func buildKnnPlan(params *PlanParams) *Plan {
 	}
 
 	// Hint boosts: the vector index name boosts the driver, the pk field the
+	// pk probe, a secondary index name its probe.
+	if len(params.IndexHints) > 0 {
+		pk := params.PrimaryKey
+		if pk == "" {
