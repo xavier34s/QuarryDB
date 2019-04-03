@@ -102,3 +102,7 @@ func (it *FullScanIter) nextNoBounds() (key []byte, docId []byte, multiKey bool,
 				if err != nil {
 					return nil, nil, false, err
 				}
+				// FullScan walks the data namespace; docId is the primary key — unique by construction.
+				return k, k, false, nil
+			}
+		} else {
