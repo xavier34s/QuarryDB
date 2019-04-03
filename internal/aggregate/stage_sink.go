@@ -68,3 +68,6 @@ type OutSpec struct {
 
 func (MergeSpec) stageSpec() {}
 func (OutSpec) stageSpec()   {}
+
+func (s MergeSpec) String() string {
+	return fmt.Sprintf(`$merge {"into":%q,"on":"id","whenMatched":%q,"whenNotMatched":%q}`,

@@ -61,3 +61,6 @@ func TestPagePoolRecycling(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, fmt.Sprintf("val-%04d", i), string(v))
 	}
+	require.NoError(t, rtx3.Rollback())
+}
+
