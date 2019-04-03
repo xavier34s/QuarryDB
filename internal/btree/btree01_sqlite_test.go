@@ -49,3 +49,7 @@ func TestSqlite_Btree01_1_1(t *testing.T) {
 
 // Port of btree01-1.2.* (lines 38-50 in btree01.test)
 // Original: Same as 1.1 but loops target row 1..30 (expand each row in turn).
+func TestSqlite_Btree01_1_2(t *testing.T) {
+	for i := 1; i <= 30; i++ {
+		t.Run(fmt.Sprintf("i=%d", i), func(t *testing.T) {
+			db := tempDBWithPageSize(t, 65536)

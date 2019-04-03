@@ -5,3 +5,4 @@ import (
 )
 
 func copyItem(buf *syncpool.DocBuffer, it item) item {
+	buf.DocBuf = it.val.MarshalTo(buf.DocBuf[:0])

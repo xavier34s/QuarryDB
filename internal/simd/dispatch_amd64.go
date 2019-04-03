@@ -10,3 +10,5 @@ import (
 // pre-Haswell Ivy Bridge) neither branch is taken and the pure-Go fallback in
 // fallback.go stays active — exactly the path that beat vek's slow fallback.
 func init() {
+	switch {
+	case cpu.X86.HasAVX512 && cpu.X86.HasAMXBF16:

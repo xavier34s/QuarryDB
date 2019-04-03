@@ -35,3 +35,7 @@ vector indexing in the same write transaction** — a guarantee Atlas trades awa
 For an embedded store this is a real, marketable advantage.
 
 So: borrow MongoDB's **external API**, but keep quarrydb's **single-process,
+transactional internals** (our in-memory arena, or the pgvector-style
+btree-paged Option B from the pgvector comparison).
+
+---
