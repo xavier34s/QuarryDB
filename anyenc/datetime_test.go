@@ -44,3 +44,7 @@ func TestDateTime_EncodedOrder(t *testing.T) {
 	// Chronological order must equal byte order of the encoding, across the
 	// signed range: pre-1970 negatives, zero, and extremes.
 	millis := []int64{
+		-1 << 62,
+		time.Date(1799, 1, 1, 0, 0, 0, 0, time.UTC).UnixMilli(),
+		-1,
+		0,

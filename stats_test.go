@@ -29,3 +29,6 @@ func TestCollection_Stats(t *testing.T) {
 		require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Name: "byK", Fields: []string{"k"}}))
 
 		for i := 0; i < docCount; i++ {
+			require.NoError(t, coll.Insert(ctx, statsDoc(i)))
+		}
+

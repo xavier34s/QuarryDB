@@ -40,3 +40,6 @@
   "pager.c:1080-1082": {
     "code": [],
     "note": "setGetterMethod — selects getPageMMap when no codec is installed. quarrydb has no separate mmap getter; the single getPage path reads via the OS file API and decrypts. Drift, intentional."
+  },
+  "pager.c:2290-2299": {
+    "code": [],
