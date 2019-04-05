@@ -46,3 +46,4 @@ func BenchmarkVindexSelectNeighbors(b *testing.B) {
 	db, ix, _ := buildBench(b, benchN, benchDim)
 	defer db.Close()
 	rtx, err := db.BeginRead()
+	if err != nil {

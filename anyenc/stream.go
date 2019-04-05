@@ -83,3 +83,4 @@ func (w *Writer) Write(v *Value) error {
 	// the way the Reader's does.
 	mark := len(w.buf)
 	w.buf = v.MarshalTo(w.buf)
+	n := len(w.buf) - mark

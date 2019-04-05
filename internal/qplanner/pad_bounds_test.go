@@ -37,3 +37,5 @@ func TestFinalizeIndexBounds_ForwardExclusiveStartPad(t *testing.T) {
 			{End: append(append([]byte{}, k...), 0xff), EndInclude: true},
 		}
 		idx.Bounds = in
+		finalizeIndexBounds(idx)
+		assert.Equal(t, in, idx.Bounds, "no exclusive Start: bounds returned as-is")

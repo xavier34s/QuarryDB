@@ -449,3 +449,4 @@ func TestOpenThroughOlderReadTx_IndexCreatedSince(t *testing.T) {
 			require.NoError(t, fx.IntegrityCheck(ctx))
 		})
 	}
+}
