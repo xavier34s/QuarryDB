@@ -27,3 +27,7 @@ func TestDistBytesMatchesDecode(t *testing.T) {
 				q := make([]float32, dim)
 				for i := range q {
 					q[i] = r.Float32()*2 - 1
+				}
+				qn := q
+				if normalize {
+					qn = normalizeInto(nil, q)

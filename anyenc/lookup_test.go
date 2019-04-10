@@ -23,3 +23,4 @@ func TestRawByPath(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "x", string(v.GetStringBytes()))
 	})
+
