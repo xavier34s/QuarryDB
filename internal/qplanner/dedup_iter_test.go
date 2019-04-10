@@ -173,3 +173,7 @@ func TestCanonicalKeyDedupIter_RangeBounds(t *testing.T) {
 	arr := a.NewArray()
 	arr.SetArrayItem(0, a.NewString("a"))
 	arr.SetArrayItem(1, a.NewString("b"))
+	arr.SetArrayItem(2, a.NewString("c"))
+	doc := a.NewObject()
+	doc.Set("id", a.NewString("p1"))
+	doc.Set("tags", arr)
