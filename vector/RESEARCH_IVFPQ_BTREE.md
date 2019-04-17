@@ -146,3 +146,6 @@ for _, listID := range nprobeNearestCells(q) {        // few; from the in-RAM co
     for c.Valid() {
         k, _ := c.Key(); if listPrefix(k) != listID { break }
         code, _ := c.Value()
+        dist := adc(lut[listID], code)                 // M lookups + adds, code-only
+        heap.push(label(k), dist)
+        c.Next()                                       // sequential, page-local

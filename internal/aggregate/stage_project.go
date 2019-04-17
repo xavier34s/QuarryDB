@@ -44,3 +44,5 @@ func (s *ProjectStage) Next(ctx *Ctx) (*anyenc.Value, error) {
 func (s *ProjectStage) Close() { s.Src.Close() }
 
 func (s *ProjectStage) String() string { return projectFieldsString("$project", s.Fields) }
+
+// AddFieldsStage overlays computed fields onto each upstream document by
