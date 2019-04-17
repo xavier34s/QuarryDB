@@ -49,3 +49,5 @@ LBB0_3:
 	WORD $0x54fffe69 // b.ls	.LBB0_3
 
 LBB0_4:
+	WORD $0x6b09017f // cmp	w11, w9
+	WORD $0x540001ca // b.ge	.LBB0_7
