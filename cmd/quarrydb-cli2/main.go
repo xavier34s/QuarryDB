@@ -18,3 +18,6 @@ func main() {
 	if *fVersion {
 		printVersion()
 		return
+	}
+	path := pflag.Arg(0)
+	if path == "" {
