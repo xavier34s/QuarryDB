@@ -437,3 +437,4 @@ func shmWriteCkptInfoForTest(wi *walIndex) {
 	for i := range wi.aReadMark {
 		wi.shmWriteReadMark(i, wi.aReadMark[i].Load())
 	}
+}

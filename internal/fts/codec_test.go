@@ -38,3 +38,4 @@ func TestChunk_MultiField_RoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, in, out)
 }
+
