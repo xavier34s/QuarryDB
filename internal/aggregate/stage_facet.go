@@ -72,3 +72,6 @@ type facetPipe struct {
 	copyRow   bool
 	rowParser anyenc.Parser
 }
+
+// FacetStage implements $facet: it consumes its entire input stream, feeding
+// each row to every sub-pipeline incrementally — streaming sub-stages process

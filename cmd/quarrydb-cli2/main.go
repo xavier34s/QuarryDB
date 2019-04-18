@@ -21,3 +21,7 @@ func main() {
 	}
 	path := pflag.Arg(0)
 	if path == "" {
+		fmt.Fprintln(os.Stderr, "db file is not provided")
+		printUsage()
+		os.Exit(1)
+	}

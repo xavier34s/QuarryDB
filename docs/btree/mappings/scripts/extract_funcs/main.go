@@ -110,3 +110,6 @@ func scanGo(dir string) ([]Entry, error) {
 		return nil
 	})
 	return out, err
+}
+
+func recvTypeString(expr ast.Expr) string {

@@ -24,3 +24,4 @@ func TestRawByPath(t *testing.T) {
 		assert.Equal(t, "x", string(v.GetStringBytes()))
 	})
 
+	t.Run("nested array", func(t *testing.T) {
