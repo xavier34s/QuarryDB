@@ -186,3 +186,7 @@ func TestCollection_Aggregate_IndexPushdown(t *testing.T) {
 }
 
 func TestCollection_Aggregate_ExprMatch(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Fields: []string{"cat"}}))

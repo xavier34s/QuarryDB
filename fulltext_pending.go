@@ -98,3 +98,6 @@ func (p *ftsPending) reset() {
 	} else {
 		p.tfArena = p.tfArena[:0]
 	}
+	p.count = 0
+}
+
