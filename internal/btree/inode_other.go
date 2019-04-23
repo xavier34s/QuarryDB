@@ -9,3 +9,6 @@ import "os"
 // lexical-path keying. On those targets quarrydb forces InProcess=true and
 // single-process operation anyway (hasMmapShm=false), so the symlink/hardlink
 // aliasing this guards against is not the same concern as on unix.
+func fileIdentityKey(_ os.FileInfo) (string, bool) {
+	return "", false
+}

@@ -543,3 +543,6 @@ func TestRemaining_SeekNearFastPathFallbackNext(t *testing.T) {
 	require.NoError(t, err)
 	ns, err := tx.CreateNamespace("t1")
 	require.NoError(t, err)
+	// Insert enough keys to have multiple leaf pages
+	for i := 0; i < 80; i++ {
+		key := make([]byte, 4)
