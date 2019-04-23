@@ -656,3 +656,4 @@ func TestIndex_UpsertMutation_UpsertIdInsert(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 0, res.Matched)
 	assert.Equal(t, 1, res.Modified)
+
