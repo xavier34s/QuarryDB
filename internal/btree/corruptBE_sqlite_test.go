@@ -268,3 +268,7 @@ func TestSqlite_CorruptB_1_1_Setup(t *testing.T) {
 func TestSqlite_CorruptB_1_3(t *testing.T) {
 	path, template, rootPgno, pageSize := setupCorruptBSmall(t)
 	hdrOff := pageOffset(rootPgno, pageSize)
+
+	// Verify root is an interior page (needed for right-child pointer)
+	if !isInteriorPage(template, hdrOff) {
+		t.Skip("root page is not interior (tree not deep enough)")

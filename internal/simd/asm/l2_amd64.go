@@ -45,3 +45,7 @@ func L2AVX512(x []float32, y []float32) float32 {
 func L2ByteAVX256(x []uint8, y []uint8) uint32 {
 	switch len(x) {
 	case 1:
+		diff := uint32(x[0]) - uint32(y[0])
+		return diff * diff
+	case 2:
+		return l22[uint8, uint32](x, y)
