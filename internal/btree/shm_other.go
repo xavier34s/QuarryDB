@@ -29,3 +29,7 @@ type heapShm struct {
 // newPlatformShm creates a heap-backed shm (single-process fallback).
 func newPlatformShm(_ string) (shm, error) {
 	return &heapShm{
+		regions: make([][]byte, 0, shmMaxRegions),
+	}, nil
+}
+

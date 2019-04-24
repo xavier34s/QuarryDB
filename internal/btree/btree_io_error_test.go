@@ -349,3 +349,4 @@ func TestIO_AllocateFromFreelist_TrunkCorrupt(t *testing.T) {
 
 	// allocateFromFreelist should fail with corrupt trunk
 	_, err = db.pager.allocateFromFreelist(0)
+	require.Error(t, err)

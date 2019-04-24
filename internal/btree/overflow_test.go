@@ -156,3 +156,4 @@ func TestOverflowCursor(t *testing.T) {
 			expectedVal := fmt.Appendf(nil, "val-%02d", i)
 			assert.Equal(t, expectedVal, v)
 		}
+		count++
