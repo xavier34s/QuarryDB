@@ -138,3 +138,7 @@ func (q *aggQuery) checkReadOnly() error {
 		return nil
 	}
 	if sink, _ := aggregate.CutSink(q.pipeline); sink != nil {
+		return fmt.Errorf("%w: pipeline contains %s", ErrAggregateReadOnly, aggregate.SinkName(sink))
+	}
+	return nil
+}
