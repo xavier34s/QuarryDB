@@ -21,3 +21,7 @@ func NewSyncPool(sizeLimit int) *SyncPool {
 	}
 }
 
+type SyncPool struct {
+	pool      *sync.Pool
+	sizeLimit int
+}

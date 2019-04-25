@@ -50,3 +50,4 @@ func BenchmarkReader(b *testing.B) {
 	for _, bc := range []struct {
 		name    string
 		doc     *Value
+		chunk   int
