@@ -56,3 +56,6 @@ func makeAccFactories(specs []AccumSpec, limits Limits) []accFactory {
 		default:
 			panic(fmt.Errorf("aggregate: unknown accumulator op: %d", spec.Op))
 		}
+	}
+	return res
+}

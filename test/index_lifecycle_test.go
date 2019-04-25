@@ -1,0 +1,547 @@
+package test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math/rand"
+	"os"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	quarrydb "github.com/xavier34s/QuarryDB/v2"
+	"github.com/xavier34s/QuarryDB/v2/anyenc"
+	"github.com/xavier34s/QuarryDB/v2/query"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// --- from index_collection_lifecycle_test.go ---
+
+func TestIndex_CollLifecycle_RenamePreservesIndexes(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "original")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}, Unique: true}))
+
+	for i := range 10 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(
+			fmt.Sprintf(`{"id":%d,"a":%d}`, i, i*10),
+		)))
+	}
+
+	// Rename collection
+	require.NoError(t, coll.Rename(ctx, "renamed"))
+	assert.Equal(t, "renamed", coll.Name())
+
+	// Indexes should still be accessible
+	indexes := coll.GetIndexes()
+	require.Len(t, indexes, 1)
+	assert.Equal(t, "a", indexes[0].Info().Name)
+	assert.True(t, indexes[0].Info().Unique)
+	assertIndexLen(t, indexes[0], 10)
+
+	// Queries should still work
+	count, err := coll.Find(`{"a":50}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 1, count)
+
+	// Unique constraint should still hold
+	err = coll.Insert(ctx, anyenc.MustParseJson(`{"id":99,"a":0}`))
+	require.ErrorIs(t, err, quarrydb.ErrUniqueConstraint)
+}
+
+func TestIndex_CollLifecycle_DropRemovesAllIndexes(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"b"}, Unique: true}))
+
+	for i := range 10 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(
+			fmt.Sprintf(`{"id":%d,"a":%d,"b":%d}`, i, i, i*2),
+		)))
+	}
+
+	// Drop the collection
+	require.NoError(t, coll.Drop(ctx))
+
+	// Verify collection no longer exists
+	_, err = fx.OpenCollection(ctx, "test")
+	require.ErrorIs(t, err, quarrydb.ErrCollectionNotFound)
+
+	// Stats should show no collections or indexes
+	stats, err := fx.Stats(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 0, stats.CollectionsCount)
+	assert.Equal(t, 0, stats.IndexesCount)
+}
+
+func TestIndex_CollLifecycle_MultipleCollectionsSeparateIndexes(t *testing.T) {
+	fx := newFixture(t)
+
+	// Create two collections with different indexes
+	coll1, err := fx.CreateCollection(ctx, "users")
+	require.NoError(t, err)
+	require.NoError(t, coll1.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"email"}, Unique: true}))
+
+	coll2, err := fx.CreateCollection(ctx, "products")
+	require.NoError(t, err)
+	require.NoError(t, coll2.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"price"}}))
+	require.NoError(t, coll2.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"category"}}))
+
+	// Insert into both
+	require.NoError(t, coll1.Insert(ctx,
+		anyenc.MustParseJson(`{"id":1,"email":"a@b.com","name":"Alice"}`),
+		anyenc.MustParseJson(`{"id":2,"email":"c@d.com","name":"Bob"}`),
+	))
+	require.NoError(t, coll2.Insert(ctx,
+		anyenc.MustParseJson(`{"id":1,"price":100,"category":"A"}`),
+		anyenc.MustParseJson(`{"id":2,"price":200,"category":"B"}`),
+		anyenc.MustParseJson(`{"id":3,"price":150,"category":"A"}`),
+	))
+
+	// Each collection has its own indexes
+	assert.Len(t, coll1.GetIndexes(), 1)
+	assert.Len(t, coll2.GetIndexes(), 2)
+
+	// Unique constraint on coll1 doesn't affect coll2
+	err = coll1.Insert(ctx, anyenc.MustParseJson(`{"id":3,"email":"a@b.com"}`))
+	require.ErrorIs(t, err, quarrydb.ErrUniqueConstraint)
+
+	// coll2 has no unique constraint — duplicates allowed
+	require.NoError(t, coll2.Insert(ctx, anyenc.MustParseJson(`{"id":4,"price":100,"category":"A"}`)))
+
+	// Dropping coll1 doesn't affect coll2
+	require.NoError(t, coll1.Drop(ctx))
+	assertCollCount(t, coll2, 4)
+	assert.Len(t, coll2.GetIndexes(), 2)
+
+	// coll2 queries still work
+	count, err := coll2.Find(`{"category":"A"}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 3, count)
+}
+
+func TestIndex_CollLifecycle_CloseAndReopen(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+
+	for i := range 15 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(
+			fmt.Sprintf(`{"id":%d,"a":%d}`, i, i%5),
+		)))
+	}
+
+	// Close the collection
+	require.NoError(t, coll.Close())
+
+	// Reopen via OpenCollection
+	coll2, err := fx.OpenCollection(ctx, "test")
+	require.NoError(t, err)
+
+	// Index should be present
+	indexes := coll2.GetIndexes()
+	require.Len(t, indexes, 1)
+	assert.Equal(t, "a", indexes[0].Info().Name)
+	assertIndexLen(t, indexes[0], 15)
+
+	// Queries work
+	count, err := coll2.Find(`{"a":3}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 3, count)
+
+	explain, err := coll2.Find(`{"a":3}`).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan")
+}
+
+func TestIndex_CollLifecycle_DropOneCollectionKeepsOther(t *testing.T) {
+	fx := newFixture(t)
+
+	coll1, err := fx.CreateCollection(ctx, "keep")
+	require.NoError(t, err)
+	require.NoError(t, coll1.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+
+	coll2, err := fx.CreateCollection(ctx, "drop_me")
+	require.NoError(t, err)
+	require.NoError(t, coll2.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"x"}}))
+
+	for i := range 10 {
+		require.NoError(t, coll1.Insert(ctx, anyenc.MustParseJson(
+			fmt.Sprintf(`{"id":%d,"a":%d}`, i, i),
+		)))
+		require.NoError(t, coll2.Insert(ctx, anyenc.MustParseJson(
+			fmt.Sprintf(`{"id":%d,"x":%d}`, i, i*2),
+		)))
+	}
+
+	// Drop coll2
+	require.NoError(t, coll2.Drop(ctx))
+
+	// coll1 still fully functional
+	assertCollCount(t, coll1, 10)
+	assertIndexLen(t, coll1.GetIndexes()[0], 10)
+
+	count, err := coll1.Find(`{"a":5}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 1, count)
+
+	// Can insert into coll1
+	require.NoError(t, coll1.Insert(ctx, anyenc.MustParseJson(`{"id":99,"a":99}`)))
+	assertCollCount(t, coll1, 11)
+	assertIndexLen(t, coll1.GetIndexes()[0], 11)
+}
+
+func TestIndex_CollLifecycle_RecreateAfterDrop(t *testing.T) {
+	fx := newFixture(t)
+
+	// Create, populate, drop
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}, Unique: true}))
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"a":42}`)))
+	require.NoError(t, coll.Drop(ctx))
+
+	// Recreate with same name
+	coll2, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+
+	// No indexes should exist on fresh collection
+	assert.Len(t, coll2.GetIndexes(), 0)
+	assertCollCount(t, coll2, 0)
+
+	// Can create same index again
+	require.NoError(t, coll2.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}, Unique: true}))
+	require.NoError(t, coll2.Insert(ctx, anyenc.MustParseJson(`{"id":1,"a":42}`)))
+	require.NoError(t, coll2.Insert(ctx, anyenc.MustParseJson(`{"id":2,"a":43}`)))
+
+	assertCollCount(t, coll2, 2)
+	assertIndexLen(t, coll2.GetIndexes()[0], 2)
+}
+
+func TestIndex_CollLifecycle_RenameUpdatesMetadata(t *testing.T) {
+	fx := newFixture(t)
+
+	coll, err := fx.CreateCollection(ctx, "old_name")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"a":1}`)))
+
+	require.NoError(t, coll.Rename(ctx, "new_name"))
+	assert.Equal(t, "new_name", coll.Name())
+
+	// GetCollectionNames should show only the new name
+	names, err := fx.GetCollectionNames(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"new_name"}, names)
+
+	// Data and index accessible through renamed collection
+	assertCollCount(t, coll, 1)
+	assert.Len(t, coll.GetIndexes(), 1)
+
+	count, err := coll.Find(`{"a":1}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 1, count)
+}
+
+// --- Coverage tests from collection_backfill_coverage_test.go ---
+
+// TestCollection_Backfill_Coverage_IndexAfterInsert verifies that when
+// EnsureIndex is called after 1K docs have been inserted, every existing
+// doc is backfilled into the new index and queries using the new index
+// return all pre-existing rows.
+func TestCollection_Backfill_Coverage_IndexAfterInsert(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+
+	const n = 1000
+	// Insert first, without any index on "a".
+	docs := make([]*anyenc.Value, n)
+	for i := 0; i < n; i++ {
+		docs[i] = anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d}`, i, i))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+	assertCollCount(t, coll, n)
+
+	// No index yet.
+	require.Len(t, coll.GetIndexes(), 0)
+
+	// Create the index AFTER the data is already present.
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+	require.Len(t, coll.GetIndexes(), 1)
+
+	// The new index must be fully populated.
+	assertIndexLen(t, coll.GetIndexes()[0], n)
+
+	// Every pre-existing document must be findable via an index-driven query.
+	for _, probe := range []int{0, 1, 42, 500, 999} {
+		count, err := coll.Find(fmt.Sprintf(`{"a":%d}`, probe)).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, 1, count, "a=%d should be found via the new index", probe)
+	}
+
+	// And the planner should actually pick the new index for a point lookup
+	// on this field — otherwise the backfill would be silently dead weight.
+	explain, err := coll.Find(`{"a":500}`).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "Index", "planner should use the backfilled index")
+
+	// Range query across the full backfilled range returns exactly n docs.
+	count, err := coll.Find(fmt.Sprintf(`{"a":{"$gte":0,"$lt":%d}}`, n)).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, n, count, "full range should hit every backfilled entry")
+}
+
+// --- from index_persistence_test.go ---
+
+func TestIndex_Persistence_IndexSurvivesRestart(t *testing.T) {
+	skipIfInMemory(t, "the database is closed and reopened")
+	tmpDir, err := os.MkdirTemp("", "idx-persist-*")
+	require.NoError(t, err)
+	defer os.RemoveAll(tmpDir)
+
+	// Phase 1: create collection, index, insert data
+	fx1 := newFixturePath(t, tmpDir)
+	coll, err := fx1.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+
+	for i := range 20 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d}`, i, i%5))))
+	}
+	assertIndexLen(t, coll.GetIndexes()[0], 20)
+	require.NoError(t, fx1.Close())
+
+	// Phase 2: reopen and verify
+	fx2 := newFixturePath(t, tmpDir)
+	coll2, err := fx2.OpenCollection(ctx, "test")
+	require.NoError(t, err)
+
+	indexes := coll2.GetIndexes()
+	require.Len(t, indexes, 1)
+	assert.Equal(t, "a", indexes[0].Info().Name)
+
+	assertIndexLen(t, indexes[0], 20)
+	assertCollCount(t, coll2, 20)
+
+	// Query should use the index
+	count, err := coll2.Find(`{"a":3}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 4, count)
+
+	explain, err := coll2.Find(`{"a":3}`).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan")
+}
+
+func TestIndex_Persistence_DataIntactAfterReopen(t *testing.T) {
+	skipIfInMemory(t, "the database is closed and reopened")
+	tmpDir, err := os.MkdirTemp("", "idx-persist-data-*")
+	require.NoError(t, err)
+	defer os.RemoveAll(tmpDir)
+
+	// Phase 1: insert 100 docs with index
+	fx1 := newFixturePath(t, tmpDir)
+	coll, err := fx1.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+
+	for i := range 100 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(
+			fmt.Sprintf(`{"id":%d,"a":%d,"b":%d}`, i, i%10, i*3),
+		)))
+	}
+
+	// Record expected counts before close
+	countAll, err := coll.Find(nil).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 100, countAll)
+
+	countA5, err := coll.Find(`{"a":5}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 10, countA5)
+
+	countRange, err := coll.Find(`{"a":{"$gte":3,"$lte":7}}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 50, countRange)
+
+	require.NoError(t, fx1.Close())
+
+	// Phase 2: reopen, verify all counts match
+	fx2 := newFixturePath(t, tmpDir)
+	coll2, err := fx2.OpenCollection(ctx, "test")
+	require.NoError(t, err)
+
+	assertCollCount(t, coll2, 100)
+	assertIndexLen(t, coll2.GetIndexes()[0], 100)
+
+	count, err := coll2.Find(`{"a":5}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 10, count)
+
+	count, err = coll2.Find(`{"a":{"$gte":3,"$lte":7}}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 50, count)
+
+	// Verify a specific document
+	doc, err := coll2.FindId(ctx, 42)
+	require.NoError(t, err)
+	assert.Equal(t, `{"id":42,"a":2,"b":126}`, doc.Value().String())
+
+	// Verify sort order via index
+	vals := collectField(t, coll2.Find(`{"a":7}`).Sort("a"), "a")
+	assert.Len(t, vals, 10)
+
+	explain, err := coll2.Find(`{"a":7}`).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan")
+}
+
+func TestIndex_Persistence_UniqueConstraintAfterReopen(t *testing.T) {
+	skipIfInMemory(t, "the database is closed and reopened")
+	tmpDir, err := os.MkdirTemp("", "idx-persist-uniq-*")
+	require.NoError(t, err)
+	defer os.RemoveAll(tmpDir)
+
+	// Phase 1: create unique index and insert data
+	fx1 := newFixturePath(t, tmpDir)
+	coll, err := fx1.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"email"}, Unique: true}))
+
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"email":"alice@test.com"}`)))
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":2,"email":"bob@test.com"}`)))
+	require.NoError(t, fx1.Close())
+
+	// Phase 2: reopen, unique constraint should still hold
+	fx2 := newFixturePath(t, tmpDir)
+	coll2, err := fx2.OpenCollection(ctx, "test")
+	require.NoError(t, err)
+
+	indexes := coll2.GetIndexes()
+	require.Len(t, indexes, 1)
+	assert.True(t, indexes[0].Info().Unique)
+
+	// Duplicate should fail
+	err = coll2.Insert(ctx, anyenc.MustParseJson(`{"id":3,"email":"alice@test.com"}`))
+	require.ErrorIs(t, err, quarrydb.ErrUniqueConstraint)
+
+	// New unique value should succeed
+	require.NoError(t, coll2.Insert(ctx, anyenc.MustParseJson(`{"id":3,"email":"carol@test.com"}`)))
+	assertCollCount(t, coll2, 3)
+}
+
+func TestIndex_Persistence_SparseIndexAfterReopen(t *testing.T) {
+	skipIfInMemory(t, "the database is closed and reopened")
+	tmpDir, err := os.MkdirTemp("", "idx-persist-sparse-*")
+	require.NoError(t, err)
+	defer os.RemoveAll(tmpDir)
+
+	// Phase 1: create sparse index
+	fx1 := newFixturePath(t, tmpDir)
+	coll, err := fx1.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}, Sparse: true}))
+
+	require.NoError(t, coll.Insert(ctx,
+		anyenc.MustParseJson(`{"id":1,"a":10}`),
+		anyenc.MustParseJson(`{"id":2,"b":20}`),
+		anyenc.MustParseJson(`{"id":3,"a":30}`),
+	))
+	assertIndexLen(t, coll.GetIndexes()[0], 2)
+	require.NoError(t, fx1.Close())
+
+	// Phase 2: reopen, sparse behavior intact
+	fx2 := newFixturePath(t, tmpDir)
+	coll2, err := fx2.OpenCollection(ctx, "test")
+	require.NoError(t, err)
+
+	indexes := coll2.GetIndexes()
+	require.Len(t, indexes, 1)
+	assert.True(t, indexes[0].Info().Sparse)
+
+	assertIndexLen(t, indexes[0], 2)
+	assertCollCount(t, coll2, 3)
+
+	// Insert without field — should not grow index
+	require.NoError(t, coll2.Insert(ctx, anyenc.MustParseJson(`{"id":4,"c":40}`)))
+	assertIndexLen(t, indexes[0], 2)
+
+	// Insert with field — should grow index
+	require.NoError(t, coll2.Insert(ctx, anyenc.MustParseJson(`{"id":5,"a":50}`)))
+	assertIndexLen(t, indexes[0], 3)
+}
+
+func TestIndex_Persistence_CompoundIndexAfterReopen(t *testing.T) {
+	skipIfInMemory(t, "the database is closed and reopened")
+	tmpDir, err := os.MkdirTemp("", "idx-persist-compound-*")
+	require.NoError(t, err)
+	defer os.RemoveAll(tmpDir)
+
+	// Phase 1: compound index with mixed directions
+	fx1 := newFixturePath(t, tmpDir)
+	coll, err := fx1.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a", "-b"}}))
+
+	for i := range 50 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(
+			fmt.Sprintf(`{"id":%d,"a":%d,"b":%d}`, i, i%5, i%7),
+		)))
+	}
+	require.NoError(t, fx1.Close())
+
+	// Phase 2: reopen, verify compound index works
+	fx2 := newFixturePath(t, tmpDir)
+	coll2, err := fx2.OpenCollection(ctx, "test")
+	require.NoError(t, err)
+
+	indexes := coll2.GetIndexes()
+	require.Len(t, indexes, 1)
+	assert.Equal(t, []string{"a", "-b"}, indexes[0].Info().Fields)
+
+	// Query using prefix of compound index
+	count, err := coll2.Find(`{"a":2}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 10, count)
+
+	explain, err := coll2.Find(`{"a":2}`).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan")
+}
+
+func TestIndex_Persistence_CreateIndexOnExistingDataAfterReopen(t *testing.T) {
+	skipIfInMemory(t, "the database is closed and reopened")
+	tmpDir, err := os.MkdirTemp("", "idx-persist-create-*")
+	require.NoError(t, err)
+	defer os.RemoveAll(tmpDir)
+
+	// Phase 1: insert data without index
+	fx1 := newFixturePath(t, tmpDir)
+	coll, err := fx1.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	for i := range 30 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(
+			fmt.Sprintf(`{"id":%d,"a":%d}`, i, i%6),
+		)))
+	}
+	require.NoError(t, fx1.Close())
+
+	// Phase 2: reopen, create index on existing data
+	fx2 := newFixturePath(t, tmpDir)
+	coll2, err := fx2.OpenCollection(ctx, "test")
+	require.NoError(t, err)
+
+	require.NoError(t, coll2.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+	indexes := coll2.GetIndexes()
+	require.Len(t, indexes, 1)
+	assertIndexLen(t, indexes[0], 30)
+
+	// Query uses the newly created index
