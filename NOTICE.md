@@ -27,3 +27,5 @@ attribution is required. It is recorded here for transparency.
 
 SQLite is a trademark of Hipp, Wyrick & Company, Inc. QuarryDB is not
 affiliated with or endorsed by them.
+
+---
