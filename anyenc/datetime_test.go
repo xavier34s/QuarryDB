@@ -48,3 +48,6 @@ func TestDateTime_EncodedOrder(t *testing.T) {
 		time.Date(1799, 1, 1, 0, 0, 0, 0, time.UTC).UnixMilli(),
 		-1,
 		0,
+		1,
+		time.Date(2026, 8, 5, 0, 0, 0, 0, time.UTC).UnixMilli(),
+		1 << 62,

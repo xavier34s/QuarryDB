@@ -12,3 +12,5 @@ import (
 func init() {
 	switch {
 	case cpu.X86.HasAVX512 && cpu.X86.HasAMXBF16:
+		dotImpl = asm.DotAVX512
+		l2Impl = asm.L2AVX512

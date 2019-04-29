@@ -46,3 +46,7 @@ func main() {
 		log.Fatalf("unable to insert document: %v", err)
 	}
 
+	// batch insert
+	if err = coll.Insert(ctx,
+		anyenc.MustParseJson(`{"id":3, "name": "Alex"}`),
+		anyenc.MustParseJson(`{"id":4, "name": "rob"}`),
