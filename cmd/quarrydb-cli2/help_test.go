@@ -20,3 +20,5 @@ var helpExampleData = []string{
 		`{"id":"o1","customerId":"c1","status":"paid","total":42.5,"items":["pen","ink"],"placed":"2026-08-30"},` +
 		`{"id":"o2","customerId":"c2","status":"open","total":12,"items":["pen"],"placed":"2026-09-02"},` +
 		`{"id":"o3","customerId":"c1","status":"open","total":99.9,"items":["desk","pen"],"placed":"2026-09-05"},` +
+		`{"id":"o4","customerId":"c3","status":"cancelled","total":5,"items":["ink"],"placed":"2026-09-06"},` +
+		`{"id":"o5","customerId":"c2","status":"paid","total":30,"items":["paper","pen"],"placed":"2026-09-10"})`,
