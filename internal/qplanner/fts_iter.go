@@ -42,3 +42,6 @@ type FtsSearchFunc func(tx *btree.ReadTx) (FtsCandidateStream, error)
 // predicate is enforced either by an FtsIter source (driver form) or by an
 // FtsProbeIter over another access path (probe form); buildTextPlan picks the
 // cheaper by cost.
+type FtsQuerySpec struct {
+	Search FtsSearchFunc
+	// Probe opens the per-document verifier for the probe form; nil means only
