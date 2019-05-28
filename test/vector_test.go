@@ -479,3 +479,6 @@ func driftedRecallMode(t *testing.T, collName string, compactRatio float64, manu
 // (every probed record is scored exactly), so the frozen index is the floor the
 // rebuilt one must hold, not a loss it must recover.
 func TestVectorMode_IVFSQ_AutoRebuild(t *testing.T) {
+	frozen := driftedRecall(t, "frozen", 0)     // no auto-rebuild
+	rebuilt := driftedRecall(t, "rebuilt", 0.5) // auto-rebuild on drift ≥ 0.5
+	t.Logf("recall on drifted cluster: frozen=%.3f, auto-rebuilt=%.3f", frozen, rebuilt)

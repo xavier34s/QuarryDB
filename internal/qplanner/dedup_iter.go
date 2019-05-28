@@ -79,3 +79,4 @@ func (it *CanonicalKeyDedupIter) Next() (key []byte, docId []byte, multiKey bool
 		// the duplicates so the consumer sees a clean unique stream.
 		key, docId, _, err = it.Source.Next()
 		if err != nil || docId == nil {
+			return nil, nil, false, err

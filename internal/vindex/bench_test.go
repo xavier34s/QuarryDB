@@ -47,3 +47,7 @@ func BenchmarkVindexSelectNeighbors(b *testing.B) {
 	defer db.Close()
 	rtx, err := db.BeginRead()
 	if err != nil {
+		b.Fatal(err)
+	}
+	defer rtx.Rollback()
+
