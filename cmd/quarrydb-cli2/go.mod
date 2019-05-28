@@ -4,3 +4,6 @@ go 1.26.0
 
 require (
 	github.com/xavier34s/QuarryDB/v2 v2.4.0
+	github.com/fatih/color v1.19.0
+	github.com/peterh/liner v1.2.3
+	github.com/robertkrimen/otto v0.5.1

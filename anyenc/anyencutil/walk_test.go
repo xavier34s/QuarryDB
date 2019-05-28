@@ -31,3 +31,6 @@ func TestWalk(t *testing.T) {
 	})
 	t.Run("rewrite key", func(t *testing.T) {
 		v := anyenc.MustParseJson(`{"a":1}`)
+		require.NoError(t, Walk(a, v, []string{"a"}, true, func(prevValue *anyenc.Value, value *anyenc.Value) (res *anyenc.Value, err error) {
+			assert.Equal(t, `{"a":1}`, prevValue.String())
+			assert.Equal(t, `1`, value.String())

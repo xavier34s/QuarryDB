@@ -3,3 +3,4 @@
 DIST := dist
 
 build:
+	mkdir -p $(DIST)

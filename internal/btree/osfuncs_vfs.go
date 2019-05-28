@@ -26,3 +26,6 @@ func SetVFS(vfs VFS) {
 		osRemove = vfs.Remove
 	}
 	if vfs.Fdatasync != nil {
+		fdatasync = vfs.Fdatasync
+	}
+}
