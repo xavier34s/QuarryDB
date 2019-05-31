@@ -20,3 +20,6 @@ TEXT ·l2_sve(SB), $0-32
 	WORD $0x04603003    // mov	z3.d, z0.d
 	WORD $0x04603001    // mov	z1.d, z0.d
 	WORD $0x14000028    // b	.LBB0_5
+
+LBB0_2:
+	WORD $0x25b8c001 // mov	z1.s, #0

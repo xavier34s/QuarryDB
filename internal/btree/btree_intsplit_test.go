@@ -196,3 +196,5 @@ func TestIntSplit_NonPathRandomOrderSplits(t *testing.T) {
 
 func TestIntSplit_OverflowInteriorKey(t *testing.T) {
 	db := tempDBWithPageSize(t, 512)
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
