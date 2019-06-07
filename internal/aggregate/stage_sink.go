@@ -71,3 +71,7 @@ func (OutSpec) stageSpec()   {}
 
 func (s MergeSpec) String() string {
 	return fmt.Sprintf(`$merge {"into":%q,"on":"id","whenMatched":%q,"whenNotMatched":%q}`,
+		s.Into, s.WhenMatched, s.WhenNotMatched)
+}
+
+func (s OutSpec) String() string { return fmt.Sprintf("$out %q", s.Coll) }
