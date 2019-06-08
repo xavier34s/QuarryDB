@@ -19,3 +19,5 @@
       "name": "sort asc",
       "sort": ["score"],
       "expectedIds": [2, 6, 0, 4, 1, 3, 5]
+    },
+    {

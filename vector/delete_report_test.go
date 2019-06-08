@@ -40,3 +40,7 @@ func TestTombstoneLatencyReport(t *testing.T) {
 	}
 	recallVs := func(live map[uint64]bool) float64 {
 		brute := NewBrute(dim, L2)
+		for i := range vecs {
+			if live == nil || live[keys[i]] {
+				brute.Add(keys[i], vecs[i])
+			}
