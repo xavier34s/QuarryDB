@@ -350,3 +350,4 @@ func TestCollQuery_Explain(t *testing.T) {
 			}
 		}
 		builder.WriteString("]}}")
+		result := builder.String()
