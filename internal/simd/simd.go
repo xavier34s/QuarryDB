@@ -1,0 +1,18 @@
+// Package simd is quarrydb's single home for vector distance math.
+//
+// It wraps the vendored, hand-written SIMD kernels in internal/simd/asm
+// (dot-product and L2 for amd64 AVX2/AVX512 and arm64 NEON/SVE, float32 and
+// int8) behind a small, portable API. Runtime CPU dispatch happens once in an
+// arch-specific init (dispatch_*.go); when no SIMD kernel is available — wasm,
+// 386, or an x86 without AVX2 (e.g. pre-Haswell Ivy Bridge) — the pure-Go
+// fallbacks in fallback.go are used, which beat a naive scalar loop.
+//
+// This package replaces the former github.com/viterin/vek/vek32 dependency,
+// which was amd64+AVX2-only and fell back to slow portable Go on arm64.
+package simd
+
+import "math"
+
+// dotImpl and l2Impl are the active kernels, selected once per process by the
+// arch-specific init(). l2Impl returns the SQUARED L2 distance.
+var (

@@ -23,3 +23,5 @@ type IndexFilterIter struct {
 
 func (it *IndexFilterIter) Next() (key []byte, docId []byte, multiKey bool, err error) {
 	for {
+		key, docId, multiKey, err = it.Source.Next()
+		if err != nil || docId == nil {
