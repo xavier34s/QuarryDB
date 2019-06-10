@@ -52,3 +52,6 @@ LBB0_6:
 	WORD $0x4e24cc20 // fmla	v0.4s, v1.4s, v4.4s
 	WORD $0x54fffd88 // b.hi	.LBB0_6
 	WORD $0x4e0c0401 // dup	v1.4s, v0.s[1]
+	WORD $0x4e140402 // dup	v2.4s, v0.s[2]
+	WORD $0x4e21d401 // fadd	v1.4s, v0.4s, v1.4s
+	WORD $0x4e1c0400 // dup	v0.4s, v0.s[3]

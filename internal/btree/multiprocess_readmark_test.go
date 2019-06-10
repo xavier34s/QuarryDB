@@ -48,3 +48,4 @@ func mpMarkOpts() Options {
 	return Options{
 		PageSize:              4096,
 		CacheSize:             2000,
+		InProcess:             false,

@@ -149,3 +149,7 @@ func TestBackup_Step_BatchedCopy(t *testing.T) {
 	for i := 0; i < 300; i++ {
 		require.NoError(t, stx.Put(ns, fmt.Appendf(nil, "k-%04d", i), fat))
 	}
+	require.NoError(t, stx.Commit())
+	require.NoError(t, src.Checkpoint(CheckpointFull))
+
+	b, err := dst.BackupInit(src)

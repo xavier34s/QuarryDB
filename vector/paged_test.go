@@ -38,3 +38,6 @@ func TestPagedMatchesMemory(t *testing.T) {
 		require.Equal(t, len(mem), len(pag))
 		for j := range mem {
 			require.Equal(t, mem[j].Key, pag[j].Key, "result mismatch")
+			require.InDelta(t, mem[j].Distance, pag[j].Distance, 1e-4)
+		}
+	}
