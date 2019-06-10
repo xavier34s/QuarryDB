@@ -23,3 +23,5 @@ import (
 // (whole-file, per-file-description) instead of byte-range fcntl. flock
 // semantics dodge POSIX fcntl's "close any fd releases all locks on inode"
 // gotcha when two goroutines in the same process open the same DB path.
+//
+// Simplified state machine (vs. SQLite's 5-state NO/SHARED/RESERVED/PENDING/
