@@ -376,3 +376,7 @@ func (e *Comp) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 		})
 	case CompOpGte:
 		return bs.Append(Bound{
+			Start:        ev,
+			StartInclude: true,
+			End:          tagBound[bracketHi(ev[0])],
+			endEdge:      true,

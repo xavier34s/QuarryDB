@@ -50,3 +50,7 @@ func (l *hnswLayer) entry() *hnswNode {
 // reproducible benchmarks; pass 0 for a fixed default seed.
 func NewHNSW(dim int, m Metric, seed int64) *HNSW {
 	return &HNSW{
+		M:        16,
+		Ml:       0.25,
+		EfSearch: 20,
+		dim:      dim,
