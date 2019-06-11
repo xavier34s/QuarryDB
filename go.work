@@ -5,3 +5,4 @@ go 1.26.0
 // Ignored by `go install <module>@<version>`, which uses the pinned require.
 use (
 	.
+	./cmd/any-store-cli2

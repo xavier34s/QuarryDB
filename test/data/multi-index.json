@@ -17,3 +17,6 @@
       "cond": {"score": 10, "age": 70},
       "expectedIds": [5]
     },
+    {
+      "cond": {"score": 10, "age": 30},
+      "expectedIds": [3]
