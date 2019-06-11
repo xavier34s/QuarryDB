@@ -25,3 +25,4 @@ func TestDeriveKey_DifferentSaltDifferentKey(t *testing.T) {
 	if bytes.Equal(k1, k2) {
 		t.Fatalf("different salts produced same key")
 	}
+}
