@@ -284,3 +284,7 @@ func TestIndex_UniqueSparse_CreateUniqueOnExistingDuplicates(t *testing.T) {
 		anyenc.MustParseJson(`{"id":2,"a":5}`),
 	))
 
+	// Attempting to create unique index should fail
+	err = coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}, Unique: true})
+	require.Error(t, err)
+

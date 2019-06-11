@@ -50,3 +50,7 @@ func TestComp_VectorIsNotOrdered(t *testing.T) {
 		{"ne vector vs absent field", `{"nosuchfield":{"$ne":{"$vector":[1,2,3]}}}`, true},
 
 		// --- $exists is unaffected ---
+		{"exists on vector field", `{"v":{"$exists":true}}`, true},
+
+		// --- the one behaviour Rule V WIDENS, pinned deliberately ---
+		//

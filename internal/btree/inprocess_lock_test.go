@@ -51,3 +51,6 @@ func TestInProcess_CrossProcessLockRejected(t *testing.T) {
 
 // TestInProcess_SameProcessDoubleOpenRejected: a second open of the same
 // in-process DB within this process is rejected with the established
+// ErrDatabaseOpen (the openDBs guard), distinct from the cross-process error.
+func TestInProcess_SameProcessDoubleOpenRejected(t *testing.T) {
+	dir := t.TempDir()
