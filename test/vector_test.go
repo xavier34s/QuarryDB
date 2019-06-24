@@ -482,3 +482,4 @@ func TestVectorMode_IVFSQ_AutoRebuild(t *testing.T) {
 	frozen := driftedRecall(t, "frozen", 0)     // no auto-rebuild
 	rebuilt := driftedRecall(t, "rebuilt", 0.5) // auto-rebuild on drift ≥ 0.5
 	t.Logf("recall on drifted cluster: frozen=%.3f, auto-rebuilt=%.3f", frozen, rebuilt)
+	assert.GreaterOrEqual(t, rebuilt, frozen, "auto-rebuild must not cost recall")

@@ -140,3 +140,4 @@ func shmRegionsPerMap() int {
 // pager.open prevents that for the live file: it registers the DB in openDBs
 // as soon as the DB fd is open and before the WAL open reaches here, so a
 // same-process second open of that file is refused without
+// opening this file — the analog of SQLite's per-inode unixShmNode singleton,

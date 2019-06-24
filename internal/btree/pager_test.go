@@ -1481,3 +1481,5 @@ func TestWalChecksumNative_ShortData(t *testing.T) {
 // ============================================================
 // newWalIndex — mmap path (90.9%)
 // ============================================================
+
+func TestNewWalIndex_PlatformShm(t *testing.T) {
