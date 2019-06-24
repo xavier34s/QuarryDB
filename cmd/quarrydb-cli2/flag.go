@@ -12,3 +12,5 @@ var (
 	fHelp    = pflag.BoolP("help", "h", false, "print help")
 )
 
+// longFlagNames lists the multi-char flag names that users may reasonably
+// type with a single dash (e.g. -exec). pflag is GNU-style and would

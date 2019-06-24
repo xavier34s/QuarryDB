@@ -57,3 +57,5 @@ func (c *cksumCodec) SetVerify(on bool) {
 		c.verify.Store(0)
 	}
 }
+
+// VerifyOn reports the current verify-on-read state.
