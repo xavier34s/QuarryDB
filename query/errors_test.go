@@ -80,3 +80,4 @@ func TestParseError(t *testing.T) {
 			json: `{"$and":[1]}`,
 			wantPath: "$and.0",
 			wantReason: "query filter must be an object",
+		},
