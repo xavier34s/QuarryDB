@@ -77,3 +77,6 @@ func (fx *fixture) finish() {
 	}
 	if fx.tmpDir != "" {
 		_ = os.RemoveAll(fx.tmpDir)
+	}
+}
+
