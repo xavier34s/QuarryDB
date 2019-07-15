@@ -80,3 +80,4 @@ shadow in-memory structure that can diverge from disk.
 
 | Technique | What it is | Lever |
 |---|---|---|
+| **HNSW btree-resident graph** | the whole ANN graph in the btree | crash-safe, multi-proc, no rebuild on open |

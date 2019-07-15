@@ -83,3 +83,6 @@ func TestSqlite_WAL9(t *testing.T) {
 	})
 
 	// --- wal9-1.2 (lines 36-59) ---
+	// Original: BEGIN; INSERT INTO t VALUES(randomblob(100));
+	//           then 17 times: INSERT INTO t SELECT randomblob(100) FROM t;
+	//           COMMIT;

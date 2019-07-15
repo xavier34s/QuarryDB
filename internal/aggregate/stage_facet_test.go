@@ -49,3 +49,6 @@ func TestFacetStage(t *testing.T) {
 	t.Run("mutating facet does not leak into siblings", func(t *testing.T) {
 		// "mut" overlays/unwinds its (private) rows; "raw", driven after it
 		// each round, must see the pristine shared documents.
+		got := runPipeline(t, newSliceSource(rows...), `[{"$facet": {
+			"mut": [{"$addFields": {"z": 1}}, {"$unwind": "$tags"}, {"$count": "n"}],
+			"raw": [{"$project": {"id": 1, "tags": 1}}]
