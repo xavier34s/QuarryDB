@@ -51,3 +51,5 @@ func TestShmHashTableCollision(t *testing.T) {
 	wi, err := newWalIndex("", true)
 	require.NoError(t, err)
 	defer wi.close(false)
+
+	// Insert many pages to force hash collisions
