@@ -101,3 +101,6 @@ func (p *ftsPending) reset() {
 	p.count = 0
 }
 
+// getChunk pops a recycled pendingChunk or makes a fresh one.
+func (p *ftsPending) getChunk() *pendingChunk {
+	if n := len(p.free); n > 0 {

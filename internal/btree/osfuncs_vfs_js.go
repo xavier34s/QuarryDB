@@ -11,3 +11,6 @@ import "os"
 //
 // This init runs after osfuncs_vfs.go's var block (Go initializes package
 // vars before running init functions; init order within a package follows
+// filename order, and "osfuncs_vfs.go" < "osfuncs_vfs_js.go"). It replaces
+// the defaults with panic stubs so a missing SetVFS call fails loudly at
+// the first OS operation.

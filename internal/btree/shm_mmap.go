@@ -141,3 +141,5 @@ func shmRegionsPerMap() int {
 // as soon as the DB fd is open and before the WAL open reaches here, so a
 // same-process second open of that file is refused without
 // opening this file — the analog of SQLite's per-inode unixShmNode singleton,
+// which runs the election only for the first connection per inode
+// (unixOpenSharedMemory, os_unix.c:4973). The sidecar paths are lexical, so a
