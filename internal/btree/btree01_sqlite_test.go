@@ -53,3 +53,4 @@ func TestSqlite_Btree01_1_2(t *testing.T) {
 	for i := 1; i <= 30; i++ {
 		t.Run(fmt.Sprintf("i=%d", i), func(t *testing.T) {
 			db := tempDBWithPageSize(t, 65536)
+			stressRebalance(t, db, 30, 6500, 3000, 64000, i)

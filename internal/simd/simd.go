@@ -16,3 +16,4 @@ import "math"
 // dotImpl and l2Impl are the active kernels, selected once per process by the
 // arch-specific init(). l2Impl returns the SQUARED L2 distance.
 var (
+	dotImpl     = dotScalar
