@@ -18,3 +18,4 @@ func TestCursorSource_Get_And_AppendSeekKey(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = rtx.Rollback() }()
 
+	cs := &CursorSource{Tx: rtx, Ns: ns}

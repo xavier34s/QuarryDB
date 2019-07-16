@@ -39,3 +39,6 @@ transactional internals** (our in-memory arena, or the pgvector-style
 btree-paged Option B from the pgvector comparison).
 
 ---
+
+## External design — what quarrydb should borrow from MongoDB
+
