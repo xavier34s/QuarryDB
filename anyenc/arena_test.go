@@ -26,3 +26,5 @@ func TestArena_Reset(t *testing.T) {
 	var n = 10
 	var wg sync.WaitGroup
 	wg.Add(n)
+	for range n {
+		go func() {

@@ -32,3 +32,5 @@ func TestCollection_Stats(t *testing.T) {
 			require.NoError(t, coll.Insert(ctx, statsDoc(i)))
 		}
 
+		st, err := coll.Stats(ctx)
+		require.NoError(t, err)

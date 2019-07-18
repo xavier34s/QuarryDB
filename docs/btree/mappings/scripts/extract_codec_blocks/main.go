@@ -117,3 +117,5 @@ func parseSkip(s string) []string {
 	return out
 }
 
+func skipMatch(name string, patterns []string) bool {
+	for _, p := range patterns {
