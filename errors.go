@@ -35,3 +35,5 @@ var (
 	// ErrDocWithoutId is returned when a document is provided without a required ID.
 	ErrDocWithoutId = errors.New("quarrydb: document missing ID")
 
+	// ErrArrayPrimaryKey is returned when a document's primary-key value is an
+	// array. Array pks are rejected because filter semantics on arrays are

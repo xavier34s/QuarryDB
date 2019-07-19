@@ -39,3 +39,4 @@ func TestChunk_MultiField_RoundTrip(t *testing.T) {
 	assert.Equal(t, in, out)
 }
 
+func TestChunkReader_FieldTFAccessor(t *testing.T) {
