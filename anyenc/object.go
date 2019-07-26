@@ -14,3 +14,6 @@ type Object struct {
 func (o *Object) Visit(visit func(k []byte, v *Value)) {
 	for _, kv := range o.kvs {
 		visit(s2b(kv.key), kv.value)
+	}
+}
+

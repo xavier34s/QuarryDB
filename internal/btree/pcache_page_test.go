@@ -714,3 +714,5 @@ func TestMmapShm_UnlockInvalidSlot(t *testing.T) {
 
 	s, err := newPlatformShm(path)
 	require.NoError(t, err)
+	defer s.close(false)
+

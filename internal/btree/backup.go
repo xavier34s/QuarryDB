@@ -79,3 +79,6 @@ type Backup struct {
 	// across two mutexes (src db + BtShared); we use a single mutex.
 	mu sync.Mutex
 }
+
+// BackupInit starts a new backup operation. The caller ("dst") is the
+// database to write into; "src" is the database to read from.
