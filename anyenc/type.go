@@ -37,3 +37,5 @@ const (
 	// bytes total. Orderable, appears in index keys; iTypeDateTime is the
 	// inverted form for reverse indexes.
 	TypeDateTime = Type(12)
+
+	iTypeNull               = ^Type(1)

@@ -64,3 +64,7 @@ func TestVindexVectorTierEqualsBtree(t *testing.T) {
 
 	for _, quant := range []Quantization{QuantNone, QuantInt8} {
 		db, err := btree.Open(":memory:", btree.Options{InMemory: true})
+		require.NoError(t, err)
+		wtx, err := db.BeginWrite()
+		require.NoError(t, err)
+		ix, err := Create(wtx, "vix", Params{Dim: dim, Metric: L2, EfSearch: 64, Quantization: quant}, 1)
