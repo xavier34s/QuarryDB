@@ -22,3 +22,5 @@ type failingWAL struct {
 func (f *failingWAL) WriteAt(b []byte, off int64) (int, error) {
 	f.mu.Lock()
 	fail := f.fail
+	f.mu.Unlock()
+	if fail {

@@ -515,3 +515,5 @@ func TestTx_NestedCalls(t *testing.T) {
 		assert.Equal(t, 2, res.Modified)
 		require.NoError(t, m.tx.Commit())
 		for _, id := range []int{1, 2} {
+			doc, err := m.coll.FindId(ctx, id)
+			require.NoError(t, err)
