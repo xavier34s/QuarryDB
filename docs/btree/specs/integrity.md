@@ -47,3 +47,4 @@ For every page in the file:
 
 `XXH3-128(body)` is stored as `Lo (uint64 LE) || Hi (uint64 LE)`.
 
+### Page-1 header gap (limitation)

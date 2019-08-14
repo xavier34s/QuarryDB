@@ -40,3 +40,5 @@ func TestChunk_MultiField_RoundTrip(t *testing.T) {
 }
 
 func TestChunkReader_FieldTFAccessor(t *testing.T) {
+	in := []Posting{{DocID: 7, Fields: 0b1010, FieldTF: []uint32{4, 9}, Positions: make([]uint32, 13)}}
+	// fill positions ascending so decode is valid

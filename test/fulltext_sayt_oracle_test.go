@@ -40,3 +40,5 @@ func TestFtsSayt_FieldScopeOracle(t *testing.T) {
 			if kind == 2 {
 				ne = 1 + rng.Intn(3)
 			}
+			var strs []string
+			for e := 0; e < ne; e++ {
