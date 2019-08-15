@@ -148,3 +148,6 @@ type schemaEpoch struct {
 // a cookie past known that this process is not committing right now is
 // another process's schema change.
 //
+// The cookie this process announced is its commit becoming visible: the
+// heads it changed are installed, the registry settled and known moved
+// within instructions of the publication (commonTx.schemaCommitted), and

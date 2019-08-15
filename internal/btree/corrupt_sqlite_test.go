@@ -182,3 +182,7 @@ func TestSqlite_Corrupt_2_GarbageOverwrite(t *testing.T) {
 				if err != nil {
 					return
 				}
+				key := binary.BigEndian.AppendUint32(nil, uint32(9999))
+				err = tx.Put(ns, key, []byte("test"))
+				if err != nil {
+					return

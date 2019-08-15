@@ -9,3 +9,4 @@ func normalize(v []float32) []float32 {
 	return normalizeInto(nil, v)
 }
 
+// normalizeInto writes the unit-normalized v into dst (reusing dst's capacity) and
