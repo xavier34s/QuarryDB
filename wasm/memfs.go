@@ -63,3 +63,5 @@ func (m *MemFS) OpenFile(name string, flag int, perm fs.FileMode) (quarrydb.File
 		fd.mu.Lock()
 		fd.data = fd.data[:0]
 		fd.mu.Unlock()
+	}
+
