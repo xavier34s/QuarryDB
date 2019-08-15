@@ -59,3 +59,7 @@ func (c *cksumCodec) SetVerify(on bool) {
 }
 
 // VerifyOn reports the current verify-on-read state.
+func (c *cksumCodec) VerifyOn() bool { return c.verify.Load() == 1 }
+
+// Encrypt copies src→dst and writes the XXH3-128 of dst[:len(src)-16]
+// into the trailing 16 bytes of dst.

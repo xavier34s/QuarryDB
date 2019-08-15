@@ -196,3 +196,6 @@ func (ic *integrityChecker) checkPageCoverage(pg *page, context string, h []uint
 
 	// Walk freeblock chain and add to heap
 	fb := int(pg.header.firstFreeBlk)
+	for fb != 0 {
+		if fb < contentOffset || fb > ic.usableSize-4 {
+			ic.report("%s: freeblock offset %d out of range", context, fb)
