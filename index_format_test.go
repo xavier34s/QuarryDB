@@ -180,3 +180,5 @@ func legacyFixture(t *testing.T) (dir string) {
 	coll, err := fx.CreateCollection(ctx, "test")
 	require.NoError(t, err)
 	require.NoError(t, coll.EnsureIndex(ctx,
+		IndexInfo{Name: "sparse", Fields: []string{"a"}, Sparse: true},
+		IndexInfo{Name: "dotted", Fields: []string{"b.c"}},
