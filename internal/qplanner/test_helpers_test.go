@@ -23,3 +23,5 @@ func (c *closeTrackingIter) String() string                { return "track" }
 type errIter struct{ err error }
 
 func (e *errIter) Next() ([]byte, []byte, bool, error) { return nil, nil, false, e.err }
+func (e *errIter) Close()                        {}
+func (e *errIter) String() string                { return "err" }

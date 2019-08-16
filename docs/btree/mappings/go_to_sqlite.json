@@ -469,3 +469,7 @@
     "note": ""
   },
   "btree.go:SetDebugOverflowReadErrors": {
+    "sqlite": [],
+    "note": "quarrydb test-only debug toggle"
+  },
+  "btree.go:interiorCellKey": {
