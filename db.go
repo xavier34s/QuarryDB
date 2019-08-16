@@ -420,3 +420,4 @@ func indexKeyPrefix(collName string) string {
 // index "c" vs collection "A" index "b:c" both deriving ix:A:b:c) fails loudly
 // with ErrNamespaceExists at index-create or rename time — it can never
 // corrupt silently. Rejecting ":" would also strand pre-validation files whose
+// collection names legally contain it.
