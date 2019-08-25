@@ -29,3 +29,4 @@ type chachaCodec struct {
 
 const (
 	chacha20NonceLen  = chacha20poly1305.NonceSize  // 12
+	xChaCha20NonceLen = chacha20poly1305.NonceSizeX // 24

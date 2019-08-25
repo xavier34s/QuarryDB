@@ -48,3 +48,5 @@ func testChachaRoundTrip(t *testing.T, c Codec) {
 	}
 	pt := make([]byte, pageSize)
 	out, err := c.Decrypt(pt, ct, 7, &aeadScratch{})
+	if err != nil {
+		t.Fatalf("Decrypt: %v", err)
