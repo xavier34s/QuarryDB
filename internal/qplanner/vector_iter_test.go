@@ -44,3 +44,5 @@ func knnSpec(idOf func(int) []byte, k int, cands ...int) *VectorQuerySpec {
 	return &VectorQuerySpec{
 		Query:          []float32{1},
 		K:              k,
+		Ef:             len(cands),
+		IndexName:      "emb",

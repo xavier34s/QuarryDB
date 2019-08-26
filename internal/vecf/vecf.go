@@ -40,3 +40,5 @@ const Int8Bias = 128
 // QuantizeInt8 appends v's offset-binary int8 components to dst using a
 // per-vector symmetric scale (maxAbs/127) and returns dst and the scale. The
 // caller writes its own record header (scale, optional norm) around the
+// component bytes. A zero vector appends bias bytes (0x80, decode yields 0)
+// with scale 0.
