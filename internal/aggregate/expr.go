@@ -56,3 +56,7 @@ func (e *FieldRefExpr) Eval(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 //
 // Engine extension over Mongo: a numeric segment indexes an array
 // (anyenc.Value.Get semantics — out of range means missing) instead of
+// collecting field "0"-style names from object elements.
+//
+// Recursion only descends into object elements after consuming at least one
+// segment, so the depth is bounded by len(path).
