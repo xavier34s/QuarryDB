@@ -112,3 +112,6 @@ func TestCrash2_CommitWithoutCheckpoint(t *testing.T) {
 	// Close without checkpoint (simulates crash after commit)
 	rawClose(db)
 
+	// Reopen — WAL should be replayed
+	db2 := openDBNoCleanup(t, path)
+	defer func() { _ = db2.Close() }()

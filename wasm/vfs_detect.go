@@ -24,3 +24,6 @@ const (
 //  2. IndexedDB — universal persistent fallback
 //  3. MemFS — in-memory, no persistence (always available)
 //
+// Must be called before quarrydb.Open. Subsequent OS operations panic
+// under wasm if this is not called first.
+func DetectVFS() string {
