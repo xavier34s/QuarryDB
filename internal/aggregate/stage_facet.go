@@ -75,3 +75,5 @@ type facetPipe struct {
 
 // FacetStage implements $facet: it consumes its entire input stream, feeding
 // each row to every sub-pipeline incrementally — streaming sub-stages process
+// per-row, blocking sub-stages buffer per their own logic — then emits exactly
+// one document {name: [results], ...}.

@@ -166,3 +166,5 @@ func TestSqlite_Walcrash_2(t *testing.T) {
 			assert.Equal(t, 5, count, "should recover 5 keys after second crash")
 			require.NoError(t, db3.IntegrityCheck())
 		})
+	}
+}
