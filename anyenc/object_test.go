@@ -14,3 +14,4 @@ func TestObject_Get(t *testing.T) {
 	assert.Equal(t, 2, obj.GetInt("k"))
 }
 
+func TestObject_Len(t *testing.T) {

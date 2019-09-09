@@ -39,3 +39,4 @@ func TestCursorSkip(t *testing.T) {
 		k, err := cur.Key()
 		require.NoError(t, err)
 		return binary.BigEndian.Uint32(k)
+	}

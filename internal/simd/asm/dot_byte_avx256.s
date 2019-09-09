@@ -49,3 +49,7 @@ LBB0_2:
 	LONG $0xe0e08341               // andl	$-32, %r8d
 	LONG $0x397de3c4; WORD $0x01c1 // vextracti128	$1, %ymm0, %xmm1
 	LONG $0xc0fef1c5               // vpaddd	%xmm0, %xmm1, %xmm0
+	LONG $0xc870f9c5; BYTE $0x1b   // vpshufd	$27, %xmm0, %xmm1               # xmm1 = xmm0[3,2,1,0]
+	LONG $0xc0fef1c5               // vpaddd	%xmm0, %xmm1, %xmm0
+	LONG $0xc870f9c5; BYTE $0x55   // vpshufd	$85, %xmm0, %xmm1               # xmm1 = xmm0[1,1,1,1]
+	LONG $0xc0fef1c5               // vpaddd	%xmm0, %xmm1, %xmm0

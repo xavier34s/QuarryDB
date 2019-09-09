@@ -66,3 +66,6 @@ func (h *FlatHNSW) Update(key uint64, vec []float32) bool {
 	h.addLocked(key, vec)
 	return true
 }
+
+// UpdateInPlace overwrites a node's vector without changing its id or re-running
+// construction. It is cheap (no new node, no re-link of the whole graph) but
