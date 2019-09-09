@@ -40,3 +40,6 @@ func TestFetchIter_Next_SkipsMissingDocId(t *testing.T) {
 	plan := &Plan{}
 	sp := syncpool.NewSyncPool(1024)
 	buf := sp.GetDocBuf()
+	defer sp.ReleaseDocBuf(buf)
+
+	it := &FetchIter{

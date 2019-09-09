@@ -46,3 +46,6 @@ func (s *ProjectStage) Close() { s.Src.Close() }
 func (s *ProjectStage) String() string { return projectFieldsString("$project", s.Fields) }
 
 // AddFieldsStage overlays computed fields onto each upstream document by
+// mutating it in place (the same pattern FtsIter uses to inject _score):
+// zero-copy, no output object rebuild. Mutation is safe because rows are
+// transient — the underlying parse buffers are rewritten on the next row.
