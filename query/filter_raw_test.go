@@ -53,3 +53,7 @@ func TestFilterOkRawParity(t *testing.T) {
 	parser := &anyenc.Parser{}
 	sp := syncpool.NewSyncPool(0)
 
+	for _, docJSON := range docs {
+		v, err := anyenc.ParseJson(docJSON)
+		if err != nil {
+			t.Fatalf("parse doc %s: %v", docJSON, err)

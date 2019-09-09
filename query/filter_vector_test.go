@@ -54,3 +54,4 @@ func TestComp_VectorIsNotOrdered(t *testing.T) {
 
 		// --- the one behaviour Rule V WIDENS, pinned deliberately ---
 		//
+		// $not of a comparison the value cannot satisfy is true, so {"$not":{"$gt":1}}

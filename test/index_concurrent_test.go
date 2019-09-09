@@ -582,3 +582,6 @@ func TestIndex_Concurrent_ParallelSortQueries(t *testing.T) {
 
 func TestIndex_Concurrent_ReadAfterBulkWrite(t *testing.T) {
 	// Insert 1000 docs, then 20 goroutines each query different ranges.
+	// All should return correct counts.
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
