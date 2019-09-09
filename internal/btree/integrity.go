@@ -199,3 +199,7 @@ func (ic *integrityChecker) checkPageCoverage(pg *page, context string, h []uint
 	for fb != 0 {
 		if fb < contentOffset || fb > ic.usableSize-4 {
 			ic.report("%s: freeblock offset %d out of range", context, fb)
+			break
+		}
+		nextFb := int(binary.BigEndian.Uint16(pg.data[fb : fb+2]))
+		fbSize := int(binary.BigEndian.Uint16(pg.data[fb+2 : fb+4]))

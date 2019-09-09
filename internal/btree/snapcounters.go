@@ -15,3 +15,6 @@ import (
 // the WAL-index header, which is unique per commit when it comes from the
 // shared memory — change counter, frame checksum and salts — and for the
 // header synthesized in-process, which is a frame number only, the
+// dataVersion with it.
+//
+// Readers take no lock: every field is an atomic, framed by a sequence
