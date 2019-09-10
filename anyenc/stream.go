@@ -84,3 +84,6 @@ func (w *Writer) Write(v *Value) error {
 	mark := len(w.buf)
 	w.buf = v.MarshalTo(w.buf)
 	n := len(w.buf) - mark
+	switch {
+	case n == 0:
+		w.buf = w.buf[:mark]

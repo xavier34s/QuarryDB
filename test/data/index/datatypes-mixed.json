@@ -14,3 +14,6 @@
       "name": "null",
       "cond": {"val": null},
       "expectedCount": 1
+    },
+    {
+      "name": "integer",

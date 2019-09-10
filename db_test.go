@@ -536,3 +536,5 @@ func testSavepointOverflowConcurrent(t *testing.T, seed int64) {
 	fx := newFixture(t)
 	ctx := context.Background()
 
+	coll, err := fx.CreateCollection(ctx, "docs")
+	require.NoError(t, err)
