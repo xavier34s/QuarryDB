@@ -177,3 +177,6 @@ func TestCanonicalKeyDedupIter_RangeBounds(t *testing.T) {
 	doc := a.NewObject()
 	doc.Set("id", a.NewString("p1"))
 	doc.Set("tags", arr)
+
+	// $gte "a", $lte "c" — single inclusive range hitting all three tags.
+	bs := query.Bounds{{

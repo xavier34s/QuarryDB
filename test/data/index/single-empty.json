@@ -3,3 +3,4 @@
   "indexes": [["a"]],
   "tests": [
     {
+      "name": "empty collection equality",

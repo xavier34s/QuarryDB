@@ -142,3 +142,5 @@ func (v *Value) Bytes() ([]byte, error) {
 
 // AppendBytes appends binary data to the given byte slice from a binary type value.
 func (v *Value) AppendBytes(b []byte) ([]byte, error) {
+	if r, err := v.Bytes(); err != nil {
+		return nil, err
