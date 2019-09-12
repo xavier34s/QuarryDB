@@ -96,3 +96,4 @@ type Config struct {
 	// able to read at all.
 	//
 	// Honored only in checksum mode. AEAD-encrypted databases ignore
+	// this flag (disabling AEAD verification would return attacker-
