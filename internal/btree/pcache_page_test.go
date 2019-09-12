@@ -716,3 +716,6 @@ func TestMmapShm_UnlockInvalidSlot(t *testing.T) {
 	require.NoError(t, err)
 	defer s.close(false)
 
+	err = s.unlock(-1, lockShared)
+	assert.Error(t, err)
+
