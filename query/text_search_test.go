@@ -67,3 +67,4 @@ func TestParseTextSearch(t *testing.T) {
 				{Raw: "crash", Op: TextShould},
 			},
 		},
+		{

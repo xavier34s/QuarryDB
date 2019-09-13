@@ -44,3 +44,7 @@ LBB0_9:
 	LONG $0xc057f8c5         // vxorps	%xmm0, %xmm0, %xmm0
 	WORD $0xf883; BYTE $0x20 // cmpl	$32, %eax
 	JB   LBB0_10
+	LONG $0xc057f8c5         // vxorps	%xmm0, %xmm0, %xmm0
+	LONG $0xc957f0c5         // vxorps	%xmm1, %xmm1, %xmm1
+	LONG $0xd257e8c5         // vxorps	%xmm2, %xmm2, %xmm2
+	LONG $0xdb57e0c5         // vxorps	%xmm3, %xmm3, %xmm3
