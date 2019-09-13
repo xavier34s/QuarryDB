@@ -595,3 +595,5 @@ func TestCursorEmptyInteriorRootInvariant(t *testing.T) {
 		// that First/Next skipped.
 		require.Equal(t, remaining, countKeys(t, db, "t1"))
 
+		rtx, err := db.BeginRead()
+		require.NoError(t, err)

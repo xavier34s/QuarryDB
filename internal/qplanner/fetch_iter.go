@@ -27,3 +27,6 @@ func (it *FetchIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 	}
 	defer func() {
 		if perf {
+			qpPerf.fetchNextNs.Add(uint64(time.Since(start).Nanoseconds()))
+			if docId != nil {
+				qpPerf.fetchYields.Add(1)
