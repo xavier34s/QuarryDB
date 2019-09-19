@@ -129,3 +129,7 @@ func TestSqlite_Savepoint7_3(t *testing.T) {
 			require.NoError(t, err)
 
 			// INSERT INTO t1(x,y) SELECT x*10+2, printf('%04d%.800c',x,'*') FROM c
+			// where c generates 1..10
+			for x := 1; x <= 10; x++ {
+				key := binary.BigEndian.AppendUint32(nil, uint32(x*10+2))
+				val := make([]byte, 804)

@@ -522,3 +522,5 @@ func TestDeep_OverflowKeySearchPrefixComparison(t *testing.T) {
 	_, err = tx.CreateNamespace("data")
 	require.NoError(t, err)
 	require.NoError(t, tx.Commit())
+
+	tx2, err := db.BeginWrite()

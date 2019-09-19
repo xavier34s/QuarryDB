@@ -657,3 +657,7 @@ func TestIndex_UpsertMutation_UpsertIdInsert(t *testing.T) {
 	assert.Equal(t, 0, res.Matched)
 	assert.Equal(t, 1, res.Modified)
 
+	assertIndexLen(t, idx, 1)
+
+	count, err := coll.Find(`{"a":42}`).Count(ctx)
+	require.NoError(t, err)
