@@ -60,3 +60,7 @@ func newInV3(values ...*anyenc.Value) inV3 {
 		arena = v.MarshalTo(arena)
 		span := arena[start:]
 		sorted = append(sorted, unsafe.String(unsafe.SliceData(span), len(span)))
+	}
+	slices.Sort(sorted)
+	return inV3{sorted: slices.Compact(sorted)}
+}

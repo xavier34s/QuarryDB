@@ -137,3 +137,5 @@ type ftoTok struct {
 	field, elem, idx int
 }
 
+type ftoDoc struct {
+	id   string
