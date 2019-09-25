@@ -18,3 +18,5 @@ type PipelinePerfCounters struct {
 	DocFallbackParseNs uint64
 }
 
+var pipePerf struct {
+	enabled            atomic.Bool

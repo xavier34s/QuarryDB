@@ -25,3 +25,4 @@ func (it *IndexFilterIter) Next() (key []byte, docId []byte, multiKey bool, err 
 	for {
 		key, docId, multiKey, err = it.Source.Next()
 		if err != nil || docId == nil {
+			return nil, nil, false, err

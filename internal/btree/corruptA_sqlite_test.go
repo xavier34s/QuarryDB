@@ -56,3 +56,5 @@ func setupCorruptTestDB(t *testing.T) (string, []byte) {
 	template, err := os.ReadFile(path)
 	require.NoError(t, err)
 
+	// Remove WAL file if it exists
+	_ = os.Remove(path + "-wal")
