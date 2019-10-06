@@ -140,3 +140,4 @@ func BulkBuildParallel(wtx *btree.WriteTx, prefix string, p Params, seed int64, 
 	}
 	ix.build = mt.build
 	return ix, nil
+}

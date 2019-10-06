@@ -274,3 +274,6 @@ func TestParseGroup(t *testing.T) {
 	})
 	t.Run("missing key", func(t *testing.T) {
 		_, err := ParsePipeline(`[{"$group": {"n": {"$sum": 1}}}]`)
+		assert.ErrorContains(t, err, "requires an id")
+	})
+	t.Run("all accumulators", func(t *testing.T) {

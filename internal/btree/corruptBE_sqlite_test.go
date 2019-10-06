@@ -272,3 +272,5 @@ func TestSqlite_CorruptB_1_3(t *testing.T) {
 	// Verify root is an interior page (needed for right-child pointer)
 	if !isInteriorPage(template, hdrOff) {
 		t.Skip("root page is not interior (tree not deep enough)")
+	}
+
