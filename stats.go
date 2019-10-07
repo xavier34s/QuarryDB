@@ -101,3 +101,6 @@ type VectorIndexStats struct {
 	// SizeBytes is the total physical size of the index (sum of the above).
 	SizeBytes int
 }
+
+// CollectionStats describes the storage footprint of a collection: its
+// documents, compression effectiveness and per-index sizes.

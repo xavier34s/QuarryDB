@@ -285,3 +285,7 @@ func TestDateDiffExprEval(t *testing.T) {
 		assert.Equal(t, float64(120000), diff(t, "$a2359", "$b0001", "millisecond", ""))
 	})
 	t.Run("negative when start is after end", func(t *testing.T) {
+		assert.Equal(t, float64(-1), diff(t, "$b0001", "$a2359", "day", ""))
+		assert.Equal(t, float64(-1), diff(t, "$feb1", "$d1", "month", ""))
+	})
+	t.Run("day boundaries are local midnights", func(t *testing.T) {
