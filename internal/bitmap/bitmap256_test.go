@@ -42,3 +42,7 @@ func TestOr(t *testing.T) {
 	for _, pos := range positions2 {
 		bitmap2 = bitmap2.Set(pos)
 	}
+
+	result := bitmap1.Or(bitmap2)
+
+	for _, pos := range append(positions1, positions2...) {

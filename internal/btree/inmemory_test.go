@@ -81,3 +81,6 @@ func TestInMemory_Checkpoint(t *testing.T) {
 	ns, err := tx.CreateNamespace("test")
 	require.NoError(t, err)
 	for i := range 100 {
+		key := []byte("key-" + string(rune('A'+i%26)) + string(rune('0'+i/26)))
+		require.NoError(t, tx.Put(ns, key, []byte("value")))
+	}

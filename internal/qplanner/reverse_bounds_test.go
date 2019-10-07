@@ -39,3 +39,5 @@ func TestComputeIndexBounds_ReverseSingleField(t *testing.T) {
 		assert.Equal(t, invAll(k), []byte(bounds[0].Start))
 		assert.Equal(t, invAll(k), []byte(bounds[0].End))
 		assert.True(t, bounds[0].StartInclude)
+		assert.True(t, bounds[0].EndInclude)
+	})
