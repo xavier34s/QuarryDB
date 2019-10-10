@@ -45,3 +45,7 @@
     "code": [],
     "note": "pagerReportSize — invokes xCodecSizeChng so the codec can re-derive per-page state when page size or reserved space changes. In quarrydb both are immutable after open (validated at Open / initNewDB), so no callback is ever needed. Drift, intentional."
   },
+  "pager.c:2303-2315": {
+    "code": [],
+    "note": "sqlite3PagerAlignReserve (VACUUM target adjusts reserved bytes). quarrydb has no VACUUM. Drift, intentional."
+  },

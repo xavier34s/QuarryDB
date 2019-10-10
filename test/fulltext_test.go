@@ -142,3 +142,4 @@ func TestFtsOps_CJKImplicitPhrase(t *testing.T) {
 	ids, _ := collectIter(t, coll.Find(`{"$text":{"$search":"東京都"}}`))
 	assert.Equal(t, []string{"j"}, ids)
 }
+
