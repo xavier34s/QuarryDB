@@ -41,3 +41,5 @@ func (h *cheap) push(c candidate) {
 		if !h.less(i, parent) {
 			break
 		}
+		h.s[i], h.s[parent] = h.s[parent], h.s[i]
+		i = parent

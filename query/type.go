@@ -20,3 +20,4 @@ const (
 )
 
 var stringToType = map[string]Type{}
+
