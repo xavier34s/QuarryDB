@@ -28,3 +28,7 @@ RAM-bound and rebuilds its working set on open.
 
 Crucially: **quarrydb already has the primitives pgvector relies on** — a page
 cache (`pcache`), MVCC read snapshots, and a WAL. So pgvector's disk-resident
+design is *available* to quarrydb; this spike simply chose the in-memory point
+first. That choice is the main thing to revisit (see "The real fork" below).
+
+---

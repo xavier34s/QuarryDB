@@ -3,3 +3,4 @@ name: Release
 on:
   push:
     tags:
+      - 'cmd/quarrydb-cli2/v*.*.*'
