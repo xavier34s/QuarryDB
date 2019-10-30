@@ -22,3 +22,7 @@ func fileIdentityKey(fi os.FileInfo) (string, bool) {
 	st, ok := fi.Sys().(*syscall.Stat_t)
 	if !ok || st == nil {
 		return "", false
+	}
+	return "inode:" + strconv.FormatUint(uint64(st.Dev), 10) + ":" +
+		strconv.FormatUint(uint64(st.Ino), 10), true
+}
