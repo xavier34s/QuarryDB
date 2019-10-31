@@ -13,3 +13,4 @@ import (
 // type assertion so the main public API stays focused.
 type IndexSketchInspector interface {
 	InspectIndexSketch(ctx context.Context, collName, indexName string) (IndexSketchInfo, error)
+}

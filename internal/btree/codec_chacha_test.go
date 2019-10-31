@@ -50,3 +50,7 @@ func testChachaRoundTrip(t *testing.T, c Codec) {
 	out, err := c.Decrypt(pt, ct, 7, &aeadScratch{})
 	if err != nil {
 		t.Fatalf("Decrypt: %v", err)
+	}
+	bodyLen := pageSize - c.Overhead()
+	if !bytes.Equal(out[:bodyLen], srcCopy[:bodyLen]) {
+		t.Fatalf("round-trip body mismatch")
