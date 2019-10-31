@@ -483,3 +483,7 @@ func TestVectorMode_IVFSQ_AutoRebuild(t *testing.T) {
 	rebuilt := driftedRecall(t, "rebuilt", 0.5) // auto-rebuild on drift ≥ 0.5
 	t.Logf("recall on drifted cluster: frozen=%.3f, auto-rebuilt=%.3f", frozen, rebuilt)
 	assert.GreaterOrEqual(t, rebuilt, frozen, "auto-rebuild must not cost recall")
+	assert.GreaterOrEqual(t, rebuilt, 0.85, "rebuilt index covers the new distribution")
+}
+
+// makeIVFSQIndex inserts vecs, then creates an IVF-SQ index (int8 full vectors per

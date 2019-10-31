@@ -52,3 +52,4 @@ func TestFacetStage(t *testing.T) {
 		got := runPipeline(t, newSliceSource(rows...), `[{"$facet": {
 			"mut": [{"$addFields": {"z": 1}}, {"$unwind": "$tags"}, {"$count": "n"}],
 			"raw": [{"$project": {"id": 1, "tags": 1}}]
+		}}]`, Limits{})

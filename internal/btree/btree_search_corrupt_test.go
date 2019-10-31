@@ -189,3 +189,6 @@ func TestSearchCorrupt_SearchLeafWithOverflow_LeafFullKeyError(t *testing.T) {
 	err = bt.rebuildLeafPage(pg, []cellData{{key: bigKey, value: val}})
 	require.NoError(t, err)
 
+	// Now craft the cell near page end so that searchLeafWithOverflow reads
+	// the varints and prefix OK, but leafFullKey fails because
+	// pos+nLocal+4 > dataLen (L831 in leafFullKey).
