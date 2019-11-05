@@ -128,3 +128,4 @@ func ftsProbeQueries() []map[string]any {
 		// Anchors ride the positional path; $fields scopes every clause.
 		text("$search", "^alpha"),
 		text("$search", `^"alpha title"`),
+		text("$search", `^"alpha beta"`, "$require", "gamma"),
