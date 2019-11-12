@@ -192,3 +192,6 @@ func TestSearchCorrupt_SearchLeafWithOverflow_LeafFullKeyError(t *testing.T) {
 	// Now craft the cell near page end so that searchLeafWithOverflow reads
 	// the varints and prefix OK, but leafFullKey fails because
 	// pos+nLocal+4 > dataLen (L831 in leafFullKey).
+	// nLocal = localPayloadSize(totalPayload, usableSize).
+	totalPayload := len(bigKey) + len(val)
+	nLocal := localPayloadSize(totalPayload, usableSize)

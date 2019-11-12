@@ -45,3 +45,6 @@ hostile to this:
   though splitting them is right for *writes* — a real tension.)
 
 ## Measured — warm cache (in-memory db, no I/O), 20 000 × 128d
+
+| variant | latency | RAM | btree gets/query |
+|---------|--------:|-----|-----------------:|

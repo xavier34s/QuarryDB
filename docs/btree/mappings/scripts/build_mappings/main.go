@@ -61,3 +61,6 @@ func main() {
 
 	outDir := *dir
 	forwardPath := filepath.Join(outDir, "go_to_sqlite.json")
+
+	forward, err := loadForward(forwardPath)
+	if err != nil {

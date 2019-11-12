@@ -58,3 +58,5 @@ func setupCorruptTestDB(t *testing.T) (string, []byte) {
 
 	// Remove WAL file if it exists
 	_ = os.Remove(path + "-wal")
+	_ = os.Remove(path + "-shm")
+
