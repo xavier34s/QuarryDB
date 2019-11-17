@@ -37,3 +37,6 @@ func (m *u32fmap) reset() {
 		m.mask = uint32(init - 1)
 		m.gen = 1
 		m.n = 0
+		return
+	}
+	m.n = 0

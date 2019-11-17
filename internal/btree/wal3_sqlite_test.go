@@ -55,3 +55,7 @@ func aString(counter int, n int) []byte {
 		i += copy(buf[i:], pattern)
 	}
 	return buf
+}
+
+// wal3CopyFile copies src to dst. If src doesn't exist, does nothing.
+func wal3CopyFile(t *testing.T, src, dst string) {

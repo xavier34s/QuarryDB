@@ -38,3 +38,5 @@ func (a *Arena) ApproxSize() int {
 // New entries may be added to the returned object via Set call.
 //
 // The returned object is valid until Reset is called on a.
+func (a *Arena) NewObject() *Value {
+	v := a.c.getValue()
