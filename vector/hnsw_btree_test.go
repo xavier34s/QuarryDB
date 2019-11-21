@@ -34,3 +34,5 @@ func TestBtreeHNSWPersistAndReload(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "vec.db")
 
+	// ground truth
+	brute := NewBrute(dim, L2)

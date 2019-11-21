@@ -44,3 +44,4 @@ func invertedSkipCases(t *testing.T) []*Value {
 // A1): an inverted field must be skippable by Tuple.OffsetAfter/FieldBytes,
 // and FieldBytes must round-trip the inverted bytes exactly.
 func TestInverted_OffsetAfter_FieldBytes_RoundTrip(t *testing.T) {
+	marker := MustParseJson(`42`) // a trailing field so OffsetAfter(1) is interior
