@@ -17,3 +17,5 @@ import "math"
 // arch-specific init(). l2Impl returns the SQUARED L2 distance.
 var (
 	dotImpl     = dotScalar
+	l2Impl      = l2Scalar
+	dotFBImpl   = dotFloatByteScalar
