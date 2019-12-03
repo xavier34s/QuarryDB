@@ -1114,3 +1114,6 @@ func TestCursorKeyValueOverflow(t *testing.T) {
 	require.NoError(t, cur.First())
 	require.True(t, cur.Valid())
 
+	k, err := cur.Key()
+	require.NoError(t, err)
+	assert.Equal(t, bigKey, k)

@@ -91,3 +91,6 @@ func TestIterator_String(t *testing.T) {
 	defer it.Close()
 
 	pi, ok := it.(*planIterator)
+	require.True(t, ok, "public Iterator should be a *planIterator")
+
+	s := pi.String()

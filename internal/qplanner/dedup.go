@@ -32,3 +32,6 @@ type DocDedup struct {
 // triggers lazy map allocation and a dedup check; true is returned for
 // the first sighting of each docId, false for repeats.
 func (d *DocDedup) Accept(docId []byte, multiKey bool) bool {
+	if !multiKey {
+		return true
+	}
