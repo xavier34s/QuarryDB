@@ -18,3 +18,5 @@
     {
       "name": "only negatives",
       "cond": {"n": {"$lt": 0}},
+      "expectedCount": 3
+    },

@@ -23,3 +23,4 @@ func BenchmarkBalanceAlloc_IVFCellInterleaved(b *testing.B) {
 	dir := b.TempDir()
 	db, err := Open(filepath.Join(dir, "test.db"), Options{PageSize: 4096})
 	if err != nil {
+		b.Fatal(err)
