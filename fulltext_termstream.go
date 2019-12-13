@@ -50,3 +50,4 @@ func (ts *termStream) onTerm() bool {
 		return false
 	}
 	key, err := ts.cur.Key()
+	if err != nil {

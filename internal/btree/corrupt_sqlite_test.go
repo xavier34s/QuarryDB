@@ -186,3 +186,4 @@ func TestSqlite_Corrupt_2_GarbageOverwrite(t *testing.T) {
 				err = tx.Put(ns, key, []byte("test"))
 				if err != nil {
 					return
+				}
