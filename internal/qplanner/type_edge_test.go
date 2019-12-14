@@ -23,3 +23,6 @@ func TestFinalizeIndexBounds_CompoundDescTail_EdgeUnpadded(t *testing.T) {
 	assert.True(t, bounds[0].StartIsTypeEdge())
 	assert.False(t, bounds[0].EndIsTypeEdge())
 
+	idx := &CBOIndex{Info: info, Reverse: info.Reverse, BoundFields: 2, Bounds: bounds}
+	idx.Bounds = AdjustBoundsForNonUnique(idx.Bounds)
+	finalizeIndexBounds(idx)

@@ -444,3 +444,4 @@
         "file": "btree.c",
         "func": "sqlite3BtreeSetVersion"
       },
+      {
