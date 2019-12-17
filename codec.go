@@ -21,3 +21,4 @@ import "github.com/xavier34s/QuarryDB/v2/internal/btree"
 // a page to a different file offset invalidates its MAC.
 type Codec = btree.Codec
 
+// CipherType selects a built-in AEAD. See the individual constants for

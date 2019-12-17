@@ -143,3 +143,4 @@ func TestFtsOps_CJKImplicitPhrase(t *testing.T) {
 	assert.Equal(t, []string{"j"}, ids)
 }
 
+func TestFtsOps_CJKSingleBigramOR(t *testing.T) {
