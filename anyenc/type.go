@@ -39,3 +39,4 @@ const (
 	TypeDateTime = Type(12)
 
 	iTypeNull               = ^Type(1)
+	iTypeNumber             = ^Type(2)

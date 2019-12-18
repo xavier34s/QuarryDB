@@ -585,3 +585,6 @@ func TestIndex_Concurrent_ReadAfterBulkWrite(t *testing.T) {
 	// All should return correct counts.
 	fx := newFixture(t)
 	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+
