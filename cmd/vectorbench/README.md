@@ -21,3 +21,5 @@ it to the target box and run it.
 ## Run
 
 ```bash
+./vectorbench                       # defaults: n=20000 dim=768 cosine ef=64
+./vectorbench -n 75000              # realistic scale

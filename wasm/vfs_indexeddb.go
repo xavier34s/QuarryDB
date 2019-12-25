@@ -131,3 +131,6 @@ func makeRecord(path string, data []byte, isDir bool, mode fs.FileMode, modTime 
 func (f *IDBFS) OpenFile(name string, flag int, perm fs.FileMode) (quarrydb.File, error) {
 	name = filepath.Clean(name)
 
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
