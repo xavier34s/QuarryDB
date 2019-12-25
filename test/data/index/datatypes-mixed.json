@@ -17,3 +17,6 @@
     },
     {
       "name": "integer",
+      "cond": {"val": 42},
+      "expectedCount": 1
+    },

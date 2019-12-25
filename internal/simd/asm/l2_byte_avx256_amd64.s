@@ -50,3 +50,5 @@ LBB0_2:
 	JL   LBB0_2
 	LONG $0x397de3c4; WORD $0x01c8 // vextracti128	$1, %ymm1, %xmm0
 	LONG $0xc1fef9c5               // vpaddd	%xmm1, %xmm0, %xmm0
+	LONG $0xc870f9c5; BYTE $0x1b   // vpshufd	$27, %xmm0, %xmm1               # xmm1 = xmm0[3,2,1,0]
+	LONG $0xc0fef1c5               // vpaddd	%xmm0, %xmm1, %xmm0

@@ -14,3 +14,7 @@ func testAEADOnError(t *testing.T, mk func() (Codec, error)) {
 	sink, ok := c.(OnErrorSink)
 	if !ok {
 		t.Fatalf("codec %T does not implement OnErrorSink", c)
+	}
+	var fired uint32
+	var gotPgno uint32
+	sink.SetOnError(func(pgno uint32, _ error) {
