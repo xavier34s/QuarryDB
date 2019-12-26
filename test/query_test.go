@@ -40,3 +40,6 @@ func TestQueries(t *testing.T) {
 	dataDir := "data"
 	err := filepath.WalkDir(dataDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
+			return err
+		}
+		if d.IsDir() {

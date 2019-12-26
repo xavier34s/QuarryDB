@@ -42,3 +42,5 @@ func TestFtsSayt_FieldScopeOracle(t *testing.T) {
 			}
 			var strs []string
 			for e := 0; e < ne; e++ {
+				nt := 1 + rng.Intn(3)
+				var terms []string
