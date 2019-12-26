@@ -87,3 +87,6 @@ func TestCompOkScalar_MatchesMarshalReference(t *testing.T) {
 		for _, op := range ops {
 			cmp := &Comp{CompOp: op, EqValue: eqV.MarshalTo(nil)}
 			for _, probe := range values {
+				want := compReference(cmp, probe, refBuf)
+				if got := cmp.okScalar(probe, buf); got != want {
+					t.Errorf("op=%d eq=%s probe=%s: okScalar=%v, reference=%v", op, eqV, probe, got, want)

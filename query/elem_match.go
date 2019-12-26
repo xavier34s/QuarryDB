@@ -65,3 +65,6 @@ func (e ElemMatch) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 		return bs
 	}
 	tight, empty := TightIndexBounds(e.Cond, fieldName)
+	if empty {
+		return bs
+	}
