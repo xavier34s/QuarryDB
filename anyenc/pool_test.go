@@ -40,3 +40,4 @@ func TestParserPool_GetPut(t *testing.T) {
 	// if the pool GC'd the entry, that's acceptable — still require the
 	// returned parser works on the encoded bytes.
 	var p2 *Parser
+	var sameIdentity bool

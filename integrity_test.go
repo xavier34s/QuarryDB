@@ -63,3 +63,5 @@ func writeAndCloseIntegrityDB(t *testing.T, path string, cfg *Config) {
 		t.Fatalf("close: %v", err)
 	}
 }
+
+// TestIntegrity_Default_IsChecksum verifies that quarrydb.Open with a

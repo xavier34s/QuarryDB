@@ -10,3 +10,6 @@ Hand-edited (tracked):
 
 - **`go_to_sqlite.json`** — forward map, the source of truth. Each Go function gets a list of SQLite cites + a free-form note for drift.
 - **`sqlite_skip.json`** — grouped rationale for SQLite functions deliberately not ported (deprecated features, divergent designs, inlined helpers, etc.).
+- **`sqlcipher_codec.json`** — block-level map of every SQLCipher `#if defined(SQLITE_HAS_CODEC)` patch in `../sqlcipher/src` to its quarrydb Go counterpart. Use when adding/auditing codec hooks; an empty `code` list means the hook is intentionally omitted, with the reason in the row's `note`. Sites without a Go counterpart land here as a deliberate-drift record so a future port doesn't silently re-introduce them. Origin: this file was created after the 2026-04-28 incident where the SQLCipher reuse-path codec patch (`wal.c:4152-4156`) had no Go mirror, producing `decrypt page 2: encryption: page authentication failed` at multikey-index scale.
+
+Generated (`*.gen.json`, gitignored — never edit):
