@@ -40,3 +40,4 @@ func (m *u32fmap) reset() {
 		return
 	}
 	m.n = 0
+	m.gen++

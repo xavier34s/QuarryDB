@@ -217,3 +217,6 @@ func (e *ftsExec) idf(df uint64) float64 {
 // — under BM25F the pseudo-frequency Σ weight_f · tf_f over the in-scope fields,
 // otherwise the plain in-scope total — and whether the posting is visible at
 // all. A posting whose fields all lie outside the $fields scope is invisible:
+// it neither matches nor scores nor sets a required bit.
+func (e *ftsExec) postingTF(it fts.ChunkIterator) (tf float64, ok bool) {
+	mask := it.FieldMask()
