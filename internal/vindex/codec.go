@@ -75,3 +75,7 @@ func encodeMeta(buf []byte, mt *meta) []byte {
 	} else {
 		buf = append(buf, 0)
 	}
+	buf = append(buf, byte(mt.quant))
+	put64(mt.l0Gen)
+	put64(mt.build)
+	return buf

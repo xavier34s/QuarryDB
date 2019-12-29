@@ -48,3 +48,7 @@ For every page in the file:
 `XXH3-128(body)` is stored as `Lo (uint64 LE) || Hi (uint64 LE)`.
 
 ### Page-1 header gap (limitation)
+
+`encryptPageWithCodec` (`codec.go:98-127`) preserves the first 100
+bytes of page 1 (the SQLite-format DB header) as a plaintext prefix
+and only passes `src[100:]` to the codec. So:
