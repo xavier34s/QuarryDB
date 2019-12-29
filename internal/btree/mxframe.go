@@ -14,3 +14,6 @@ import "sync/atomic"
 // type the word "Local" (affirmative choice). Callers that need the
 // cross-process truth use (*wal).authoritativeMxFrame(). The compiler
 // enforces the distinction.
+//
+// SQLite sidesteps this issue because its pWal->hdr.mxFrame is
+// per-connection (populated by walIndexTryHdr, wal.c:2570-2620), so the
