@@ -38,3 +38,4 @@ var helpExamples = []helpExample{
 	{`db.orders.updateId("o2", {"$set":{"status":"paid"}})`, `matched: 1, modified: 1`},
 	{`db.orders.find({"status":"cancelled"}).delete()`, `Deleted:	1`},
 }
+

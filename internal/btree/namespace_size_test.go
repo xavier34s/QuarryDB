@@ -28,3 +28,6 @@ func TestReadTx_NamespaceSize(t *testing.T) {
 
 	t.Run("small entries", func(t *testing.T) {
 		db, ns := tempDBWithNS(t, "ns")
+		const n = 500
+		wantPayload := 0
+		tx, err := db.BeginWrite()
