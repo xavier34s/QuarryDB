@@ -31,3 +31,7 @@ func TestDistBytesMatchesDecode(t *testing.T) {
 				qn := q
 				if normalize {
 					qn = normalizeInto(nil, q)
+					v = normalizeInto(nil, v) // stored vectors are unit length for cosine
+				}
+				rec := encodeVecInt8(nil, v, l2)
+

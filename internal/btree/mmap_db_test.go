@@ -56,3 +56,5 @@ func TestDBMmap_EnabledSmallDB(t *testing.T) {
 	}
 }
 
+// TestDBMmap_GrowRemapsAndReadsCorrect writes enough pages to force a
+// remap past the initial small cap, then reads back and verifies no

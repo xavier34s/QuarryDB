@@ -59,3 +59,7 @@ func makeAccFactories(specs []AccumSpec, limits Limits) []accFactory {
 	}
 	return res
 }
+
+// sumAcc implements $sum: IEEE 754 float64 addition over numeric inputs;
+// non-numbers and missing are ignored; an empty sum is 0 (Mongo semantics).
+type sumAcc struct {
