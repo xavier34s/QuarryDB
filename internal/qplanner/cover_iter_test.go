@@ -54,3 +54,7 @@ func TestCoverIter_Next(t *testing.T) {
 	})
 }
 
+// TestCoverIter_Next_PrefixMismatch covers cover_iter.go:35 — when
+// AppendSeekKey succeeds but the returned key does NOT have the requested
+// prefix (Seek lands on the next-greater key). Construction: db has "a"
+// and "z"; Start="b". Seek("b") returns "z" which lacks prefix "b".

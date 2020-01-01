@@ -49,3 +49,7 @@ func mpMarkOpts() Options {
 		PageSize:              4096,
 		CacheSize:             2000,
 		InProcess:             false,
+		DisableAutoCheckpoint: true, // the child's two explicit checkpoints are the only ones
+	}
+}
+

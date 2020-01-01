@@ -40,3 +40,5 @@ func recallAt(t *testing.T, db *btree.DB, queries, all [][]float32, k int) float
 	defer rtx.Rollback()
 	ix, err := OpenTx(rtx, "ivf")
 	require.NoError(t, err)
+	var sum float64
+	for _, q := range queries {
