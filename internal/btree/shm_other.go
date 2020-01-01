@@ -38,3 +38,5 @@ func (s *heapShm) region(index int, create bool) ([]byte, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	if index < len(s.regions) && s.regions[index] != nil {
+		return s.regions[index], nil

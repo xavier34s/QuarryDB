@@ -53,3 +53,4 @@ func TestShmHashTableCollision(t *testing.T) {
 	defer wi.close(false)
 
 	// Insert many pages to force hash collisions
+	for i := uint32(1); i <= 1000; i++ {
