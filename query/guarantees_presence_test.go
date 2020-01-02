@@ -41,3 +41,6 @@ func TestGuaranteesPresence(t *testing.T) {
 		// NOT guaranteed: a doc missing the field can match, so a sparse index on
 		// the field would drop rows.
 		{"unconstrained", `{"a":1}`, "b", false},
+		{"exists false", `{"a":{"$exists":false}}`, "a", false},
+		{"equality to null", `{"a":null}`, "a", false},
+		{"ne", `{"a":{"$ne":5}}`, "a", false},

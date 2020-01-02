@@ -264,3 +264,6 @@ func (e *ArithExpr) evalAdd(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 		dates  int
 	)
 	for _, arg := range e.Args {
+		v, err := arg.Eval(a, doc)
+		if err != nil {
+			return nil, err
