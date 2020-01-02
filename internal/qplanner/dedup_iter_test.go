@@ -180,3 +180,4 @@ func TestCanonicalKeyDedupIter_RangeBounds(t *testing.T) {
 
 	// $gte "a", $lte "c" — single inclusive range hitting all three tags.
 	bs := query.Bounds{{
+		Start:        a.NewString("a").MarshalTo(nil),

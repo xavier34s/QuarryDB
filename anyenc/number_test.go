@@ -25,3 +25,5 @@ func TestAppendFloat64ToBytes(t *testing.T) {
 	}
 }
 
+func TestBytesToFloat64(t *testing.T) {
+	for _, f := range testData {
