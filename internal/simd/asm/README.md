@@ -7,3 +7,5 @@ The `asm` package in this directory is **vendored from Weaviate**:
 - Commit: `6f5e0bb713661c0e1c8edcd4e13ff01025499ecc`
 - License: BSD-3-Clause (see `LICENSE`; copyright © Weaviate B.V.)
 
+Only the **dot-product** and **L2** kernels are vendored (float32, byte/uint8,
+and mixed float×byte), for amd64 (AVX2/AVX512) and arm64 (NEON/SVE). The

@@ -40,3 +40,7 @@ type Env struct {
 // count high-water mark.
 type LookupStage struct {
 	Src    Stage
+	Spec   LookupSpec
+	Lookup LookupFunc
+
+	// resetArena: see ProjectStage.resetArena.

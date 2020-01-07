@@ -60,3 +60,4 @@ func setupCorruptTestDB(t *testing.T) (string, []byte) {
 	_ = os.Remove(path + "-wal")
 	_ = os.Remove(path + "-shm")
 
+	return path, template

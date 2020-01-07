@@ -37,3 +37,6 @@ type vecCache struct {
 	gen   uint32
 	mask  uint32
 	count int // cached vectors this generation
+}
+
+// Arena block size: a power of two so slotSlice resolves a slot with a shift +
