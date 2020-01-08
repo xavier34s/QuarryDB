@@ -63,3 +63,4 @@ func TestLimitIter(t *testing.T) {
 	t.Run("source_error", func(t *testing.T) {
 		it := &LimitIter{Source: &errIter{err: errors.New("boom")}}
 		_, _, _, err := it.Next()
+		require.ErrorContains(t, err, "boom")

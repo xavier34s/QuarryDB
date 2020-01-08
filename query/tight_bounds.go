@@ -37,3 +37,5 @@ import (
 // children (children contributing nothing are unconstrained, not narrowing);
 // every other node — including Or — delegates to its own IndexBounds, so Or
 // keeps its all-or-nothing union and never produces empty. Bounds bytes alias
+// filter-owned pre-clipped (cap==len) memory and are never mutated in place,
+// per docs/query-filter-contract.md.
