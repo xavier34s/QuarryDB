@@ -26,3 +26,5 @@ func benchIndex(b *testing.B, n, dim int, normalize bool) (*btree.DB, *btree.Rea
 	require.NoError(b, err)
 	require.NoError(b, wtx.Commit())
 	rtx, err := db.BeginRead()
+	require.NoError(b, err)
+	b.Cleanup(func() { _ = rtx.Rollback() })

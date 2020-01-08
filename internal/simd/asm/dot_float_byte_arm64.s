@@ -55,3 +55,4 @@ LBB0_6:
 	WORD $0x4e140402 // dup	v2.4s, v0.s[2]
 	WORD $0x4e21d401 // fadd	v1.4s, v0.4s, v1.4s
 	WORD $0x4e1c0400 // dup	v0.4s, v0.s[3]
+	WORD $0x4e21d441 // fadd	v1.4s, v2.4s, v1.4s
