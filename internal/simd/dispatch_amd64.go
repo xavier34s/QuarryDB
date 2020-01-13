@@ -14,3 +14,5 @@ func init() {
 	case cpu.X86.HasAVX512 && cpu.X86.HasAMXBF16:
 		dotImpl = asm.DotAVX512
 		l2Impl = asm.L2AVX512
+		accelerated = true
+	case cpu.X86.HasAVX2:

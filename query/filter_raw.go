@@ -34,3 +34,7 @@ func (e Key) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
 	}
 	if raw == nil {
 		// Absent path: identical to v.Get(...) returning nil.
+		return e.Filter.Ok(nil, buf), true
+	}
+	// Parse only the referenced fragment (usually one scalar). RawByPathChecked
+	// bounds it exactly, so ParseOwned's no-tail check holds. The fragment
