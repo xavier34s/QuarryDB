@@ -51,3 +51,7 @@ LBB0_3:
 LBB0_4:
 	WORD $0x6b09017f // cmp	w11, w9
 	WORD $0x540001ca // b.ge	.LBB0_7
+	WORD $0x2a0b03eb // mov	w11, w11
+	WORD $0x2a0903ec // mov	w12, w9
+	WORD $0xd37ef56e // lsl	x14, x11,
+	WORD $0x93407d8c // sxtw	x12, w12
