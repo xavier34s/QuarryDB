@@ -38,3 +38,5 @@ func TestDebugMVCC(t *testing.T) {
 	t.Logf("WAL index maxFrame: %d", db.pager.wal.index.maxFrame.Load())
 
 	// Dump all page->frame mappings
+	db.pager.wal.index.mu.RLock()
+	for pgno, frame := range db.pager.wal.index.pageMap {
