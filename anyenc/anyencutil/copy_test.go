@@ -30,3 +30,4 @@ func TestCopy(t *testing.T) {
 			cp := Copy(a, orig)
 			assert.True(t, Equal(orig, cp), src)
 		}
+	})

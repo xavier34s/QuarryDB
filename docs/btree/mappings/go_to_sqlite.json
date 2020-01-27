@@ -473,3 +473,4 @@
     "note": "quarrydb test-only debug toggle"
   },
   "btree.go:interiorCellKey": {
+    "sqlite": [],
