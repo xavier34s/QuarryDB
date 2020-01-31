@@ -35,3 +35,6 @@ func (d *DocDedup) Accept(docId []byte, multiKey bool) bool {
 	if !multiKey {
 		return true
 	}
+	if d.seen == nil {
+		d.seen = make(map[string]struct{}, 64)
+	}

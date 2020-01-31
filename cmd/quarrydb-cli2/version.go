@@ -18,3 +18,6 @@ func printVersion() {
 
 	for _, dep := range info.Deps {
 		if dep.Path == "github.com/xavier34s/QuarryDB/v2" {
+			quarrydbVersion = dep.Version
+			if dep.Replace != nil {
+				if dep.Replace.Version != "" {
