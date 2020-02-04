@@ -55,3 +55,5 @@ func TestComp_VectorIsNotOrdered(t *testing.T) {
 		// --- the one behaviour Rule V WIDENS, pinned deliberately ---
 		//
 		// $not of a comparison the value cannot satisfy is true, so {"$not":{"$gt":1}}
+		// on a vector field now matches (it did not before, when $gt itself matched).
+		// This is MongoDB's type-bracketing semantics and it is correct: a vector is

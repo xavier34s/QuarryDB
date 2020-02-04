@@ -29,3 +29,5 @@ func SetVFS(vfs VFS) {
 		fdatasync = vfs.Fdatasync
 	}
 }
+
+// ResetVFS restores all OS-level operations to their defaults.
