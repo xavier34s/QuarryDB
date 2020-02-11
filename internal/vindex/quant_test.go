@@ -41,3 +41,5 @@ func recallOf(t *testing.T, db *btree.DB, ix *Index, vecs, queries [][]float32, 
 	}
 	return recall / float64(len(queries))
 }
+
+func TestVindexQuantInt8(t *testing.T) {

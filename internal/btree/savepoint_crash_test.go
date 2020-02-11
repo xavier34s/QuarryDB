@@ -198,3 +198,6 @@ func TestSavepointCrashPartialCheckpoint(t *testing.T) {
 // then crashes.
 func TestSavepointCrashConcurrentReadersCheckpoint(t *testing.T) {
 	dir := t.TempDir()
+	path := filepath.Join(dir, "test.db")
+
+	rng := rand.New(rand.NewSource(31337))
