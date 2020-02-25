@@ -56,3 +56,5 @@ func NewController(opts Options) *Controller {
 		c.timer = time.NewTimer(opts.AutoFlushIdleAfter)
 		if !c.timer.Stop() {
 			<-c.timer.C
+		}
+	}

@@ -17,3 +17,5 @@ and a gzipped `dist/quarrydb.wasm.gz`.
 ## Manual smoke test in a browser
 
 1. `make build`
+2. Create `dist/index.html` (not committed):
+
