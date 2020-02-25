@@ -20,3 +20,6 @@
       "cond": {"n": {"$lt": 0}},
       "expectedCount": 3
     },
+    {
+      "name": "sort ascending",
+      "sort": ["n"],

@@ -62,3 +62,7 @@ func TestIntegrityCheck_DividerRange_PositiveRandom(t *testing.T) {
 
 func pageSizeDependentBig(pageSize uint32) int {
 	// A value comfortably larger than maxLocalPayload to force overflow pages.
+	return int(pageSize) * 3
+}
+
+// findInteriorPageWithCell walks the namespace tree and returns the page number

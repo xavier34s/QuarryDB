@@ -18,3 +18,5 @@ func newJs() (*js, error) {
 		otto: otto.New(),
 	}
 	if err := res.init(); err != nil {
+		return nil, err
+	}
