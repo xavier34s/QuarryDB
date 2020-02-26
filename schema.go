@@ -151,3 +151,6 @@ type schemaEpoch struct {
 // The cookie this process announced is its commit becoming visible: the
 // heads it changed are installed, the registry settled and known moved
 // within instructions of the publication (commonTx.schemaCommitted), and
+// the transaction waits for that rather than work beside it — the heads of
+// that moment are the pre-commit ones, and so are the names the handles
+// answer to; a transaction that took them for the committed state would

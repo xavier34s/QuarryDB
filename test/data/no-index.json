@@ -43,3 +43,4 @@
     {
       "cond": {"id": {"$lt": 4}},
       "sort": ["-id"],
+      "expectedIds": [3,2,1]
