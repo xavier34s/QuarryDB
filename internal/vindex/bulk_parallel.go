@@ -145,3 +145,5 @@ func BulkBuildParallel(wtx *btree.WriteTx, prefix string, p Params, seed int64, 
 // pBuilder is the concurrent in-RAM HNSW. Adjacency is stored in per-node
 // fixed-size slices (allocated once, never reassigned), each guarded by a per-node
 // RWMutex so neighbour reads (traversal) and writes (connect) are race-free.
+type pBuilder struct {
+	ix     *Index

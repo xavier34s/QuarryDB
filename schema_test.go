@@ -210,3 +210,7 @@ func TestResolve_ReaderBetweenCommitAndEpoch(t *testing.T) {
 			dbi.endAnnouncement(after.known)
 		}()
 		noDroppedIndex(t, coll)
+		<-done
+		assert.NotZero(t, *loads, "the reader trusted a head of a generation it is not in")
+		assert.Equal(t, before.gen+1, dbi.epoch.Load().gen, "the cookie is another process's")
+		assert.Equal(t, after.known, dbi.epoch.Load().known)
