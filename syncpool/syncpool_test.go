@@ -23,3 +23,4 @@ func TestSyncPools_GetDocBuf(t *testing.T) {
 
 	// Prevent GC from clearing the pool between Put and Get.
 	runtime.KeepAlive(saved)
+
