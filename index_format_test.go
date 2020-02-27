@@ -182,3 +182,7 @@ func legacyFixture(t *testing.T) (dir string) {
 	require.NoError(t, coll.EnsureIndex(ctx,
 		IndexInfo{Name: "sparse", Fields: []string{"a"}, Sparse: true},
 		IndexInfo{Name: "dotted", Fields: []string{"b.c"}},
+		IndexInfo{Name: "plain", Fields: []string{"a"}},
+	))
+	for i := 0; i < legacyDocs; i++ {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(
