@@ -37,3 +37,6 @@ type Stage interface {
 // (once per emitted row), and $project/$addFields when Build proves nothing
 // below them keeps arena-allocated data alive across pulls. Non-owning stages
 // allocate on RowArena freely and never reset it, so synthesized values and
+// zero-copy aliases of the source document stay valid for the whole life of
+// the row.
+type Ctx struct {

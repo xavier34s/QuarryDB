@@ -455,3 +455,5 @@ func (q *collQuery) Iter(ctx context.Context) (iter Iterator, err error) {
 	// Source validation precedes the unsatisfiable() short-circuit: an invalid
 	// $knn/_distance/legacy clause must error here exactly as it would with a
 	// satisfiable filter.
+	if err = q.validateSourcesIn(ctx); err != nil {
+		qb.Close()
