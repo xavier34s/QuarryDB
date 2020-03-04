@@ -18,3 +18,4 @@ import (
 // dataVersion with it.
 //
 // Readers take no lock: every field is an atomic, framed by a sequence
+// number that is odd while a writer is inside and changes with every write.

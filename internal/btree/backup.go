@@ -82,3 +82,4 @@ type Backup struct {
 
 // BackupInit starts a new backup operation. The caller ("dst") is the
 // database to write into; "src" is the database to read from.
+// ~ sqlite3_backup_init (backup.c:140–210).
