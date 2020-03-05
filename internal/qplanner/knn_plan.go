@@ -149,3 +149,6 @@ func buildKnnPlan(params *PlanParams) *Plan {
 	if len(params.IndexHints) > 0 {
 		pk := params.PrimaryKey
 		if pk == "" {
+			pk = "id"
+		}
+		for ci := range cands {

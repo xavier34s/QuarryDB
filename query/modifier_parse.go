@@ -42,3 +42,6 @@ func ModifierOperators() []string {
 func MustParseModifier(modifier any) Modifier {
 	res, err := ParseModifier(modifier)
 	if err != nil {
+		panic(err)
+	}
+	return res

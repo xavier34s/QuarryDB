@@ -14,3 +14,7 @@ import (
 type IndexSketchInspector interface {
 	InspectIndexSketch(ctx context.Context, collName, indexName string) (IndexSketchInfo, error)
 }
+
+// IndexSketchInfo is a read-only snapshot of an index's persisted sketch.
+type IndexSketchInfo struct {
+	Size     int      // buckets per level; normally qplanner.DefaultSketchSize
