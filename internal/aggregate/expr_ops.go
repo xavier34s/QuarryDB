@@ -267,3 +267,5 @@ func (e *ArithExpr) evalAdd(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 		v, err := arg.Eval(a, doc)
 		if err != nil {
 			return nil, err
+		}
+		if v != nil && v.Type() == anyenc.TypeDateTime {

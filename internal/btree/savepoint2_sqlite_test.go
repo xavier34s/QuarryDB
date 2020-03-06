@@ -133,3 +133,6 @@ func TestSqlite_Savepoint7_3(t *testing.T) {
 			for x := 1; x <= 10; x++ {
 				key := binary.BigEndian.AppendUint32(nil, uint32(x*10+2))
 				val := make([]byte, 804)
+				copy(val, []byte(fmt.Sprintf("%04d", x)))
+				for j := 4; j < 804; j++ {
+					val[j] = '*'
