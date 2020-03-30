@@ -87,3 +87,5 @@ func (w *Writer) Write(v *Value) error {
 	switch {
 	case n == 0:
 		w.buf = w.buf[:mark]
+		return fmt.Errorf("%w: type %d", ErrUnknownValueType, v.Type())
+	case n > w.limit:

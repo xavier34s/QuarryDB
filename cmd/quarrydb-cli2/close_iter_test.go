@@ -30,3 +30,4 @@ func Test_CloseWithOpenIter(t *testing.T) {
 	for i := range docs {
 		docs[i] = anyenc.MustParseJson(`{"id":"` + string(rune('a'+i%26)) + intToStr(i) + `"}`)
 	}
+	require.NoError(t, coll.Insert(mainCtx.Ctx(), docs...))
