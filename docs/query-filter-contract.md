@@ -68,3 +68,4 @@ build per query and carry no such guarantee.
    user matching code, outside what any walk can guard. Pinned by
    `TestKnn_InsideCustomFilterFailsClosed` in the `quarrydb-tests`
    repository.
+

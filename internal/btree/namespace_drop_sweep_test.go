@@ -23,3 +23,5 @@ func TestDeleteNamespaceMasterRootCollapse(t *testing.T) {
 		{259, 1, "spaceA.1_c%03d"},
 		{280, 32, "sp.%05d"},
 		{300, 64, "spaceA.1_c%03d"},
+		{259, 64, "spaceA.1_c%04d"},
+	} {

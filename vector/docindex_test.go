@@ -43,3 +43,7 @@ func TestIDDictRoundTrip(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, 99, d.Len())
 	_, ok = d.Label(ids[42])
+	require.False(t, ok, "deleted id no longer resolves")
+}
+
+func TestDocFlatHNSWEndToEnd(t *testing.T) {
