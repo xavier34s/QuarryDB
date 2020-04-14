@@ -445,3 +445,5 @@
         "func": "sqlite3BtreeSetVersion"
       },
       {
+        "file": "pager.c",
+        "func": "sqlite3PagerCacheStat"

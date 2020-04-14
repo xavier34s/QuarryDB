@@ -421,3 +421,7 @@ func indexKeyPrefix(collName string) string {
 // with ErrNamespaceExists at index-create or rename time — it can never
 // corrupt silently. Rejecting ":" would also strand pre-validation files whose
 // collection names legally contain it.
+// maxNameLen caps collection and index names. Derived namespace names embed
+// both plus a family prefix/suffix (widest: fts "ftx:"+coll+":"+index+":vocab",
+// +11 bytes), and a master-table cell must keep its 4-byte root value within
+// maxLocalPayload(4096) = 1002, i.e. len(coll)+len(index) <= 987. 255 each
