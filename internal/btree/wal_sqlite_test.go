@@ -262,3 +262,6 @@ func TestSqlite_WAL_2(t *testing.T) {
 		assert.Equal(t, 5, count, "db2 snapshot should still see 5 rows")
 	})
 
+	// --- wal-2.4 (lines 123-126) ---
+	// Original: Another insert (13,14), writer sees 7 rows.
+	t.Run("wal-2.4", func(t *testing.T) {

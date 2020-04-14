@@ -61,3 +61,7 @@ func setupCorruptTestDB(t *testing.T) (string, []byte) {
 	_ = os.Remove(path + "-shm")
 
 	return path, template
+}
+
+// Port of corruptA-1.1 + corruptA-1.2 (lines 34-41 in corruptA.test)
+// Original: Create table, insert one row, verify file size >= 1024, integrity check.
