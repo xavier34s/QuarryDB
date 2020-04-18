@@ -23,3 +23,6 @@ func init() {
 			debugTraceLog = log.New(os.Stderr, "[BTREE-TRACE] ", log.Lmicroseconds)
 		} else {
 			debugTraceLog = log.New(f, "[BTREE-TRACE] ", log.Lmicroseconds)
+		}
+	}
+}

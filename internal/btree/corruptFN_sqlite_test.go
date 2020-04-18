@@ -134,3 +134,6 @@ func TestSqlite_CorruptI_4(t *testing.T) {
 	})
 	assert.Nil(t, panicked, "should not panic on zeroed cell content offset and free block pointer")
 }
+
+// --------------------------------------------------------------------------
+// corruptI-6: Payload size varint near 2^32

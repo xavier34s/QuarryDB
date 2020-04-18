@@ -25,3 +25,7 @@ type SyncPool struct {
 	pool      *sync.Pool
 	sizeLimit int
 }
+
+type DocBuffer struct {
+	SmallBuf   []byte
+	DocBuf     []byte

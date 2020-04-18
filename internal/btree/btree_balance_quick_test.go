@@ -264,3 +264,5 @@ func reportFillStats(t *testing.T, mode string, s *leafFillStats, usable, nRows 
 		count := 0
 		for _, u := range s.perLeafUsed {
 			pct := 100.0 * float64(u) / float64(leafCapacity)
+			if pct >= b.lo && pct < b.hi {
+				count++
