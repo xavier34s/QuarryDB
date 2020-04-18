@@ -13,3 +13,5 @@ Hand-edited (tracked):
 - **`sqlcipher_codec.json`** — block-level map of every SQLCipher `#if defined(SQLITE_HAS_CODEC)` patch in `../sqlcipher/src` to its quarrydb Go counterpart. Use when adding/auditing codec hooks; an empty `code` list means the hook is intentionally omitted, with the reason in the row's `note`. Sites without a Go counterpart land here as a deliberate-drift record so a future port doesn't silently re-introduce them. Origin: this file was created after the 2026-04-28 incident where the SQLCipher reuse-path codec patch (`wal.c:4152-4156`) had no Go mirror, producing `decrypt page 2: encryption: page authentication failed` at multikey-index scale.
 
 Generated (`*.gen.json`, gitignored — never edit):
+
+- **`any_store_funcs.gen.json`** — Go func list scanned from `internal/btree/`.
