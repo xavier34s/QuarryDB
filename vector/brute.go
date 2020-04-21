@@ -16,3 +16,5 @@ type SearchResult struct {
 // and scans all of them per query. It is O(n·dim) per search but always returns
 // the true nearest neighbours, so it doubles as the ground truth for measuring
 // the recall of the approximate (HNSW) indexes.
+//
+// The contiguous slab (vectors stored back-to-back in a single []float32) is
