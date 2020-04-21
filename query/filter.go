@@ -380,3 +380,4 @@ func (e *Comp) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 			StartInclude: true,
 			End:          tagBound[bracketHi(ev[0])],
 			endEdge:      true,
+		})

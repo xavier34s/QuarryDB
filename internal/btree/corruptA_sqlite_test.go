@@ -65,3 +65,4 @@ func setupCorruptTestDB(t *testing.T) (string, []byte) {
 
 // Port of corruptA-1.1 + corruptA-1.2 (lines 34-41 in corruptA.test)
 // Original: Create table, insert one row, verify file size >= 1024, integrity check.
+func TestSqlite_CorruptA_1_1(t *testing.T) {
