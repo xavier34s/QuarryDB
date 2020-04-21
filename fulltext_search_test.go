@@ -139,3 +139,6 @@ type ftoTok struct {
 
 type ftoDoc struct {
 	id   string
+	json string
+	toks []ftoTok // document order
+}

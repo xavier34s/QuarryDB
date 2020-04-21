@@ -56,3 +56,4 @@ func BenchmarkSeekKey(b *testing.B) {
 	if err := db.Checkpoint(CheckpointFull); err != nil {
 		b.Fatal(err)
 	}
+

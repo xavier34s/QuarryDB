@@ -62,3 +62,7 @@ func okLeaves(f Filter, leaves []anyenc.Leaf, docBuf *syncpool.DocBuffer) bool {
 		return lf.OkLeaves(leaves, docBuf)
 	}
 	for _, l := range leaves {
+		if okLeaf(f, l, docBuf) {
+			return true
+		}
+	}
