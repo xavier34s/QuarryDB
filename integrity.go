@@ -23,3 +23,7 @@ type IntegrityErrorKind int
 
 const (
 	// IntegrityKindUnknown is reserved.
+	IntegrityKindUnknown IntegrityErrorKind = IntegrityErrorKind(btree.IntegrityKindUnknown)
+	// IntegrityChecksumMismatch indicates an XXH3-128 trailer mismatch
+	// (cksum mode).
+	IntegrityChecksumMismatch IntegrityErrorKind = IntegrityErrorKind(btree.IntegrityChecksumMismatch)
