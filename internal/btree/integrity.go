@@ -203,3 +203,7 @@ func (ic *integrityChecker) checkPageCoverage(pg *page, context string, h []uint
 		}
 		nextFb := int(binary.BigEndian.Uint16(pg.data[fb : fb+2]))
 		fbSize := int(binary.BigEndian.Uint16(pg.data[fb+2 : fb+4]))
+		if fbSize < 4 {
+			ic.report("%s: freeblock at %d has invalid size %d", context, fb, fbSize)
+			break
+		}

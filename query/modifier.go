@@ -88,3 +88,7 @@ func (m modifierInc) Modify(a *anyenc.Arena, v *anyenc.Value) (result *anyenc.Va
 		}
 		modified = true
 		return a.NewNumberFloat64(value.GetFloat64() + m.val), nil
+	})
+	if err != nil {
+		return nil, false, err
+	}

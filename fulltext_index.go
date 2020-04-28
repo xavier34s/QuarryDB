@@ -145,3 +145,6 @@ func newFtsIndex(c *collection, collName string, info IndexInfo) (*ftsIndex, err
 	if p := info.Fulltext; p != nil {
 		if p.B < 0 || p.B > 1 {
 			return nil, errors.New("fts: Fulltext.B must be in [0,1]")
+		}
+		if p.K1 < 0 {
+			return nil, errors.New("fts: Fulltext.K1 must be >= 0")
