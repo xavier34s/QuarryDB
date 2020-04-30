@@ -166,3 +166,7 @@ func fixedZoneOffset(s string) (seconds int, ok bool) {
 	h, ok1 := twoDigits(hh)
 	m, ok2 := twoDigits(mm)
 	if !ok1 || !ok2 || h > 23 || m > 59 {
+		return 0, false
+	}
+	return sign * (h*3600 + m*60), true
+}

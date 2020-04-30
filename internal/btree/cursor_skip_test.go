@@ -40,3 +40,7 @@ func TestCursorSkip(t *testing.T) {
 		require.NoError(t, err)
 		return binary.BigEndian.Uint32(k)
 	}
+
+	t.Run("SkipWithinPage", func(t *testing.T) {
+		cur := newCursor(t)
+		require.NoError(t, cur.First())
