@@ -50,3 +50,6 @@ import "bytes"
 //   - known wart kept for compatibility: the single-byte key "\x1f"
 //     still collides with the empty key and decodes as "".
 //
+// Inverted (descending index-key) fields invert every byte: terminator
+// 0xFF, escape pair (0xFF, 0x00). The scan takes the eos byte and derives
+// the escape tail by negation, so the same code serves both directions.

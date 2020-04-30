@@ -16,3 +16,5 @@ func init() {
 		l2Impl = asm.L2AVX512
 		accelerated = true
 	case cpu.X86.HasAVX2:
+		dotImpl = asm.DotAVX256
+		l2Impl = asm.L2AVX256
