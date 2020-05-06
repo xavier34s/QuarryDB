@@ -15,3 +15,6 @@ const KeyLen = 32
 // SaltLen is the KDF salt length in bytes. Stored in the dbHeader.
 const SaltLen = 16
 
+// DeriveKey runs PBKDF2-HMAC-SHA256 to derive a KeyLen-byte AES key from
+// a user passphrase. When iterations is zero, DefaultKDFIterations is used.
+//
