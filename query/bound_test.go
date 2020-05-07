@@ -79,3 +79,4 @@ type boundTestCase struct {
 
 var boundTestData = []boundTestCase{
 	{
+		unmerged: Bounds{

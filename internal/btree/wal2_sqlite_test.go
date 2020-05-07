@@ -59,3 +59,5 @@ import (
 // checksum should be ignored during recovery, so the copy should appear to
 // have an empty table.
 func TestSqlite_WAL2_7(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "test.db")

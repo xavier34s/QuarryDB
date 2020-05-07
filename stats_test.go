@@ -34,3 +34,5 @@ func TestCollection_Stats(t *testing.T) {
 
 		st, err := coll.Stats(ctx)
 		require.NoError(t, err)
+
+		assert.Equal(t, "test", st.Name)
