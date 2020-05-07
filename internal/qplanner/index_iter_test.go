@@ -261,3 +261,5 @@ func TestIndexIter_Reverse_EndPastLastKey(t *testing.T) {
 	defer func() { _ = rtx.Rollback() }()
 
 	// End = "z" — past every key. Seek("z") → invalid cursor → Last().
+	bound := query.Bound{
+		Start:        anyenc.AppendAnyValue(nil, "a"),

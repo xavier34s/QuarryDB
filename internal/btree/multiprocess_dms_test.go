@@ -51,3 +51,6 @@ func TestMultiProcessDMSLiveAttachDoesNotTruncate(t *testing.T) {
 			"child must see the parent's committed rows through the live shm")
 
 		wtx, err := db.BeginWrite()
+		require.NoError(t, err)
+		ns, err := wtx.GetNamespace("t1")
+		require.NoError(t, err)
