@@ -77,3 +77,7 @@ func randomBlob(n int) []byte {
 // for tn=1 (empty WAL) and tn=2 (WAL with prior write).
 func TestSqlite_WALOverwrite(t *testing.T) {
 	for _, tc := range []struct {
+		tn   int
+		xtra bool // whether to do the extra UPDATE before the main loop
+	}{
+		{1, false},

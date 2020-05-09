@@ -96,3 +96,5 @@ func Migrate(ctx context.Context, srcPath, dstPath string) (Report, error) {
 	tmpPath := dstPath + ".tmp"
 	removeDB(tmpPath)
 
+	if err = build(ctx, src, tmpPath, &rep); err != nil {
+		removeDB(tmpPath)
