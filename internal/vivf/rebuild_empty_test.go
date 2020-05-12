@@ -16,3 +16,4 @@ func TestRebuildEmptiedIndex(t *testing.T) {
 	p := StoreParams{Dim: dim, NList: 4, Assign: 1, NProbe: 4, Seed: 1}
 	buildStore(t, db, p, vecs)
 
+	wtx, err := db.BeginWrite()

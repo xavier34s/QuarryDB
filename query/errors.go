@@ -1,0 +1,21 @@
+package query
+
+import "errors"
+
+// ErrUnknownOperator is the class sentinel for input that names an operator
+// outside its grammar's vocabulary — a filter operator ({"tags": {"$contains":
+// "x"}}), a modifier ({"$sett": …}), an aggregation stage or accumulator. It
+// is a client fault: callers parsing untrusted input can errors.Is it to
+// answer with a bad-request rather than an internal error. The rejection
+// itself is a *ParseError (errors.As) whose Op names the bad token.
+var ErrUnknownOperator = errors.New("unknown operator")
+
+// ParseError is the structured rejection for input that does not parse:
+// a query filter, an update modifier, or an aggregation pipeline (Source
+// tells which). Every parse-rejection class — unknown operator, wrong operand
+// type, malformed $and/$or/$nor array, bad $regex, unknown stage, … — is
+// reported as a *ParseError, so a caller exposing these grammars to untrusted
+// input can errors.As one error type and answer with a precise bad-request
+// instead of string-matching parser messages.
+type ParseError struct {
+	// Source names the grammar that rejected the input: "filter" (the

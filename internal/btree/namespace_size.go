@@ -34,3 +34,4 @@ func (tx *ReadTx) NamespaceSize(ns *Namespace) (NamespaceSize, error) {
 	var res NamespaceSize
 	if err := bt.walkSize(ns.rootPage, 0, &res); err != nil {
 		return NamespaceSize{}, err
+	}
