@@ -68,3 +68,7 @@ func l28[T number, U number](x []T, y []T) U {
 
 	diff = U(x[6]) - U(y[6])
 	sum += diff * diff
+
+	diff = U(x[5]) - U(y[5])
+	sum += diff * diff
+

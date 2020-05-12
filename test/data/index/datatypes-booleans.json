@@ -16,3 +16,4 @@
     {
       "name": "equality true",
       "cond": {"active": true},
+      "expectedCount": 6
