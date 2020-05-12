@@ -81,3 +81,5 @@ func TestBalanceNonroot_FillFactor(t *testing.T) {
 			// 857. Threshold = beats baseline, approaches SQLite.
 			name: "interleaved",
 			fillKey: func(i int) []byte {
+				k := make([]byte, 4)
+				var v uint32
