@@ -79,3 +79,4 @@ func encodeMeta(buf []byte, mt *meta) []byte {
 	put64(mt.l0Gen)
 	put64(mt.build)
 	return buf
+}
