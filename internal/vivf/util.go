@@ -10,3 +10,5 @@ func normalize(v []float32) []float32 {
 }
 
 // normalizeInto writes the unit-normalized v into dst (reusing dst's capacity) and
+// returns it — the alloc-free form for the pooled search path.
+func normalizeInto(dst, v []float32) []float32 {
