@@ -16,3 +16,4 @@ const (
 	FlushModeCheckpointRestart  FlushMode = "CHECKPOINT_RESTART"
 	FlushModeCheckpointTruncate FlushMode = "CHECKPOINT_TRUNCATE"
 )
+

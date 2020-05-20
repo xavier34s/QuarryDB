@@ -98,3 +98,5 @@ func TestSqlite_Savepoint_1(t *testing.T) {
 		require.NoError(t, db.Close())
 	})
 
+	// --- savepoint-1.4.1 (lines 44-51) ---
+	// Original: SAVEPOINT sp1; SAVEPOINT sp2; RELEASE sp1; — releasing outer

@@ -817,3 +817,7 @@ func (wi *walIndex) get(pgno, maxFrame, minFrame uint32) (uint32, error) {
 	// SQLite's walFindFrame (wal.c:3554-3582).
 	return wi.shmHashGet(pgno, maxFrame, minFrame)
 }
+
+// getLatest returns the latest WAL frame for pgno, or 0 if the page is not
+// in the WAL. Used to detect whether a cached page may have been updated
+// beyond a reader's snapshot. The caller compares the result against its
