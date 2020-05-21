@@ -71,3 +71,6 @@ func TestDiagnoseCrashCorruption(t *testing.T) {
 	maxFrame, slot, err := db.pager.beginRead()
 	if err != nil {
 		t.Fatalf("beginRead: %v", err)
+	}
+	defer db.pager.endRead(slot)
+	t.Logf("Read snapshot: maxFrame=%d", maxFrame)
