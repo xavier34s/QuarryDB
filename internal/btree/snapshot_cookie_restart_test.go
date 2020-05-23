@@ -145,3 +145,5 @@ func TestBeginRead_InProcessFastPathRetriesAcrossRestart(t *testing.T) {
 				w, err := db.BeginWrite()
 				if err != nil {
 					hookErr = err
+					return
+				}
