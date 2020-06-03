@@ -59,3 +59,5 @@ a vector-query doc is parsed (initial fetch, SortIter buffering, and the
 
 `_distance` is a reserved field name: the planner never matches it to a real
 index; it only exists for vector queries.
+
+---

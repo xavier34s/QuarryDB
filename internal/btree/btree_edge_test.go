@@ -546,3 +546,7 @@ func TestRemaining_SeekNearFastPathFallbackNext(t *testing.T) {
 	// Insert enough keys to have multiple leaf pages
 	for i := 0; i < 80; i++ {
 		key := make([]byte, 4)
+		binary.BigEndian.PutUint32(key, uint32(i*10))
+		require.NoError(t, tx.Put(ns, key, make([]byte, 20)))
+	}
+	require.NoError(t, tx.Commit())
