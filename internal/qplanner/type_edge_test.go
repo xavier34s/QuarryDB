@@ -26,3 +26,7 @@ func TestFinalizeIndexBounds_CompoundDescTail_EdgeUnpadded(t *testing.T) {
 	idx := &CBOIndex{Info: info, Reverse: info.Reverse, BoundFields: 2, Bounds: bounds}
 	idx.Bounds = AdjustBoundsForNonUnique(idx.Bounds)
 	finalizeIndexBounds(idx)
+	want := append(append([]byte{}, encNum(1)...), ^byte(anyenc.TypeNumber+1)+1)
+	assert.Equal(t, want, []byte(idx.Bounds[0].Start), "successor Start must not be padded")
+	assert.True(t, idx.Bounds[0].StartInclude)
+	// The value End keeps its exclusive pad.

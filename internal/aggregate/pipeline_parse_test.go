@@ -277,3 +277,7 @@ func TestParseGroup(t *testing.T) {
 		assert.ErrorContains(t, err, "requires an id")
 	})
 	t.Run("all accumulators", func(t *testing.T) {
+		p := MustParsePipeline(`[{"$group": {"_id": null,
+			"a": {"$sum": "$v"}, "b": {"$avg": "$v"}, "c": {"$min": "$v"},
+			"d": {"$max": "$v"}, "e": {"$count": {}}, "f": {"$first": "$v"},
+			"g": {"$last": "$v"}, "h": {"$push": "$v"}, "i": {"$addToSet": "$v"}}}]`)
