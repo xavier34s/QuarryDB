@@ -121,3 +121,6 @@ The `$search` string is split into clauses (the syntax follows SQLite FTS5):
 
 | Clause | Matches |
 |---|---|
+| `word` | the term anywhere in the document |
+| `"east tokyo"` | the terms adjacent and in order (phrase) |
+| `tok*` | any term starting with `tok` (prefix) |

@@ -198,3 +198,7 @@ func TestIntSplit_OverflowInteriorKey(t *testing.T) {
 	db := tempDBWithPageSize(t, 512)
 	tx, err := db.BeginWrite()
 	require.NoError(t, err)
+	_, err = tx.CreateNamespace("t1")
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit())
+
