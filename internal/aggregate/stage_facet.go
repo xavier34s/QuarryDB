@@ -77,3 +77,7 @@ type facetPipe struct {
 // each row to every sub-pipeline incrementally — streaming sub-stages process
 // per-row, blocking sub-stages buffer per their own logic — then emits exactly
 // one document {name: [results], ...}.
+//
+// The fan-out is synchronous pull inversion: each row is pushed by parking it
+// in the facet's feed and driving the sub-chain until the feed pauses it
+// (errFacetPause). The drive-until-pause protocol guarantees the sub-chain

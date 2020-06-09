@@ -68,3 +68,7 @@ func TestParseTextSearch(t *testing.T) {
 			},
 		},
 		{
+			"anchored word, phrase, prefix and phrase-prefix",
+			`^east ^"east tokyo" ^tok* ^"east tok"*`,
+			[]TextClause{
+				{Raw: "east", Anchored: true, Op: TextShould},
