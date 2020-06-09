@@ -53,3 +53,6 @@ LBB0_2:
 	LONG $0xc0fef1c5               // vpaddd	%xmm0, %xmm1, %xmm0
 	LONG $0xc870f9c5; BYTE $0x55   // vpshufd	$85, %xmm0, %xmm1               # xmm1 = xmm0[1,1,1,1]
 	LONG $0xc0fef1c5               // vpaddd	%xmm0, %xmm1, %xmm0
+	LONG $0x7e79c1c4; BYTE $0xc7   // vmovd	%xmm0, %r15d
+	WORD $0x3945; BYTE $0xd8       // cmpl	%r11d, %r8d
+	JGE  LBB0_25

@@ -40,3 +40,6 @@ func (s *heapShm) region(index int, create bool) ([]byte, error) {
 
 	if index < len(s.regions) && s.regions[index] != nil {
 		return s.regions[index], nil
+	}
+
+	if !create {
