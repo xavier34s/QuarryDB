@@ -46,3 +46,6 @@ func TestSearchInsideWriteTxSeesOwnInsert(t *testing.T) {
 	defer wtx.Rollback()
 	vec := rbVec(rng, dim, -10)
 	require.NoError(t, ix.Insert(wtx, rbID(999), vec))
+	cands, err := ix.SearchCandidates(&wtx.ReadTx, vec, 10)
+	require.NoError(t, err)
+	require.NotEmpty(t, cands)

@@ -153,3 +153,7 @@ func TestBackup_Step_BatchedCopy(t *testing.T) {
 	require.NoError(t, src.Checkpoint(CheckpointFull))
 
 	b, err := dst.BackupInit(src)
+	require.NoError(t, err)
+
+	// Batched: each Step copies exactly 2 pages. Keep looping until done.
+	for {
