@@ -39,3 +39,7 @@ import (
 // keeps its all-or-nothing union and never produces empty. Bounds bytes alias
 // filter-owned pre-clipped (cap==len) memory and are never mutated in place,
 // per docs/query-filter-contract.md.
+func TightIndexBounds(f Filter, fieldName string) (bounds Bounds, empty bool) {
+	switch t := f.(type) {
+	case Key:
+		path := strings.Join(t.Path, ".")

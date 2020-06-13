@@ -58,3 +58,6 @@ func TestVerifyIntegrity_Cksum_AllGood(t *testing.T) {
 
 	db, err := Open(path, opts)
 	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()

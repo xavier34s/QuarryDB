@@ -23,3 +23,7 @@ func TestAppendAnyValue(t *testing.T) {
 		int16(8),
 		int32(9),
 		int64(10),
+		float32(32.32),
+		float64(64.64),
+		MustParseJson(`{"test":"value"}`),
+	}
