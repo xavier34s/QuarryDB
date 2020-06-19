@@ -48,3 +48,7 @@ func TestSortField_AppendKey(t *testing.T) {
 // Array-valued sort fields use Mongo semantics: the sort key is the MINIMUM
 // element ascending / MAXIMUM element descending, independent of any query
 // predicate. Empty arrays keep their whole-array encoding; missing fields
+// keep TypeNull.
+func TestSortField_AppendKey_ArrayElements(t *testing.T) {
+	key := func(spec string, doc string) []byte {
+		return MustParseSort(spec).AppendKey(nil, anyenc.MustParseJson(doc))
