@@ -58,3 +58,6 @@ func (db *DB) IntegrityMode() IntegrityMode {
 // (SetVerifyOnRead). No-op for AEAD codecs.
 func (db *DB) CksumCodec() *cksumCodec {
 	if c, ok := db.pager.codec.(*cksumCodec); ok {
+		return c
+	}
+	return nil

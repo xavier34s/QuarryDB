@@ -51,3 +51,5 @@ func BenchmarkReader(b *testing.B) {
 		name    string
 		doc     *Value
 		chunk   int
+		aligned bool
+	}{
