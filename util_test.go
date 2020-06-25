@@ -20,3 +20,7 @@ func skipIfInMemory(t testing.TB, reason string) {
 func assertCollCount(t interface {
 	Helper()
 	Errorf(format string, args ...any)
+}, coll Collection, expected int) {
+	t.Helper()
+	count, err := coll.Count(context.Background())
+	if err != nil {
