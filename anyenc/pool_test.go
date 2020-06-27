@@ -41,3 +41,6 @@ func TestParserPool_GetPut(t *testing.T) {
 	// returned parser works on the encoded bytes.
 	var p2 *Parser
 	var sameIdentity bool
+	for i := 0; i < 10; i++ {
+		p2 = pp.Get()
+		if p2 == p {

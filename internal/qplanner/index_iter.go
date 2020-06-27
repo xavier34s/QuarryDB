@@ -136,3 +136,5 @@ func (it *IndexIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 						k, kerr := it.cursor.Key()
 						if kerr != nil {
 							return nil, nil, false, kerr
+						}
+						if bytes.Equal(k, b.Start) {
