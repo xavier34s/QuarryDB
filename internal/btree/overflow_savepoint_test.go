@@ -115,3 +115,6 @@ func testOverflowDeepNesting(t *testing.T, seed int64) {
 		expectedAtSp2 := snapshotMap(expected)
 
 		doOps(t, tx, ns, rng, expected, maxDocs, 1+rng.Intn(3))
+
+		// Unwind from deepest to shallowest
+		if rng.Float64() < 0.4 {

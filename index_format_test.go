@@ -186,3 +186,7 @@ func legacyFixture(t *testing.T) (dir string) {
 	))
 	for i := 0; i < legacyDocs; i++ {
 		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(
+			fmt.Sprintf(`{"id":%d,"a":%d,"b":{"c":%d}}`, i, i, i))))
+	}
+	c := coll.(*collection)
+	for _, name := range []string{"sparse", "dotted", "plain"} {
