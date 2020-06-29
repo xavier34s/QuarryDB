@@ -30,3 +30,6 @@ func (it *FetchIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 			qpPerf.fetchNextNs.Add(uint64(time.Since(start).Nanoseconds()))
 			if docId != nil {
 				qpPerf.fetchYields.Add(1)
+			}
+		}
+	}()
