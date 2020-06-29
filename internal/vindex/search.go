@@ -111,3 +111,4 @@ func (ix *Index) EfSearch() int { return ix.efS }
 // btree-resident graph. One searcher serves a single Insert or Search call
 // (not safe to share across goroutines). Vectors are read zero-copy into
 // float32-backed scratch; adjacency into a reused byte buffer.
+type searcher struct {

@@ -59,3 +59,7 @@ func (o *OPFSFS) getDirectoryHandle(path string, create bool) (js.Value, error) 
 func (o *OPFSFS) getParentAndBase(name string, createParent bool) (js.Value, string, error) {
 	name = filepath.Clean(name)
 	dir := filepath.Dir(name)
+	base := filepath.Base(name)
+	parent, err := o.getDirectoryHandle(dir, createParent)
+	if err != nil {
+		return js.Value{}, "", err
