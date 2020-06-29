@@ -29,3 +29,4 @@ type SyncPool struct {
 type DocBuffer struct {
 	SmallBuf   []byte
 	DocBuf     []byte
+	ScratchBuf []byte

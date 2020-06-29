@@ -139,3 +139,6 @@ func TestCursorSave_DeleteCurrent(t *testing.T) {
 }
 
 // The last entry, which the cursor stands on, is deleted: the restored
+// cursor stands on the new last entry, before its saved key. Previous
+// yields it without stepping; Next finds nothing after it.
+func TestCursorSave_DeleteLast(t *testing.T) {
