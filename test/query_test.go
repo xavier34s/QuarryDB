@@ -43,3 +43,4 @@ func TestQueries(t *testing.T) {
 			return err
 		}
 		if d.IsDir() {
+			return nil

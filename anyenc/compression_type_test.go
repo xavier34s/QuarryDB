@@ -44,3 +44,7 @@ func TestMarshalCompressedRoundtrip(t *testing.T) {
 	// First byte should be TypeCompressedObjectS2
 	assert.Equal(t, byte(TypeCompressedObjectS2), dst[0])
 
+	// Parse it back
+	decoded, err := p.Parse(dst)
+	require.NoError(t, err)
+	require.NotNil(t, decoded)
