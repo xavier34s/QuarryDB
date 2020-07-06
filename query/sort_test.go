@@ -52,3 +52,4 @@ func TestSortField_AppendKey(t *testing.T) {
 func TestSortField_AppendKey_ArrayElements(t *testing.T) {
 	key := func(spec string, doc string) []byte {
 		return MustParseSort(spec).AppendKey(nil, anyenc.MustParseJson(doc))
+	}

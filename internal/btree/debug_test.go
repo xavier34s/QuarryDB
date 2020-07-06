@@ -40,3 +40,6 @@ func TestDebugMVCC(t *testing.T) {
 	// Dump all page->frame mappings
 	db.pager.wal.index.mu.RLock()
 	for pgno, frame := range db.pager.wal.index.pageMap {
+		t.Logf("  pageMap[%d] = frame %d", pgno, frame)
+	}
+	db.pager.wal.index.mu.RUnlock()
