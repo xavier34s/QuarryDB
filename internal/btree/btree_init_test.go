@@ -41,3 +41,6 @@ func findModuleRoot(t *testing.T) string {
 func TestInitBtreeTrace_Stderr(t *testing.T) {
 	cmd := exec.Command("go", "test", "-run", "TestOpenClose", "-count=1", "-v", "./internal/btree/")
 	cmd.Dir = findModuleRoot(t)
+	cmd.Env = append(os.Environ(), "BTREE_TRACE=stderr")
+	out, err := cmd.CombinedOutput()
+	t.Logf("output:\n%s", out)

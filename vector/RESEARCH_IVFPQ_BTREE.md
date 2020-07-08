@@ -151,3 +151,5 @@ for _, listID := range nprobeNearestCells(q) {        // few; from the in-RAM co
         c.Next()                                       // sequential, page-local
     }
 }
+// then re-rank heap's top k_factor·k by exact :vec distance
+```

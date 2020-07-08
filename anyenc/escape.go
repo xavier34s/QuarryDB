@@ -53,3 +53,5 @@ import "bytes"
 // Inverted (descending index-key) fields invert every byte: terminator
 // 0xFF, escape pair (0xFF, 0x00). The scan takes the eos byte and derives
 // the escape tail by negation, so the same code serves both directions.
+
+// appendEscaped appends s to dst, escaping every EOS byte as (EOS, 0xFF).
