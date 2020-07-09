@@ -38,3 +38,5 @@ func TestRebalanceEmptyPageRemoval(t *testing.T) {
 	ns4, _ := db.getNamespaceLocked("data")
 	cur := rtx.NewCursor(ns4)
 	require.NoError(t, cur.First())
+	assert.False(t, cur.Valid()) // all deleted
+	require.NoError(t, rtx.Rollback())

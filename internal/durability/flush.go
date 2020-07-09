@@ -17,3 +17,4 @@ const (
 	FlushModeCheckpointTruncate FlushMode = "CHECKPOINT_TRUNCATE"
 )
 
+// NewFlushFunc creates a flush function based on the given FlushMode.
