@@ -52,3 +52,7 @@ same) so the write-heavy adjacency updates don't rewrite the immutable vector
 (DELETE_UPDATE.md measured ~4× write-amp saving):
 
 ```
+vmeta:<coll>:<idx>   1 record  → dim, metric, M, M0, Ml, efConstruction,
+                                 efSearch, entryLabel, topLayer, count,
+                                 nextLabel, deletedCount, version
+vvec:<coll>:<idx>    label → raw vector (dim×f32, LE)            [immutable]

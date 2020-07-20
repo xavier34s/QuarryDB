@@ -517,3 +517,6 @@ func TestTx_NestedCalls(t *testing.T) {
 		for _, id := range []int{1, 2} {
 			doc, err := m.coll.FindId(ctx, id)
 			require.NoError(t, err)
+			assert.Equal(t, "ref", string(doc.Value().GetStringBytes("refName")))
+			assert.Equal(t, 2, doc.Value().GetInt("seen"))
+		}

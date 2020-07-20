@@ -79,3 +79,4 @@ Two obvious layouts are both traps:
   frequent term ("the") is a read-modify-write of a 100KB+ value that spills to
   overflow pages: catastrophic write amplification.
 
+We use **bounded chunks**: group a term's postings into fixed blocks of
