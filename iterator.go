@@ -94,3 +94,5 @@ type planIterator struct {
 	err        error
 	plan       *qplanner.Plan
 	buf        *syncpool.DocBuffer
+	qb         *queryBuilder
+	data       qplanner.CursorSource

@@ -20,3 +20,4 @@ func (o *Object) Visit(visit func(k []byte, v *Value)) {
 // Get gets a value by key
 func (o *Object) Get(key string) *Value {
 	for _, kv := range o.kvs {
+		if kv.key == key {
