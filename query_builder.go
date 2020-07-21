@@ -14,3 +14,6 @@ var qbPool = &sync.Pool{
 
 func newQueryBuilder() *queryBuilder {
 	return qbPool.Get().(*queryBuilder)
+}
+
+// queryBuilder is kept for compatibility with the index weight calculation code.

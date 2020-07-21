@@ -68,3 +68,6 @@ func TestVindexVectorTierEqualsBtree(t *testing.T) {
 		wtx, err := db.BeginWrite()
 		require.NoError(t, err)
 		ix, err := Create(wtx, "vix", Params{Dim: dim, Metric: L2, EfSearch: 64, Quantization: quant}, 1)
+		require.NoError(t, err)
+		require.NoError(t, wtx.Commit())
+		insertAll(t, db, ix, vecs)
