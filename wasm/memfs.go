@@ -65,3 +65,5 @@ func (m *MemFS) OpenFile(name string, flag int, perm fs.FileMode) (quarrydb.File
 		fd.mu.Unlock()
 	}
 
+	return &memFile{name: name, fd: fd}, nil
+}

@@ -143,3 +143,6 @@ func shmRegionsPerMap() int {
 // opening this file — the analog of SQLite's per-inode unixShmNode singleton,
 // which runs the election only for the first connection per inode
 // (unixOpenSharedMemory, os_unix.c:4973). The sidecar paths are lexical, so a
+// different inode at the live path (the DB renamed or replaced under its
+// handle) still attaches here, as in SQLite (howtocorrupt.html §2.4).
+// For the same reason, no code may open+close this *-shm path in a process
