@@ -18,3 +18,5 @@ const SaltLen = 16
 // DeriveKey runs PBKDF2-HMAC-SHA256 to derive a KeyLen-byte AES key from
 // a user passphrase. When iterations is zero, DefaultKDFIterations is used.
 //
+// PBKDF2 is a password-stretching KDF; if the caller is providing a raw
+// 32-byte key (not a passphrase), they should skip this entirely and

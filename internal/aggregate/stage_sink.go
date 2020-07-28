@@ -75,3 +75,4 @@ func (s MergeSpec) String() string {
 }
 
 func (s OutSpec) String() string { return fmt.Sprintf("$out %q", s.Coll) }
+

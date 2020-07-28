@@ -40,3 +40,6 @@ func TestRebalanceEmptyPageRemoval(t *testing.T) {
 	require.NoError(t, cur.First())
 	assert.False(t, cur.Valid()) // all deleted
 	require.NoError(t, rtx.Rollback())
+
+	// Freed pages should be in freelist
+	assert.True(t, db.pager.header.TotalFreelistPgs > 0)
