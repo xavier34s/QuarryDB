@@ -28,3 +28,6 @@ func (v *Value) Equal(b *anyenc.Value) bool {
 // Equal checks if two JSON values are equal
 func Equal(a, b *anyenc.Value) bool {
 	if a == b {
+		return true
+	}
+	if a == nil || b == nil {

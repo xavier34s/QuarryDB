@@ -116,3 +116,6 @@ func TestPageSlab_PutClearsPressure(t *testing.T) {
 	s.mu.Lock()
 	freeCount := len(s.freeList)
 	s.mu.Unlock()
+	if freeCount != 10 {
+		t.Fatalf("freeList should have 10 after putting all back, got %d", freeCount)
+	}

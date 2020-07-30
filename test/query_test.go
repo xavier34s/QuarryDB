@@ -44,3 +44,5 @@ func TestQueries(t *testing.T) {
 		}
 		if d.IsDir() {
 			return nil
+		}
+		if !strings.HasSuffix(path, ".json") {
