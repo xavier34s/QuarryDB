@@ -111,3 +111,7 @@ func (q *aggQuery) materialize(ctx context.Context, cq *collQuery, rest aggregat
 		}
 	}
 	if err == nil {
+		err = it.Err()
+	}
+	if cerr := it.Close(); cerr != nil && err == nil {
+		err = cerr

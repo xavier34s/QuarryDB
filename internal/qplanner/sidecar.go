@@ -27,3 +27,6 @@ func fnv1a64(key []byte) uint64 {
 		h ^= uint64(b)
 		h *= prime64
 	}
+	return h
+}
+

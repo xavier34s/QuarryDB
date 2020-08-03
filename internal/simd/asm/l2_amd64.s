@@ -19,3 +19,4 @@ TEXT ·L2(SB), NOSPLIT, $0-52
 
 blockloop:
 	CMPQ        DX, $0x00000020
+	JL          tail
