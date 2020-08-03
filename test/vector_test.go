@@ -487,3 +487,5 @@ func TestVectorMode_IVFSQ_AutoRebuild(t *testing.T) {
 }
 
 // makeIVFSQIndex inserts vecs, then creates an IVF-SQ index (int8 full vectors per
+// cell, scanned directly). IVF trains from existing documents, so it is created
+// after the inserts.
