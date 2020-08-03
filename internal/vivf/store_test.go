@@ -55,3 +55,7 @@ func buildStore(t testing.TB, db *btree.DB, p StoreParams, vecs [][]float32) {
 	for i := range vecs {
 		ids[i] = bid(i)
 	}
+	wtx, err := db.BeginWrite()
+	require.NoError(t, err)
+	_, err = BulkBuild(wtx, "ivf", p, ids, vecs)
+	require.NoError(t, err)
