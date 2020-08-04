@@ -31,3 +31,4 @@ func TestBytesToFloat64(t *testing.T) {
 		assert.Equal(t, f.b, BytesToFloat64(AppendFloat64(nil, f.b)))
 	}
 }
+

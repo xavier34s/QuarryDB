@@ -23,3 +23,6 @@ it to the target box and run it.
 ```bash
 ./vectorbench                       # defaults: n=20000 dim=768 cosine ef=64
 ./vectorbench -n 75000              # realistic scale
+./vectorbench -n 5000 -recall=false # quick, skip the O(n) brute ground truth
+./vectorbench -dim 384 -metric l2   # other embedding widths / metrics
+./vectorbench -h                    # all flags
