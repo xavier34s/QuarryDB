@@ -550,3 +550,4 @@ func TestRemaining_SeekNearFastPathFallbackNext(t *testing.T) {
 		require.NoError(t, tx.Put(ns, key, make([]byte, 20)))
 	}
 	require.NoError(t, tx.Commit())
+

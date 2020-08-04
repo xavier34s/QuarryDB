@@ -19,3 +19,7 @@ var ErrUnknownOperator = errors.New("unknown operator")
 // instead of string-matching parser messages.
 type ParseError struct {
 	// Source names the grammar that rejected the input: "filter" (the
+	// default; empty means filter), "modifier", or "pipeline".
+	Source string
+	// Path locates the failure inside the input document as a dotted key
+	// path whose leaf is the offending key, e.g. "tags.$sizee",
