@@ -45,3 +45,7 @@ func TestGroupStage(t *testing.T) {
 		src := newSliceSource(
 			`{"id":1,"v":1}`,
 			`{"id":2,"cat":null,"v":2}`,
+			`{"id":3,"cat":"x","v":4}`,
+		)
+		got := runGroup(t, src, `[{"$group": {"_id": "$cat", "n": {"$count": {}}}}]`, Limits{})
+		assert.Equal(t, sortedJsonRows(t,

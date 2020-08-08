@@ -30,3 +30,5 @@ func fnv1a64(key []byte) uint64 {
 	return h
 }
 
+func (s *FloatSidecar) init(size int) {
+	s.hash = make([]uint64, size)
