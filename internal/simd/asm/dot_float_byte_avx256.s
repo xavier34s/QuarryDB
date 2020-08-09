@@ -69,3 +69,6 @@ LBB0_16:
 	LONG $0x08fa8341               // cmpl	$8, %r10d
 	JAE  LBB0_11
 	JMP  LBB0_13
+
+LBB0_10:
+	LONG $0xc957f0c5 // vxorps	%xmm1, %xmm1, %xmm1
