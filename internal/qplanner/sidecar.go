@@ -32,3 +32,7 @@ func fnv1a64(key []byte) uint64 {
 
 func (s *FloatSidecar) init(size int) {
 	s.hash = make([]uint64, size)
+	s.koff = make([]uint32, size)
+	s.klen = make([]uint32, size)
+	s.val = make([]float64, size)
+	s.mask = uint32(size - 1)

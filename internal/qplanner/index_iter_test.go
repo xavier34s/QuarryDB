@@ -263,3 +263,6 @@ func TestIndexIter_Reverse_EndPastLastKey(t *testing.T) {
 	// End = "z" — past every key. Seek("z") → invalid cursor → Last().
 	bound := query.Bound{
 		Start:        anyenc.AppendAnyValue(nil, "a"),
+		End:          anyenc.AppendAnyValue(nil, "zzz"),
+		StartInclude: true,
+		EndInclude:   true,

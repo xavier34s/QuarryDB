@@ -45,3 +45,7 @@ func MustParseModifier(modifier any) Modifier {
 		panic(err)
 	}
 	return res
+}
+
+// ParseModifier parses an update modifier document. Rejections are reported
+// as *ParseError with Source "modifier"; see ParseError.
