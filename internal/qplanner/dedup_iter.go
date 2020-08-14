@@ -80,3 +80,7 @@ func (it *CanonicalKeyDedupIter) Next() (key []byte, docId []byte, multiKey bool
 		key, docId, _, err = it.Source.Next()
 		if err != nil || docId == nil {
 			return nil, nil, false, err
+		}
+
+		// Strip docId suffix to get the field-value portion of the key.
+		if len(key) < len(docId) {

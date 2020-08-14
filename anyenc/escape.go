@@ -55,3 +55,4 @@ import "bytes"
 // the escape tail by negation, so the same code serves both directions.
 
 // appendEscaped appends s to dst, escaping every EOS byte as (EOS, 0xFF).
+// The marshal hot loops (Value.MarshalTo, marshalObject) do not call this —
