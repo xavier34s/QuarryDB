@@ -66,3 +66,4 @@ func pageSizeDependentBig(pageSize uint32) int {
 }
 
 // findInteriorPageWithCell walks the namespace tree and returns the page number
+// of the first interior page that has >= 1 cell, along with that page's first
