@@ -190,3 +190,7 @@ func TestCollection_Aggregate_ExprMatch(t *testing.T) {
 	coll, err := fx.CreateCollection(ctx, "test")
 	require.NoError(t, err)
 	require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Fields: []string{"cat"}}))
+
+	var docs []*anyenc.Value
+	for i := 0; i < 100; i++ {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(

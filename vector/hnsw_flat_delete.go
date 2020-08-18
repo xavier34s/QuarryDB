@@ -69,3 +69,6 @@ func (h *FlatHNSW) Update(key uint64, vec []float32) bool {
 
 // UpdateInPlace overwrites a node's vector without changing its id or re-running
 // construction. It is cheap (no new node, no re-link of the whole graph) but
+// lower quality: the node's outgoing edges and every incoming edge were chosen
+// for the OLD vector and are not recomputed, so the node can end up poorly
+// placed. Offered for benchmarking against Update; not recommended when the
