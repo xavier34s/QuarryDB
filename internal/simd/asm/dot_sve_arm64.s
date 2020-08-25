@@ -36,3 +36,7 @@ LBB0_2:
 	WORD $0x8b100030 // add	x16, x1, x16
 	WORD $0x8b110031 // add	x17, x1, x17
 
+LBB0_3:
+	WORD $0xa54b4003 // ld1w	{ z3.s }, p0/z, [x0, x11, lsl #2]
+	WORD $0xa54b41e2 // ld1w	{ z2.s }, p0/z, [x15, x11, lsl #2]
+	WORD $0xa54b41c1 // ld1w	{ z1.s }, p0/z, [x14, x11, lsl #2]

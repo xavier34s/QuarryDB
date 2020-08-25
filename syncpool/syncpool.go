@@ -30,3 +30,5 @@ type DocBuffer struct {
 	SmallBuf   []byte
 	DocBuf     []byte
 	ScratchBuf []byte
+	// Leaves is the scratch for path resolution through arrays (query.Key).
+	Leaves []anyenc.Leaf
