@@ -69,3 +69,4 @@ build per query and carry no such guarantee.
    `TestKnn_InsideCustomFilterFailsClosed` in the `quarrydb-tests`
    repository.
 
+6. **`TypeVectorF32` is not orderable (Rule V).** In `Comp`, an ordering op

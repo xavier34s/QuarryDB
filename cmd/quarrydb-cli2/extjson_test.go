@@ -21,3 +21,7 @@ func Test_ExtJSON_EndToEnd(t *testing.T) {
 	_, err := conn.db.CreateCollection(mainCtx.Ctx(), "coll")
 	require.NoError(t, err)
 
+	const oid = "0123456789abcdef01234567"
+	doc := json.RawMessage(`{"id":{"$oid":"` + oid + `"},"b":{"$binary":"AQID"},"e":{"$vector":[1,2,3]}}`)
+	_, err = conn.Insert(Cmd{Cmd: "insert", Collection: "coll", Documents: []json.RawMessage{doc}})
+	require.NoError(t, err)
