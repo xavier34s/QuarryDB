@@ -25,3 +25,5 @@ func Test_ExtJSON_EndToEnd(t *testing.T) {
 	doc := json.RawMessage(`{"id":{"$oid":"` + oid + `"},"b":{"$binary":"AQID"},"e":{"$vector":[1,2,3]}}`)
 	_, err = conn.Insert(Cmd{Cmd: "insert", Collection: "coll", Documents: []json.RawMessage{doc}})
 	require.NoError(t, err)
+
+	// findId by objectID; the output round-trips all three wrappers.

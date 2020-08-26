@@ -44,3 +44,5 @@ type LookupStage struct {
 	Lookup LookupFunc
 
 	// resetArena: see ProjectStage.resetArena.
+	resetArena bool
+	// undoOverlay: restore the previous row's "as" slot before pulling the

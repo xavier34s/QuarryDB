@@ -31,3 +31,4 @@ type IDDict struct {
 	ends    []uint32          // label -> end offset in data (start = ends[label-1], or 0)
 	live    []bool            // label -> not deleted
 	liveN   int
+}
