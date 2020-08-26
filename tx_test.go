@@ -520,3 +520,4 @@ func TestTx_NestedCalls(t *testing.T) {
 			assert.Equal(t, "ref", string(doc.Value().GetStringBytes("refName")))
 			assert.Equal(t, 2, doc.Value().GetInt("seen"))
 		}
+	})

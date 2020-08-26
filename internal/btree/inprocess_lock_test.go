@@ -54,3 +54,6 @@ func TestInProcess_CrossProcessLockRejected(t *testing.T) {
 // ErrDatabaseOpen (the openDBs guard), distinct from the cross-process error.
 func TestInProcess_SameProcessDoubleOpenRejected(t *testing.T) {
 	dir := t.TempDir()
+	path := filepath.Join(dir, "ip.db")
+
+	db1, err := testOpen(t, path, inProcessOpts())
