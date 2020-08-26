@@ -20,3 +20,5 @@ func newJs() (*js, error) {
 	if err := res.init(); err != nil {
 		return nil, err
 	}
+	return res, nil
+}

@@ -26,3 +26,5 @@ func fileIdentityKey(fi os.FileInfo) (string, bool) {
 	return "inode:" + strconv.FormatUint(uint64(st.Dev), 10) + ":" +
 		strconv.FormatUint(uint64(st.Ino), 10), true
 }
+
+// statIdentity extracts the (device, inode) identity from an os.FileInfo. ok is
