@@ -115,3 +115,6 @@ Query.prototype.memoryLimit = function (bytes) {
 
 Query.prototype.project = function (project) {
     this.query.project = project;
+    return this
+}
+

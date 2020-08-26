@@ -33,3 +33,4 @@ LBB0_2:
 
 LBB0_3:
 	WORD $0x8b0c000d // add	x13, x0, x12
+	WORD $0x4c4021a4 // ld1	{ v4.16b, v5.16b, v6.16b, v7.16b }, [x13]

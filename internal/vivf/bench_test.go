@@ -28,3 +28,6 @@ func benchIndex(b *testing.B, n, dim int, normalize bool) (*btree.DB, *btree.Rea
 	rtx, err := db.BeginRead()
 	require.NoError(b, err)
 	b.Cleanup(func() { _ = rtx.Rollback() })
+	ix, err := OpenTx(rtx, "ivf")
+	require.NoError(b, err)
+	return db, rtx, ix, vecs
