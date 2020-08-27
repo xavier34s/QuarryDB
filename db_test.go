@@ -538,3 +538,5 @@ func testSavepointOverflowConcurrent(t *testing.T, seed int64) {
 
 	coll, err := fx.CreateCollection(ctx, "docs")
 	require.NoError(t, err)
+
+	rng := rand.New(rand.NewSource(seed))
