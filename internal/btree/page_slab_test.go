@@ -119,3 +119,6 @@ func TestPageSlab_PutClearsPressure(t *testing.T) {
 	if freeCount != 10 {
 		t.Fatalf("freeList should have 10 after putting all back, got %d", freeCount)
 	}
+
+	if s.UnderPressure() {
+		t.Fatal("should not be under pressure with full free list")

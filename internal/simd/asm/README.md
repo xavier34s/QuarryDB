@@ -10,3 +10,5 @@ The `asm` package in this directory is **vendored from Weaviate**:
 Only the **dot-product** and **L2** kernels are vendored (float32, byte/uint8,
 and mixed float×byte), for amd64 (AVX2/AVX512) and arm64 (NEON/SVE). The
 hamming, prefetch, geo and the higher-level `distancer` Provider abstraction
+were intentionally left out — quarrydb only needs the raw kernels.
+
