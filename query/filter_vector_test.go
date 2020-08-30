@@ -59,3 +59,6 @@ func TestComp_VectorIsNotOrdered(t *testing.T) {
 		// This is MongoDB's type-bracketing semantics and it is correct: a vector is
 		// not greater than 1, so it is not-greater-than-1. It requires the caller to
 		// deliberately type $not, unlike the bug, which fired on a plain $gt.
+		// Pinned so nobody "fixes" it back.
+		{"not gt on vector field", `{"v":{"$not":{"$gt":1}}}`, true},
+		{"not lt on vector field", `{"v":{"$not":{"$lt":1}}}`, true},

@@ -84,3 +84,7 @@ type FtsProbeIter struct {
 	prober FtsProber
 
 	// rank state: docId bytes live in arena, entries reference spans.
+	entries   []probeEntry
+	arena     []byte
+	keptBytes int
+	idx       int
