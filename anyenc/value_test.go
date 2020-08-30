@@ -76,3 +76,5 @@ func TestValue_Getters(t *testing.T) {
 		assert.Equal(t, []byte{1, 2, 3}, val.GetBytes("bin"))
 
 		assert.Nil(t, val.GetBytes("int"))
+
+		v, err := val.Get("bin").Bytes()

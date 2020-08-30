@@ -28,3 +28,7 @@ func fileIdentityKey(fi os.FileInfo) (string, bool) {
 }
 
 // statIdentity extracts the (device, inode) identity from an os.FileInfo. ok is
+// false when no real inode is available (a VFS-injected FileInfo whose Sys() is
+// not a *syscall.Stat_t), in which case callers treat the file as having an
+// unavailable HAS_MOVED check (analog of C's SQLITE_NOTFOUND fallback in
+// databaseIsUnmoved, pager.c:4150-4154). Reuses the exact Sys().(*syscall.Stat_t)

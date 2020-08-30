@@ -25,3 +25,4 @@ func assertCollCount(t interface {
 	count, err := coll.Count(context.Background())
 	if err != nil {
 		t.Errorf("count error: %v", err)
+		return
