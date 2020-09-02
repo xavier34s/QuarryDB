@@ -87,3 +87,7 @@ func TestRenameNamespaceExists(t *testing.T) {
 	require.NoError(t, rtx.Rollback())
 }
 
+func TestRenameNamespaceClosedTx(t *testing.T) {
+	db, _ := tempDBWithNS(t, "a")
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)

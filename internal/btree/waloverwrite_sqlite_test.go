@@ -81,3 +81,5 @@ func TestSqlite_WALOverwrite(t *testing.T) {
 		xtra bool // whether to do the extra UPDATE before the main loop
 	}{
 		{1, false},
+		{2, true},
+	} {

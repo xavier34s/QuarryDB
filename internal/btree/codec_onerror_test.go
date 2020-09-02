@@ -18,3 +18,6 @@ func testAEADOnError(t *testing.T, mk func() (Codec, error)) {
 	var fired uint32
 	var gotPgno uint32
 	sink.SetOnError(func(pgno uint32, _ error) {
+		atomic.StoreUint32(&fired, 1)
+		atomic.StoreUint32(&gotPgno, pgno)
+	})
