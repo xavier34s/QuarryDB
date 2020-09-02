@@ -588,3 +588,7 @@ func TestIndex_Concurrent_ReadAfterBulkWrite(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
 
+	for i := range 1000 {
+		doc := anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d}`, i, i))
+		require.NoError(t, coll.Insert(ctx, doc))
+	}
