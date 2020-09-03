@@ -37,3 +37,6 @@ func (ix *Index) Counts(rtx *btree.ReadTx) (live, deleted, total int, err error)
 
 // Stats reads the index meta and walks each namespace to produce a storage and
 // occupancy summary for the index as seen by rtx's snapshot.
+func (ix *Index) Stats(rtx *btree.ReadTx) (Stats, error) {
+	mt, err := ix.readMeta(rtx)
+	if err != nil {
