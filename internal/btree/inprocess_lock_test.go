@@ -57,3 +57,4 @@ func TestInProcess_SameProcessDoubleOpenRejected(t *testing.T) {
 	path := filepath.Join(dir, "ip.db")
 
 	db1, err := testOpen(t, path, inProcessOpts())
+	require.NoError(t, err)

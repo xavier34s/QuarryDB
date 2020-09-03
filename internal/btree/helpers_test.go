@@ -39,3 +39,5 @@ func putN(t *testing.T, db *DB, nsName string, n int, valSize int) {
 		key := binary.BigEndian.AppendUint32(nil, uint32(i))
 		require.NoError(t, tx.Put(ns, key, make([]byte, valSize)))
 	}
+	require.NoError(t, tx.Commit())
+}

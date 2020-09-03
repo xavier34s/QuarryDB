@@ -45,3 +45,6 @@ func readI32(t *testing.T, path string) [][]int32 {
 			off += 4
 		}
 		out[i] = row
+	}
+	return out
+}

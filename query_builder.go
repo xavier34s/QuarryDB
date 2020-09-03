@@ -17,3 +17,5 @@ func newQueryBuilder() *queryBuilder {
 }
 
 // queryBuilder is kept for compatibility with the index weight calculation code.
+// With btree backend, we always do full scan with in-memory filtering.
+type queryBuilder struct {
