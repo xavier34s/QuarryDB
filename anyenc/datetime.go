@@ -28,3 +28,6 @@ func dateTimeMillisFromBytes(b []byte) int64 {
 // DateTime returns the value as a UTC time.Time (millisecond precision), or an
 // error if v does not contain a dateTime.
 func (v *Value) DateTime() (time.Time, error) {
+	ms, err := v.DateTimeMillis()
+	if err != nil {
+		return time.Time{}, err

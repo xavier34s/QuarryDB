@@ -31,3 +31,4 @@ func benchIndex(b *testing.B, n, dim int, normalize bool) (*btree.DB, *btree.Rea
 	ix, err := OpenTx(rtx, "ivf")
 	require.NoError(b, err)
 	return db, rtx, ix, vecs
+}

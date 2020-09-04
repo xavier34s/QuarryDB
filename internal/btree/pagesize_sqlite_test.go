@@ -38,3 +38,6 @@ import (
 // delete all, final integrity check.
 func TestSqlite_PageSize_2(t *testing.T) {
 	pageSizes := []uint32{512, 1024, 2048, 4096, 8192, 16384, 32768, 65536}
+
+	for _, pgsz := range pageSizes {
+		t.Run(fmt.Sprintf("pgsz=%d", pgsz), func(t *testing.T) {
