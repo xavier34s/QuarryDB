@@ -27,3 +27,7 @@ func Test_ExtJSON_EndToEnd(t *testing.T) {
 	require.NoError(t, err)
 
 	// findId by objectID; the output round-trips all three wrappers.
+	out, err := conn.FindId(Cmd{Cmd: "findId", Collection: "coll",
+		Documents: []json.RawMessage{json.RawMessage(`{"$oid":"` + oid + `"}`)}})
+	require.NoError(t, err)
+	require.Contains(t, out, `"$oid":"`+oid+`"`)

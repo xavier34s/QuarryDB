@@ -122,3 +122,4 @@ func TestDeleteRebalance_FillFactor(t *testing.T) {
 
 			// Insert N rows.
 			tx, err = db.BeginWrite()
+			require.NoError(t, err)

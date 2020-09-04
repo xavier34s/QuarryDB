@@ -113,3 +113,7 @@ func OpenBtreeHNSW(db *btree.DB, name string, dim int, m Metric) (*BtreeHNSW, er
 }
 
 // load reconstructs the in-memory FlatHNSW from the persisted records.
+func (b *BtreeHNSW) load() error {
+	rtx, err := b.db.BeginRead()
+	if err != nil {
+		return err

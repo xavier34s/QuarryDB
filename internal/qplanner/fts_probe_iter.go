@@ -88,3 +88,5 @@ type FtsProbeIter struct {
 	arena     []byte
 	keptBytes int
 	idx       int
+}
+
