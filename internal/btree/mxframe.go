@@ -17,3 +17,4 @@ import "sync/atomic"
 //
 // SQLite sidesteps this issue because its pWal->hdr.mxFrame is
 // per-connection (populated by walIndexTryHdr, wal.c:2570-2620), so the
+// "right" value is naturally at hand. Our walIndex is shared across

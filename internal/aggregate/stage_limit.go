@@ -27,3 +27,4 @@ func (s *SkipStage) Close() { s.Src.Close() }
 func (s *SkipStage) String() string { return SkipSpec{N: s.N}.String() }
 
 // LimitStage emits at most N rows and stops pulling upstream afterwards.
+type LimitStage struct {
