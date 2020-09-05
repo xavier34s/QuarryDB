@@ -40,3 +40,6 @@ type vecCache struct {
 }
 
 // Arena block size: a power of two so slotSlice resolves a slot with a shift +
+// mask instead of integer division/modulo (it runs on every cache hit).
+const (
+	vecCacheBlockVecs  = 256 // vectors per arena block (1 << shift)

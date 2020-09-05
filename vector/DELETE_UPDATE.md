@@ -85,3 +85,5 @@ ids) or **Rebuild** (full re-insertion).
 |-----------|------:|
 | tombstone `Delete` | **99** |
 | `DeleteHardRepair` (full-arena scan) | 250 612 |
+
+**~2530× slower**, and the gap *grows with index size* (the scan is O(N·degree)).
