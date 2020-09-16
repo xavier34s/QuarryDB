@@ -147,3 +147,7 @@ func BulkBuildParallel(wtx *btree.WriteTx, prefix string, p Params, seed int64, 
 // RWMutex so neighbour reads (traversal) and writes (connect) are race-free.
 type pBuilder struct {
 	ix     *Index
+	m, m0  int
+	full   [][]float32
+	levels []int32
+

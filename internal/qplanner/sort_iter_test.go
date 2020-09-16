@@ -97,3 +97,7 @@ func TestSortIter_FallbackFetch(t *testing.T) {
 			{docId: anyenc.AppendAnyValue(nil, "c")},
 		},
 	}
+
+	sort, err := query.ParseSort("id")
+	require.NoError(t, err)
+

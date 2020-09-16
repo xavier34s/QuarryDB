@@ -146,3 +146,6 @@ func shmRegionsPerMap() int {
 // different inode at the live path (the DB renamed or replaced under its
 // handle) still attaches here, as in SQLite (howtocorrupt.html §2.4).
 // For the same reason, no code may open+close this *-shm path in a process
+// that has it attached: closing ANY fd for the inode drops all of the
+// process's record locks on it (the shm slot locks and the DMS byte).
+//
