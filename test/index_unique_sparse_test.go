@@ -288,3 +288,6 @@ func TestIndex_UniqueSparse_CreateUniqueOnExistingDuplicates(t *testing.T) {
 	err = coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}, Unique: true})
 	require.Error(t, err)
 
+	// No index should have been created
+	assert.Len(t, coll.GetIndexes(), 0)
+

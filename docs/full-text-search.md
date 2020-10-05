@@ -124,3 +124,7 @@ The `$search` string is split into clauses (the syntax follows SQLite FTS5):
 | `word` | the term anywhere in the document |
 | `"east tokyo"` | the terms adjacent and in order (phrase) |
 | `tok*` | any term starting with `tok` (prefix) |
+| `"east tok"*` | the phrase `east` followed by a term starting with `tok` (phrase-prefix) |
+| `^east`, `^"east tokyo"` | the term / phrase at the document's first token (anchored) |
+| `^tok*`, `^"east tok"*` | anchored prefix and phrase-prefix |
+
