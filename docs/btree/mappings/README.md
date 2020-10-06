@@ -15,3 +15,6 @@ Hand-edited (tracked):
 Generated (`*.gen.json`, gitignored — never edit):
 
 - **`any_store_funcs.gen.json`** — Go func list scanned from `internal/btree/`.
+- **`sqlite_funcs.gen.json`** — SQLite func allowlist scanned from `../sqlitec/src/`.
+- **`sqlite_to_go.gen.json`** — reverse map (SQLite → Go citers), derived from `go_to_sqlite.json`.
+- **`sqlite_funcs_unmapped.gen.json`** — SQLite funcs with no Go citer; cross-reference against `sqlite_skip.json` to triage.

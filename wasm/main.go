@@ -17,3 +17,5 @@ func main() {
 	console := js.Global().Get("console")
 	logf := func(msg string) {
 		if !console.IsUndefined() && !console.IsNull() {
+			console.Call("log", msg)
+		}
