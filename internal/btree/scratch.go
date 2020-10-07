@@ -18,3 +18,6 @@ type scratchPool[T any] struct {
 	// it, releasing references (pointers, sub-slices) held by stale entries so
 	// they do not pin their backing arrays in the GC. Enable for element types
 	// that contain pointers; leave off for plain scalar buffers.
+	clearOnPut bool
+}
+

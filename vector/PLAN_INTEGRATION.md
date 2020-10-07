@@ -56,3 +56,7 @@ vmeta:<coll>:<idx>   1 record  → dim, metric, M, M0, Ml, efConstruction,
                                  efSearch, entryLabel, topLayer, count,
                                  nextLabel, deletedCount, version
 vvec:<coll>:<idx>    label → raw vector (dim×f32, LE)            [immutable]
+vadj:<coll>:<idx>    label → level + deleted-flag + per-layer neighbour labels  [churns]
+vdoc:<coll>:<idx>    docId(bytes) → label                        [for delete/update by id]
+```
+
