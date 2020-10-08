@@ -14,3 +14,4 @@ var (
 
 // longFlagNames lists the multi-char flag names that users may reasonably
 // type with a single dash (e.g. -exec). pflag is GNU-style and would
+// otherwise treat -exec as the shorthand cluster -e with value "xec".

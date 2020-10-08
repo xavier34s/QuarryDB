@@ -18,3 +18,6 @@ const (
 )
 
 // NewFlushFunc creates a flush function based on the given FlushMode.
+// Returns an error if the mode is invalid.
+func NewFlushFunc(mode FlushMode) (func(ctx context.Context, db *btree.DB) error, error) {
+	if mode == "" {
