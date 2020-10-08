@@ -28,3 +28,7 @@ import (
 
 // int8Bias is the offset-binary bias (see vecf.Int8Bias).
 const int8Bias = vecf.Int8Bias
+
+// int8RecordSize is the encoded size of one int8 record for the metric (L2
+// carries an extra f32 squared-norm).
+func int8RecordSize(dim int, l2 bool) int {
