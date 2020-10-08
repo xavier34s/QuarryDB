@@ -269,3 +269,6 @@ func (e *ArithExpr) evalAdd(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 			return nil, err
 		}
 		if v != nil && v.Type() == anyenc.TypeDateTime {
+			if dates++; dates > 1 {
+				return a.NewNull(), nil
+			}
