@@ -18,3 +18,5 @@ type IndexSketchInspector interface {
 // IndexSketchInfo is a read-only snapshot of an index's persisted sketch.
 type IndexSketchInfo struct {
 	Size     int      // buckets per level; normally qplanner.DefaultSketchSize
+	Levels   int      // number of prefix levels (= number of index fields)
+	DocCount uint64   // total documents tracked by this index
