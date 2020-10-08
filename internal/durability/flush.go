@@ -21,3 +21,4 @@ const (
 // Returns an error if the mode is invalid.
 func NewFlushFunc(mode FlushMode) (func(ctx context.Context, db *btree.DB) error, error) {
 	if mode == "" {
+		mode = FlushModeCheckpointPassive

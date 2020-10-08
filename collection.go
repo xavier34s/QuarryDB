@@ -418,3 +418,6 @@ func (c *collection) FindIdWithParser(ctx context.Context, p *anyenc.Parser, doc
 		s, err := c.resolve(tx)
 		if err != nil {
 			return err
+		}
+		buf.DocBuf, err = tx.AppendValue(s.ns, buf.SmallBuf, buf.DocBuf[:0])
+		if err != nil {

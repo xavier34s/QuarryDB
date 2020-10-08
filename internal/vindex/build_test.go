@@ -16,3 +16,6 @@ func TestBuildIdentity(t *testing.T) {
 	require.NoError(t, err)
 	defer db.Close()
 	params := Params{Dim: dim, Metric: L2, EfSearch: 64}
+	vecs := randVecs(20, dim, 7)
+	ids := make([][]byte, len(vecs))
+	for i := range ids {
