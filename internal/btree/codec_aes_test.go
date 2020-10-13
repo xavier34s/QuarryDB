@@ -38,3 +38,6 @@ func TestAESCodec_RoundTrip(t *testing.T) {
 
 	dst := make([]byte, pageSize)
 	ct, err := c.Encrypt(dst, src, 7, &aeadScratch{})
+	if err != nil {
+		t.Fatalf("Encrypt: %v", err)
+	}

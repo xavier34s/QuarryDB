@@ -131,3 +131,4 @@ func ftsProbeQueries() []map[string]any {
 		text("$search", `^"alpha beta"`, "$require", "gamma"),
 		text("$search", "omega", "$exclude", "^alpha"),
 		text("$search", "alpha", "$fields", "title"),
+		text("$search", "alpha beta", "$fields", []any{"body"}, "$defaultOperator", "and"),
