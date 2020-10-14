@@ -42,3 +42,4 @@ btree-paged Option B from the pgvector comparison).
 
 ## External design — what quarrydb should borrow from MongoDB
 
+This is the part the API should mirror, because users already think in this

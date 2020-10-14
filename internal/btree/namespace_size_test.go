@@ -31,3 +31,5 @@ func TestReadTx_NamespaceSize(t *testing.T) {
 		const n = 500
 		wantPayload := 0
 		tx, err := db.BeginWrite()
+		require.NoError(t, err)
+		for i := 0; i < n; i++ {
