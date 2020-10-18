@@ -36,3 +36,5 @@ func (tx *ReadTx) NamespaceSize(ns *Namespace) (NamespaceSize, error) {
 		return NamespaceSize{}, err
 	}
 	return res, nil
+}
+

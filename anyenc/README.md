@@ -22,3 +22,5 @@ Each serialized item starts with a byte that defines its type. Supported data ty
 
 #### Serialization Details:
 
+- **Null, True, False**: Represented by a single byte indicating the type (`0x01`, `0x05`, or `0x04`).
+- **Number**: A type byte (`0x02`) followed by an 8-byte encoded number.
