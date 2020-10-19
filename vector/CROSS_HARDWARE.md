@@ -25,3 +25,5 @@ go build -o vectorbench ./cmd/vectorbench
 
 | host | cores | RAM | **SIMD (AVX2+FMA)** |
 |------|------:|----:|:-------------------:|
+| local | 32 | — | **yes** |
+| p14 | 16 | 28 GiB | **yes** |

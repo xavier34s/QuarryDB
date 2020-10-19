@@ -61,3 +61,7 @@ a vector-query doc is parsed (initial fetch, SortIter buffering, and the
 index; it only exists for vector queries.
 
 ---
+
+## A. Detection (CBO stage, in `query.go` where vindexes are known)
+
+Vector indexes live in `collection.vindexes` (not in qplanner). `Find().Iter()`
