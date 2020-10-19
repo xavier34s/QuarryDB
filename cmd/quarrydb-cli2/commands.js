@@ -118,3 +118,6 @@ Query.prototype.project = function (project) {
     return this
 }
 
+Query.prototype.pretty = function () {
+    this.query.pretty = true;
+    return this

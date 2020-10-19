@@ -136,3 +136,4 @@ func TestSqlite_Savepoint7_3(t *testing.T) {
 				copy(val, []byte(fmt.Sprintf("%04d", x)))
 				for j := 4; j < 804; j++ {
 					val[j] = '*'
+				}

@@ -26,3 +26,7 @@ func (it *IndexFilterIter) Next() (key []byte, docId []byte, multiKey bool, err 
 		key, docId, multiKey, err = it.Source.Next()
 		if err != nil || docId == nil {
 			return nil, nil, false, err
+		}
+		if it.matchesKey(anyenc.Tuple(key)) {
+			return key, docId, multiKey, nil
+		}
