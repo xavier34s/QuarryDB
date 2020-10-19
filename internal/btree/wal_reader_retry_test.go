@@ -95,3 +95,4 @@ func TestTryBeginReadInProcessHdr_Slot0FallbackClaims(t *testing.T) {
 	w := db.pager.wal
 	mxFrame := w.index.mxCommitFrame.LoadLocal()
 	nBackfill := w.index.nBackfill.Load()
+	require.Greater(t, mxFrame, uint32(0))

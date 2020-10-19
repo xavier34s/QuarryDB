@@ -139,3 +139,4 @@ func BenchmarkCursorScan(b *testing.B) {
 			b.ReportAllocs()
 			for i := 0; i < b.N; i++ {
 				tx, err := db.BeginRead()
+				if err != nil {

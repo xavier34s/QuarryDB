@@ -13,3 +13,7 @@ import (
 
 // appendVectorF32LE appends vec as packed float32 bytes (host order) to dst.
 func appendVectorF32LE(dst []byte, vec []float32) []byte {
+	if len(vec) == 0 {
+		return dst
+	}
+	src := unsafe.Slice((*byte)(unsafe.Pointer(&vec[0])), len(vec)*4)
