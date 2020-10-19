@@ -101,3 +101,7 @@ func TestCacheInvalidation_MultiProcess_DetectsExternalWrite(t *testing.T) {
 // increments the schema cookie and is detected by other handles.
 func TestCacheInvalidation_SchemaCookie(t *testing.T) {
 	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "test.db")
+
+	db1, err := testOpen(t, dbPath, Options{PageSize: 4096})
+	require.NoError(t, err)

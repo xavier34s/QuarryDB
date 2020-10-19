@@ -96,3 +96,5 @@ func TestTryBeginReadInProcessHdr_Slot0FallbackClaims(t *testing.T) {
 	mxFrame := w.index.mxCommitFrame.LoadLocal()
 	nBackfill := w.index.nBackfill.Load()
 	require.Greater(t, mxFrame, uint32(0))
+	require.Less(t, nBackfill, mxFrame, "fallback requires an un-backfilled WAL tail")
+
