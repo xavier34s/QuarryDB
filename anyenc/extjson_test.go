@@ -33,3 +33,5 @@ func TestExtJSON_ObjectID_RoundTrip(t *testing.T) {
 func TestExtJSON_Binary_RoundTrip(t *testing.T) {
 	v, err := ParseJson(`{"b":{"$binary":"AQID"}}`) // base64 of {1,2,3}
 	require.NoError(t, err)
+	assert.Equal(t, TypeBinary, v.Get("b").Type())
+	assert.Equal(t, []byte{1, 2, 3}, v.GetBytes("b"))

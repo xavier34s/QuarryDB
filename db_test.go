@@ -540,3 +540,4 @@ func testSavepointOverflowConcurrent(t *testing.T, seed int64) {
 	require.NoError(t, err)
 
 	rng := rand.New(rand.NewSource(seed))
+	expected := make(map[string]string)
