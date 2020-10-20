@@ -244,3 +244,6 @@ func TestSqlite_WALCksum_1(t *testing.T) {
 			})
 		}
 	})
+
+	// --- walcksum-1.$endian.8 (lines 263-275) ---
+	// Original: Checkpoint, insert one row, verify all frames have valid checksums.

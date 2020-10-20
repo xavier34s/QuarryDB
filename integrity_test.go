@@ -65,3 +65,4 @@ func writeAndCloseIntegrityDB(t *testing.T, path string, cfg *Config) {
 }
 
 // TestIntegrity_Default_IsChecksum verifies that quarrydb.Open with a
+// default config installs the cksum codec automatically (the user-level
