@@ -14,3 +14,5 @@ type ParserPool struct {
 // The Parser must be Put to pp after use.
 func (pp *ParserPool) Get() *Parser {
 	v := pp.pool.Get()
+	if v == nil {
+		return &Parser{}
