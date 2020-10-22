@@ -54,3 +54,5 @@ func testChachaRoundTrip(t *testing.T, c Codec) {
 	bodyLen := pageSize - c.Overhead()
 	if !bytes.Equal(out[:bodyLen], srcCopy[:bodyLen]) {
 		t.Fatalf("round-trip body mismatch")
+	}
+}

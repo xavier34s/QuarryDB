@@ -20,3 +20,6 @@ func AppendFloat64(b []byte, f float64) []byte {
 		// so skipping the flip below is exactly the normalization. The check
 		// lives in the negative branch so positive numbers pay nothing.
 		if bits == 1<<63 {
+			return bytes
+		}
+		// Flip all bits for negative numbers
