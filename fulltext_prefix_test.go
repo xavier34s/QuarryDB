@@ -69,3 +69,6 @@ func TestCountCommonAndSearch(t *testing.T) {
 	_, ok = searchU32(nil, 0)
 	assert.False(t, ok)
 }
+
+// TestFtsPositionsOf_FieldPartition pins the field attribution of positions:
+// a document's positions are laid out field by field and the per-field TFs

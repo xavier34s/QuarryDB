@@ -34,3 +34,4 @@ func TestRangeFraction_Interpolation(t *testing.T) {
 	require.NoError(t, err)
 	cur := rtx.NewCursor(ns)
 	defer cur.Close()
+

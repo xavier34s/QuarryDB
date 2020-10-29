@@ -84,3 +84,4 @@ func main() {
 		}
 	}
 	buildDur := time.Since(tb)
+	fmt.Printf("      built %d in %s  (%.0f docs/s)\n", *n, buildDur.Round(time.Millisecond), float64(*n)/buildDur.Seconds())
