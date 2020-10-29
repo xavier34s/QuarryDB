@@ -38,3 +38,4 @@ func (tx *ReadTx) NamespaceSize(ns *Namespace) (NamespaceSize, error) {
 	return res, nil
 }
 
+// walkSize recursively accumulates page and payload counts for the subtree

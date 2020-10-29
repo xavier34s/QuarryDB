@@ -98,3 +98,7 @@ func Migrate(ctx context.Context, srcPath, dstPath string) (Report, error) {
 
 	if err = build(ctx, src, tmpPath, &rep); err != nil {
 		removeDB(tmpPath)
+		return rep, err
+	}
+
+	// Rename replaces only the main file. A WAL left beside dstPath by an

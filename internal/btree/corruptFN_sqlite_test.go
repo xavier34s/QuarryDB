@@ -137,3 +137,7 @@ func TestSqlite_CorruptI_4(t *testing.T) {
 
 // --------------------------------------------------------------------------
 // corruptI-6: Payload size varint near 2^32
+// --------------------------------------------------------------------------
+
+// Port of corruptI-6.0 through 6.1 (lines 192-205 in corruptI.test)
+// Original: page_size=512, auto_vacuum=0. INSERT INTO t1 VALUES(1,zeroblob(300))
