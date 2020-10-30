@@ -27,3 +27,7 @@ const (
 	// IntegrityChecksumMismatch indicates an XXH3-128 trailer mismatch
 	// (cksum mode).
 	IntegrityChecksumMismatch IntegrityErrorKind = IntegrityErrorKind(btree.IntegrityChecksumMismatch)
+	// IntegrityAEADAuthFail indicates an AEAD auth-tag failure (AES-GCM
+	// or ChaCha20-Poly1305 mode).
+	IntegrityAEADAuthFail IntegrityErrorKind = IntegrityErrorKind(btree.IntegrityAEADAuthFail)
+)

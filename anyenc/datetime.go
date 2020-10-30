@@ -31,3 +31,7 @@ func (v *Value) DateTime() (time.Time, error) {
 	ms, err := v.DateTimeMillis()
 	if err != nil {
 		return time.Time{}, err
+	}
+	return time.UnixMilli(ms).UTC(), nil
+}
+

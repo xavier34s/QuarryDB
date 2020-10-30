@@ -109,3 +109,4 @@ func TestWALReadFrameErrorPropagates_Writer(t *testing.T) {
 func TestWALReadFrameErrorPropagates_TempPage(t *testing.T) {
 	t.Cleanup(func() { setWalReadFrameFaultHook(nil) })
 
+	dir := t.TempDir()
