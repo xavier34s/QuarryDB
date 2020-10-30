@@ -44,3 +44,5 @@ LBB0_3:
 	WORD $0xa54b4030 // ld1w	{ z16.s }, p0/z, [x1, x11, lsl #2]
 	WORD $0x65a48203 // fmad	z3.s, p0/m, z16.s, z4.s
 	WORD $0xa54b4251 // ld1w	{ z17.s }, p0/z, [x18, x11, lsl #2]
+	WORD $0xa54b4232 // ld1w	{ z18.s }, p0/z, [x17, x11, lsl #2]
+	WORD $0xa54b4213 // ld1w	{ z19.s }, p0/z, [x16, x11, lsl #2]

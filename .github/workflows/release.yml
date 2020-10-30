@@ -5,3 +5,4 @@ on:
     tags:
       - 'cmd/quarrydb-cli2/v*.*.*'
 
+permissions: write-all
