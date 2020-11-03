@@ -87,3 +87,7 @@ func main() {
 		goMapped[k] = true
 		if len(r.SQLite) == 0 {
 			stubRows++
+		}
+		for _, c := range r.SQLite {
+			cCited[c] = true
+		}

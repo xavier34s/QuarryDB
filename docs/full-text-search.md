@@ -128,3 +128,7 @@ The `$search` string is split into clauses (the syntax follows SQLite FTS5):
 | `^east`, `^"east tokyo"` | the term / phrase at the document's first token (anchored) |
 | `^tok*`, `^"east tok"*` | anchored prefix and phrase-prefix |
 
+A `^` or `*` that is not attached to a word or phrase is dropped; a `*` inside the
+quotes is ignored (the analyzer drops it); a doubled quote inside a phrase
+(`""`, as in FTS5) is a literal quote, for the words that keep one (Hebrew
+`צה"ל` is the phrase `"צה""ל"`). The operators are the ASCII `^`, `*` and `"`

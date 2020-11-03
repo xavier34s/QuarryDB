@@ -592,3 +592,5 @@ func TestIndex_Concurrent_ReadAfterBulkWrite(t *testing.T) {
 		doc := anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d}`, i, i))
 		require.NoError(t, coll.Insert(ctx, doc))
 	}
+
+	const numGoroutines = 20
