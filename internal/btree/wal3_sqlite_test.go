@@ -59,3 +59,5 @@ func aString(counter int, n int) []byte {
 
 // wal3CopyFile copies src to dst. If src doesn't exist, does nothing.
 func wal3CopyFile(t *testing.T, src, dst string) {
+	t.Helper()
+	in, err := os.Open(src)
