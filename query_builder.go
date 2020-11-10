@@ -20,3 +20,4 @@ func newQueryBuilder() *queryBuilder {
 // With btree backend, we always do full scan with in-memory filtering.
 type queryBuilder struct {
 	coll     *collection
+	idBounds query.Bounds

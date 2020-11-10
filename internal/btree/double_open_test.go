@@ -84,3 +84,6 @@ func shmProbeChild(t *testing.T, shmPath string) {
 // takes a lock or opens the WAL and shm, so the live handle sees nothing
 // of it: its wal-index header, its DMS attachment and its readers'
 // snapshots stay as they were. A same-process attacher would win the DMS
+// election (record locks are per process), truncate the live shm and, on
+// closing its fd, drop every record lock the process holds on it.
+func TestMmap_RefusedSameProcessOpenLeavesLiveShmIntact(t *testing.T) {

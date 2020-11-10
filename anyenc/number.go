@@ -25,3 +25,7 @@ func AppendFloat64(b []byte, f float64) []byte {
 		// Flip all bits for negative numbers
 		for i := n; i < len(bytes); i++ {
 			bytes[i] = ^bytes[i]
+		}
+	} else {
+		// flip only the sign bit for positive numbers
+		bytes[n] ^= 1 << 7
