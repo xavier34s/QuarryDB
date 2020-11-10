@@ -12,3 +12,6 @@ import "os"
 func fileIdentityKey(_ os.FileInfo) (string, bool) {
 	return "", false
 }
+
+// statIdentity has no portable (device, inode) source on non-unix targets, so
+// it always reports ok=false. databaseIsUnmoved then short-circuits to "unmoved"

@@ -38,3 +38,5 @@ func TestCodec_DecryptPlainNil(t *testing.T) {
 	}
 }
 
+func TestPager_InstallCodec_ReservedSpace(t *testing.T) {
+	p := &pager{pageSize: 4096}

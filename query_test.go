@@ -351,3 +351,5 @@ func TestCollQuery_Explain(t *testing.T) {
 		}
 		builder.WriteString("]}}")
 		result := builder.String()
+
+		coll, _ := fx.CreateCollection(ctx, "test_foo")
