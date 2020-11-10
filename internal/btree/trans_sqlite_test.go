@@ -169,3 +169,5 @@ func TestSqlite_Trans_3_ReadIsolation(t *testing.T) {
 	require.NoError(t, err)
 	nsOne, err = db.getNamespaceLocked("one")
 	require.NoError(t, err)
+	nsTwo, err = db.getNamespaceLocked("two")
+	require.NoError(t, err)
