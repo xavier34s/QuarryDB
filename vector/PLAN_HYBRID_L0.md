@@ -71,3 +71,4 @@ planner picks*, never query *results*. So "eventually consistent, atomically pub
 fine.
 
 A layer-0 mirror is **load-bearing** — it is consulted to produce search results. Two new
+hazards the sketch never has:

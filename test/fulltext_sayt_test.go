@@ -96,3 +96,4 @@ func TestFtsSayt_PhrasePrefix(t *testing.T) {
 	}
 	// Required and excluded phrase-prefixes.
 	ids, _ := ftsSaytQuery(t, coll, map[string]any{"$search": "tokyo", "$exclude": `"east tok"*`})
+	assert.Equal(t, []string{"b", "d"}, sortedIDs(ids))
