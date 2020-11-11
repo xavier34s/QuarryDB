@@ -942,3 +942,5 @@ Key features:
 - **Only leaf page pinned** (interior pages released during descent)
 - **Read-only** (no write cursor support; writes descend on their own)
 - **SeekNear optimization**: checks if target key is within current leaf bounds
+- **No overflow page cache**
+- **No cell info caching**

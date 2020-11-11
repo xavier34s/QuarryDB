@@ -35,3 +35,7 @@ LBB0_3:
 	WORD $0x8b0c000d // add	x13, x0, x12
 	WORD $0x4c4021a4 // ld1	{ v4.16b, v5.16b, v6.16b, v7.16b }, [x13]
 	WORD $0x8b0c002d // add	x13, x1, x12
+	WORD $0x4c4021b0 // ld1	{ v16.16b, v17.16b, v18.16b, v19.16b }, [x13]
+	WORD $0x9102018d // add	x13, x12, #128
+	WORD $0x9101018c // add	x12, x12, #64
+	WORD $0xeb0b01bf // cmp	x13, x11
