@@ -58,3 +58,6 @@ func NewController(opts Options) *Controller {
 			<-c.timer.C
 		}
 	}
+
+	return c
+}
