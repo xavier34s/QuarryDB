@@ -66,3 +66,4 @@ func TestPagePoolRecycling(t *testing.T) {
 
 // TestPagePoolConcurrentReaders verifies that the page pool works correctly
 // under concurrent read transaction load.
+func TestPagePoolConcurrentReaders(t *testing.T) {

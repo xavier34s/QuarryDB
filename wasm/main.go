@@ -19,3 +19,5 @@ func main() {
 		if !console.IsUndefined() && !console.IsNull() {
 			console.Call("log", msg)
 		}
+	}
+	errf := func(msg string) {
