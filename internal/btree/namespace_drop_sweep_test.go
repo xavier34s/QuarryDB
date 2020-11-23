@@ -25,3 +25,5 @@ func TestDeleteNamespaceMasterRootCollapse(t *testing.T) {
 		{300, 64, "spaceA.1_c%03d"},
 		{259, 64, "spaceA.1_c%04d"},
 	} {
+		t.Run(fmt.Sprintf("n%d_chunk%d_%s", tc.n, tc.chunk, tc.pattern), func(t *testing.T) {
+			db := tempDBWithPageSize(t, 4096)
