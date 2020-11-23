@@ -27,3 +27,5 @@ func TestAppendAnyValue(t *testing.T) {
 		float64(64.64),
 		MustParseJson(`{"test":"value"}`),
 	}
+
+	for _, v := range values {

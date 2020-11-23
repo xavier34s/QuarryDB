@@ -40,3 +40,5 @@ func (a *Arena) ApproxSize() int {
 // The returned object is valid until Reset is called on a.
 func (a *Arena) NewObject() *Value {
 	v := a.c.getValue()
+	v.t = TypeObject
+	v.o.kvs = v.o.kvs[:0]

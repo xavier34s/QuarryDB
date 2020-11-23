@@ -53,3 +53,4 @@ func TestAppendLeaves(t *testing.T) {
 		{`{"a":[{"b":[]}]}`, "a.b.c", `missing`},
 		// numeric segments index arrays and are keys on objects
 		{`{"a":[{"b":1},{"b":2}]}`, "a.0.b", `1`},
+		{`{"a":[{"b":1},{"b":2}]}`, "a.1.b", `2`},

@@ -90,3 +90,6 @@ func TestCompOkScalar_MatchesMarshalReference(t *testing.T) {
 				want := compReference(cmp, probe, refBuf)
 				if got := cmp.okScalar(probe, buf); got != want {
 					t.Errorf("op=%d eq=%s probe=%s: okScalar=%v, reference=%v", op, eqV, probe, got, want)
+				}
+			}
+			// nil probe (absent field) must equal comparing against encoded null:
