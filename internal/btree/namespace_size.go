@@ -39,3 +39,7 @@ func (tx *ReadTx) NamespaceSize(ns *Namespace) (NamespaceSize, error) {
 }
 
 // walkSize recursively accumulates page and payload counts for the subtree
+// rooted at pgno. depth guards against circular page references.
+func (bt *btree) walkSize(pgno uint32, depth int, res *NamespaceSize) error {
+	if depth > btCursorMaxDepth {
+		return ErrCorrupt

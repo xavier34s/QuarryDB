@@ -425,3 +425,5 @@ func indexKeyPrefix(collName string) string {
 // both plus a family prefix/suffix (widest: fts "ftx:"+coll+":"+index+":vocab",
 // +11 bytes), and a master-table cell must keep its 4-byte root value within
 // maxLocalPayload(4096) = 1002, i.e. len(coll)+len(index) <= 987. 255 each
+// leaves ample margin and matches common identifier limits.
+const maxNameLen = 255
