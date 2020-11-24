@@ -31,3 +31,7 @@ func Test_ExtJSON_EndToEnd(t *testing.T) {
 		Documents: []json.RawMessage{json.RawMessage(`{"$oid":"` + oid + `"}`)}})
 	require.NoError(t, err)
 	require.Contains(t, out, `"$oid":"`+oid+`"`)
+	require.Contains(t, out, `"$binary":"AQID"`)
+	require.Contains(t, out, `"$vector":[1,2,3]`)
+
+	// filtering by the objectID field value matches the stored document.
