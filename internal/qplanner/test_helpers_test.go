@@ -25,3 +25,6 @@ type errIter struct{ err error }
 func (e *errIter) Next() ([]byte, []byte, bool, error) { return nil, nil, false, e.err }
 func (e *errIter) Close()                        {}
 func (e *errIter) String() string                { return "err" }
+
+// openIsolatedBtree creates a minimal btree DB that the test can explicitly
+// close to force cursor errors. Similar to coverageBtree but without the

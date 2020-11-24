@@ -26,3 +26,6 @@ func init() {
 		}
 	}
 }
+
+func trace(format string, args ...any) {
+	debugTraceLog.Printf(format, args...)
