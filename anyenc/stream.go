@@ -89,3 +89,7 @@ func (w *Writer) Write(v *Value) error {
 		w.buf = w.buf[:mark]
 		return fmt.Errorf("%w: type %d", ErrUnknownValueType, v.Type())
 	case n > w.limit:
+		w.buf = w.buf[:mark]
+		return fmt.Errorf("%w: %d bytes, limit %d", ErrValueTooLarge, n, w.limit)
+	}
+	if n > streamBufSize {

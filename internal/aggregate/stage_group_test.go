@@ -51,3 +51,5 @@ func TestGroupStage(t *testing.T) {
 		assert.Equal(t, sortedJsonRows(t,
 			`{"id":null,"n":2}`,
 			`{"id":"x","n":1}`,
+		), got)
+	})
