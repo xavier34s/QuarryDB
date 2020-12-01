@@ -266,3 +266,4 @@ func TestIndexIter_Reverse_EndPastLastKey(t *testing.T) {
 		End:          anyenc.AppendAnyValue(nil, "zzz"),
 		StartInclude: true,
 		EndInclude:   true,
+	}

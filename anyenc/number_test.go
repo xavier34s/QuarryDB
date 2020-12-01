@@ -32,3 +32,5 @@ func TestBytesToFloat64(t *testing.T) {
 	}
 }
 
+func BenchmarkAppendFloat64(b *testing.B) {
+	b.Run("pos", func(b *testing.B) {

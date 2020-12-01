@@ -23,3 +23,7 @@ func TestNewItem(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+// newItem is a TEST-ONLY helper that wraps a value as an item keyed by the
+// default "id" field (the pre-configurable-primary-key contract). It lets
+// low-level index/iterator tests build items without a collection. Production
