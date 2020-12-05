@@ -4,3 +4,4 @@ package btree
 
 import "syscall"
 
+// platformEmptyFileInodeUnstable reports whether the volume holding f
