@@ -194,3 +194,7 @@ func TestCollection_Aggregate_ExprMatch(t *testing.T) {
 	var docs []*anyenc.Value
 	for i := 0; i < 100; i++ {
 		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(
+			`{"id":%d,"cat":"c%d","allocated":%d,"capacity":50}`, i, i%4, i)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+

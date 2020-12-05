@@ -666,3 +666,5 @@ func TestIndex_UpsertMutation_UpsertIdInsert(t *testing.T) {
 
 func TestIndex_UpsertMutation_UpsertIdUpdate(t *testing.T) {
 	// UpsertId updates an existing document and index entries
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")

@@ -18,3 +18,7 @@ type SearchResult struct {
 // the recall of the approximate (HNSW) indexes.
 //
 // The contiguous slab (vectors stored back-to-back in a single []float32) is
+// the same arena layout used by FlatHNSW — it keeps distance kernels reading
+// sequential memory and avoids one allocation per vector.
+type Brute struct {
+	dim     int
