@@ -81,3 +81,7 @@ func TestParseError(t *testing.T) {
 			wantPath: "$and.0",
 			wantReason: "query filter must be an object",
 		},
+		{
+			name: "field-level operator at top level",
+			json: `{"$eq":1}`,
+			wantPath: "$eq", wantOp: "$eq",
