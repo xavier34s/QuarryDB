@@ -20,3 +20,5 @@
       "cond": {"val": 42},
       "expectedCount": 1
     },
+    {
+      "name": "string",

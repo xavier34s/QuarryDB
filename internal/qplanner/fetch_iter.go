@@ -39,3 +39,5 @@ func (it *FetchIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 		if err != nil || docId == nil {
 			return nil, nil, false, err
 		}
+
+		// Cursor-free point lookup: avoids Cursor struct allocation and stack growth.

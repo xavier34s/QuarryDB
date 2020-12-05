@@ -31,3 +31,6 @@ func SetVFS(vfs VFS) {
 }
 
 // ResetVFS restores all OS-level operations to their defaults.
+func ResetVFS() {
+	osOpenFile = defaultOpenFile
+	osRemove = defaultRemove
