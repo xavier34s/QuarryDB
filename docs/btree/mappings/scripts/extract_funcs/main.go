@@ -113,3 +113,6 @@ func scanGo(dir string) ([]Entry, error) {
 }
 
 func recvTypeString(expr ast.Expr) string {
+	switch t := expr.(type) {
+	case *ast.Ident:
+		return t.Name

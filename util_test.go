@@ -26,3 +26,6 @@ func assertCollCount(t interface {
 	if err != nil {
 		t.Errorf("count error: %v", err)
 		return
+	}
+	if count != expected {
+		t.Errorf("expected count %d, got %d", expected, count)
