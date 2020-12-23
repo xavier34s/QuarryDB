@@ -187,3 +187,4 @@ func TestSqlite_Corrupt_2_GarbageOverwrite(t *testing.T) {
 				if err != nil {
 					return
 				}
+			})

@@ -48,3 +48,4 @@ hostile to this:
 
 | variant | latency | RAM | btree gets/query |
 |---------|--------:|-----|-----------------:|
+| **A** in-memory arena | **45 541 ns** | 13.9 MiB (full) | 0 |
