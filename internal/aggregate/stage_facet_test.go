@@ -55,3 +55,6 @@ func TestFacetStage(t *testing.T) {
 		}}]`, Limits{})
 		assert.Equal(t, jsonRows(t, `{
 			"mut": [{"n":3}],
+			"raw": [{"id":1,"tags":["x","y"]},{"id":2,"tags":["x"]},{"id":3,"tags":[]},{"id":4}]
+		}`), got)
+	})
