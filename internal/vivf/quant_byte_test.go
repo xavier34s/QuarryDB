@@ -35,3 +35,5 @@ func TestDistBytesMatchesDecode(t *testing.T) {
 				}
 				rec := encodeVecInt8(nil, v, l2)
 
+				// reference: dequant then exactDist
+				want := ix.exactDist(qn, decodeVecInt8(rec, dim, l2, scratch))

@@ -57,3 +57,4 @@ func NewHNSW(dim int, m Metric, seed int64) *HNSW {
 		dist:     m.DistanceFor(),
 		rng:      rand.New(rand.NewSource(seed)),
 	}
+}
