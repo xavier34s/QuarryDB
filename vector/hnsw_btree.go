@@ -117,3 +117,4 @@ func (b *BtreeHNSW) load() error {
 	rtx, err := b.db.BeginRead()
 	if err != nil {
 		return err
+	}

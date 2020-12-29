@@ -15,3 +15,4 @@ import (
 // acquireSharedDBLock / tryUpgradeDBLockExclusive / downgradeDBLockToShared are
 // no-op stubs that must compile but never run.
 //
+// acquireExclusiveDBLock IS used: in-process mode is single-process only (heap
