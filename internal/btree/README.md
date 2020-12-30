@@ -6,3 +6,4 @@ Embedded btree/pager/wal engine — Go port of SQLite's storage layer (`btree.c`
 
 All package documentation lives under [`docs/btree/`](../../docs/btree/):
 
+- **[NOTES.md](../../docs/btree/NOTES.md)** — drift catalog vs upstream SQLite. Source comments cite it as `docs/btree/NOTES.md §N`.

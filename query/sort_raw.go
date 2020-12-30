@@ -23,3 +23,7 @@ type RawSort interface {
 }
 
 func (s *SortField) AppendKeyRaw(k anyenc.Tuple, doc []byte, buf *syncpool.DocBuffer) (anyenc.Tuple, bool) {
+	if buf == nil {
+		return k, false
+	}
+	raw, exact, err := buf.Parser.RawByPathChecked(doc, s.Path...)

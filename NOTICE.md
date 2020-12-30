@@ -29,3 +29,5 @@ SQLite is a trademark of Hipp, Wyrick & Company, Inc. QuarryDB is not
 affiliated with or endorsed by them.
 
 ---
+
+## SQLCipher — BSD-3-Clause
