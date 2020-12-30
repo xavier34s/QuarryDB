@@ -56,3 +56,7 @@ LBB0_3:
 	WORD $0x0e798322 // smlal	v2.4s, v25.4h, v25.4h
 	WORD $0x0e7a8343 // smlal	v3.4s, v26.4h, v26.4h
 	WORD $0x0e648081 // smlal	v1.4s, v4.4h, v4.4h
+	WORD $0x4e788300 // smlal2	v0.4s, v24.8h, v24.8h
+	WORD $0x4e798322 // smlal2	v2.4s, v25.8h, v25.8h
+	WORD $0x4e7a8343 // smlal2	v3.4s, v26.8h, v26.8h
+	WORD $0x4e648081 // smlal2	v1.4s, v4.8h, v4.8h

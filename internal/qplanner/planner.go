@@ -1015,3 +1015,6 @@ func inMemorySortCost(n, topK float64) float64 {
 func sortTopK(params *PlanParams) int {
 	if params.Limit > 0 {
 		return params.Limit + params.Offset
+	}
+	return 0
+}
