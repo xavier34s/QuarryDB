@@ -291,3 +291,7 @@ func TestIndex_UniqueSparse_CreateUniqueOnExistingDuplicates(t *testing.T) {
 	// No index should have been created
 	assert.Len(t, coll.GetIndexes(), 0)
 
+	// Data is intact
+	assertCollCount(t, coll, 2)
+}
+

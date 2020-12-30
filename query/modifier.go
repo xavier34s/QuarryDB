@@ -92,3 +92,7 @@ func (m modifierInc) Modify(a *anyenc.Arena, v *anyenc.Value) (result *anyenc.Va
 	if err != nil {
 		return nil, false, err
 	}
+	result = v
+	return
+}
+
