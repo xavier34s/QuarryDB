@@ -18,3 +18,7 @@ Generated (`*.gen.json`, gitignored — never edit):
 - **`sqlite_funcs.gen.json`** — SQLite func allowlist scanned from `../sqlitec/src/`.
 - **`sqlite_to_go.gen.json`** — reverse map (SQLite → Go citers), derived from `go_to_sqlite.json`.
 - **`sqlite_funcs_unmapped.gen.json`** — SQLite funcs with no Go citer; cross-reference against `sqlite_skip.json` to triage.
+- **`sqlcipher_codec_blocks.gen.json`** — every `#if SQLITE_HAS_CODEC` block scanned from `../sqlcipher/src/`. Each record carries `{file, start, end, context}`, where `<file>:<start>-<end>` is the row key in `sqlcipher_codec.json` and `context` is the enclosing function (or `(file scope)`). Cross-reference against `sqlcipher_codec.json` via the `+ codec` / `- codec` buckets in `mappings_diff` to triage.
+
+## Regenerate
+

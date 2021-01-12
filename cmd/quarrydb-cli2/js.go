@@ -22,3 +22,6 @@ func newJs() (*js, error) {
 	}
 	return res, nil
 }
+
+type js struct {
+	otto *otto.Otto

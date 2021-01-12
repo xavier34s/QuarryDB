@@ -80,3 +80,4 @@ Two obvious layouts are both traps:
   overflow pages: catastrophic write amplification.
 
 We use **bounded chunks**: group a term's postings into fixed blocks of
+`CHUNK = 128` documents.
