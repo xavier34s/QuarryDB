@@ -55,3 +55,7 @@ type inProcessShm struct {
 
 type shmLock struct {
 	mu    sync.Mutex
+	state int // 0=unlocked, >0=shared count, -1=exclusive
+}
+
+func (s *inProcessShm) region(index int, create bool) ([]byte, error) {

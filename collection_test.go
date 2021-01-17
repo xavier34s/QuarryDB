@@ -305,3 +305,6 @@ func TestCollection_EnsureIndex(t *testing.T) {
 	t.Run("single index", func(t *testing.T) {
 		fx := newFixture(t)
 		coll, err := fx.CreateCollection(ctx, "test")
+		require.NoError(t, err)
+		idx := IndexInfo{
+			Fields: []string{"a"},

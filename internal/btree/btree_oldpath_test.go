@@ -253,3 +253,5 @@ func TestOldPath_InsertIntoLeaf_DefragManual(t *testing.T) {
 	// Find a value size for new key "znew" that requires defrag
 	key := []byte("znew")
 	var valSize int
+	for vs := 1; vs < totalFree; vs++ {
+		cs := leafCellSizeWithOverflow(key, make([]byte, vs), pageUsable)
