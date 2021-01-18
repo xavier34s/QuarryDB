@@ -62,3 +62,6 @@ type aeadScratch struct {
 	nonce [24]byte
 }
 
+// ErrPageIntegrity is the umbrella sentinel returned (wrapped) by every
+// codec when a page fails its on-disk integrity check. Both modes report
+// the same outer sentinel so callers can match a single value:

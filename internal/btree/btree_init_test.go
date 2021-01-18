@@ -44,3 +44,7 @@ func TestInitBtreeTrace_Stderr(t *testing.T) {
 	cmd.Env = append(os.Environ(), "BTREE_TRACE=stderr")
 	out, err := cmd.CombinedOutput()
 	t.Logf("output:\n%s", out)
+	if err != nil {
+		// The subprocess may fail if TestGet doesn't exist; that's fine.
+		// We just need init() to run.
+		t.Logf("subprocess exited with: %v (acceptable)", err)

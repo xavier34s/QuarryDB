@@ -265,3 +265,4 @@ func TestSqlite_WAL_2(t *testing.T) {
 	// --- wal-2.4 (lines 123-126) ---
 	// Original: Another insert (13,14), writer sees 7 rows.
 	t.Run("wal-2.4", func(t *testing.T) {
+		tx, err := db.BeginWrite()
