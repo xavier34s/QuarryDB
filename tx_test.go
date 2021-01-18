@@ -522,3 +522,5 @@ func TestTx_NestedCalls(t *testing.T) {
 		}
 	})
 
+	t.Run("iterator and aggregation inside a modifier", func(t *testing.T) {
+		m := setup(t)

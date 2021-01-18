@@ -20,3 +20,7 @@ TEXT ·L2(SB), NOSPLIT, $0-52
 blockloop:
 	CMPQ        DX, $0x00000020
 	JL          tail
+	VMOVUPS     (AX), Y1
+	VMOVUPS     32(AX), Y3
+	VMOVUPS     64(AX), Y5
+	VMOVUPS     96(AX), Y7

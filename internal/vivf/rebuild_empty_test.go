@@ -17,3 +17,6 @@ func TestRebuildEmptiedIndex(t *testing.T) {
 	buildStore(t, db, p, vecs)
 
 	wtx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ix, err := OpenTx(&wtx.ReadTx, "ivf")
+	require.NoError(t, err)
