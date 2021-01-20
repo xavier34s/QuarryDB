@@ -21,3 +21,7 @@ func TestRecovery_IdleFlushOutlivesOpenCtx(t *testing.T) {
 	sentinelPath := dbPath + ".lock"
 
 	config := &Config{
+		Durability: DurabilityConfig{
+			AutoFlush: true,
+			IdleAfter: 500 * time.Millisecond,
+			Sentinel:  true,

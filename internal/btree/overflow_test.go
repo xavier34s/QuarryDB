@@ -157,3 +157,6 @@ func TestOverflowCursor(t *testing.T) {
 			assert.Equal(t, expectedVal, v)
 		}
 		count++
+	}
+	assert.Equal(t, 20, count)
+	require.NoError(t, rtx.Rollback())

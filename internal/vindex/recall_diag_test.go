@@ -40,3 +40,7 @@ func recallAtEf(t *testing.T, db interface { /*unused*/
 		truth := bruteTopK(rtxVecs, q, k)
 		got := search(q, k, ef)
 		hit := 0
+		for _, id := range got {
+			if truth[id] {
+				hit++
+			}
