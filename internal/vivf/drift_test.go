@@ -42,3 +42,4 @@ func recallAt(t *testing.T, db *btree.DB, queries, all [][]float32, k int) float
 	require.NoError(t, err)
 	var sum float64
 	for _, q := range queries {
+		truth := bruteTopK(all, q, k) // L2 oracle over the full set

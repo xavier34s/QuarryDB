@@ -261,3 +261,6 @@ func TestQRM_SingleField_MixedTypeOrdering(t *testing.T) {
 			}
 		})
 	}
+}
+
+// ============================================================================
