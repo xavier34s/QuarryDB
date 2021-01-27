@@ -54,3 +54,4 @@
     },
     {
       "name": "range gt-lt",
+      "cond": {"a": {"$gt": 3, "$lt": 7}},

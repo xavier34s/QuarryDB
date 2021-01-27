@@ -72,3 +72,6 @@ func TestEscapeKeyRoundTrip(t *testing.T) {
 // including strings with embedded zero bytes — that is the invariant index keys
 // rely on. Inverted (descending) fields must compare in exactly reversed order
 // once a following field is appended — index keys always continue with the
+// docId suffix, and a bare inverted field that is an encoding-prefix of another
+// (only possible between "a" and "a\x00...") has no defined bare order.
+func TestEscapeOrderPreserved(t *testing.T) {
