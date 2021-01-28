@@ -16,3 +16,4 @@ type MatchStage struct {
 	Exprs  []Expr       // nil: no $expr part
 
 	// resetArena is set by Build when the stage evaluates expressions and no
+	// stage below keeps arena-allocated data alive across pulls: freeing the

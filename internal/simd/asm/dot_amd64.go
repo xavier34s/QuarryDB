@@ -25,3 +25,4 @@ func DotAVX256(x []float32, y []float32) float32 {
 	dot_256(
 		unsafe.Pointer(unsafe.SliceData(x)),
 		unsafe.Pointer(unsafe.SliceData(y)),
+		unsafe.Pointer(&res),
