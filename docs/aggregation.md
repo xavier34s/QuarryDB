@@ -93,3 +93,4 @@ Inside `$project`/`$addFields` values, `$group` keys and accumulator arguments:
 | `$subtract`, `$divide` | `{"$subtract": [a, b]}` | Exactly two operands. `$subtract`: `[date, date]` → millis number, `[date, number]` → date, `[number, date]` → `null`. `$divide` by zero → `null`. |
 | `$abs` | `{"$abs": e}` | |
 | `$round` | `{"$round": [x, place?]}` | Half to even (banker's: `1.5`→`2`, `2.5`→`2`); `place` in `[-20, 100]`, default `0`, negative rounds left of the decimal point. |
+| `$concat` | `{"$concat": [e, ...]}` | String operands; an empty operand list yields `""`. |

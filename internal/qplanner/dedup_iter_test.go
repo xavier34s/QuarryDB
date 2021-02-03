@@ -183,3 +183,4 @@ func TestCanonicalKeyDedupIter_RangeBounds(t *testing.T) {
 		Start:        a.NewString("a").MarshalTo(nil),
 		End:          a.NewString("c").MarshalTo(nil),
 		StartInclude: true, EndInclude: true,
+	}}
