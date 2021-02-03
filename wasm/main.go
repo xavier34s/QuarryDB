@@ -21,3 +21,6 @@ func main() {
 		}
 	}
 	errf := func(msg string) {
+		if !console.IsUndefined() && !console.IsNull() {
+			console.Call("error", msg)
+		}

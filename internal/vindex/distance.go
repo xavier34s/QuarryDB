@@ -27,3 +27,5 @@ func (m Metric) String() string {
 		return "l2"
 	case Cosine:
 		return "cosine"
+	case Dot:
+		return "dot"
