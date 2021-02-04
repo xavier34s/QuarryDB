@@ -10,3 +10,4 @@ import (
 
 func Parse(v any) (*anyenc.Value, error) {
 	switch vt := v.(type) {
+	case *anyenc.Value:

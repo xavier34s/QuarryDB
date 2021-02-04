@@ -49,3 +49,4 @@ func TestMultiProcessWALCorruption(t *testing.T) {
 	db, err := testOpen(t, path, opts)
 	require.NoError(t, err)
 
+	tx, err := db.BeginWrite()
