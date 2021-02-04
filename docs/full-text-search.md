@@ -132,3 +132,7 @@ A `^` or `*` that is not attached to a word or phrase is dropped; a `*` inside t
 quotes is ignored (the analyzer drops it); a doubled quote inside a phrase
 (`""`, as in FTS5) is a literal quote, for the words that keep one (Hebrew
 `צה"ל` is the phrase `"צה""ל"`). The operators are the ASCII `^`, `*` and `"`
+only — full-width `＾＊＂` and typographic quotes are ordinary text. A word that
+the analyzer splits into several terms (`well-known*`, a CJK run) is matched as
+a phrase, so `well-known*` is the phrase-prefix `"well known"*` and `東京都*` is
+the bigram phrase-prefix `"東京 京都"*`. `"`, `*` and `^` are the only inline

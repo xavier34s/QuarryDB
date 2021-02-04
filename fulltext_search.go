@@ -220,3 +220,7 @@ func (e *ftsExec) idf(df uint64) float64 {
 // it neither matches nor scores nor sets a required bit.
 func (e *ftsExec) postingTF(it fts.ChunkIterator) (tf float64, ok bool) {
 	mask := it.FieldMask()
+	if e.scoped {
+		mask &= e.scope
+		if mask == 0 {
+			return 0, false

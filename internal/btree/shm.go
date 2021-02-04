@@ -59,3 +59,6 @@ type shmLock struct {
 }
 
 func (s *inProcessShm) region(index int, create bool) ([]byte, error) {
+	s.regMu.Lock()
+	defer s.regMu.Unlock()
+
