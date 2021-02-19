@@ -22,3 +22,4 @@ import (
 func TestVerifyIter_AllocFree_OnHotCache(t *testing.T) {
 	// Populate the verify namespace with all probed docIds so every probe
 	// hits — this is the path that previously allocated in tx.Get.
+	_, rtx, verifyNs := openBtreeForVerify(t, "verify_alloc", func(tx *btree.WriteTx, ns *btree.Namespace) {
