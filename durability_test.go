@@ -25,3 +25,5 @@ func TestRecovery_IdleFlushOutlivesOpenCtx(t *testing.T) {
 			AutoFlush: true,
 			IdleAfter: 500 * time.Millisecond,
 			Sentinel:  true,
+		},
+	}

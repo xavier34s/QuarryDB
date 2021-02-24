@@ -53,3 +53,7 @@ func BenchmarkReader(b *testing.B) {
 		chunk   int
 		aligned bool
 	}{
+		{"small", small, 0, false},
+		{"small_aligned_reads", small, 0, true},
+		{"large", large, 0, false},
+		{"large_aligned_reads", large, 0, true},
