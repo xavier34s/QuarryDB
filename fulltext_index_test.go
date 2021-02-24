@@ -173,3 +173,6 @@ func TestFts_DeleteRemovesPostings(t *testing.T) {
 	require.NoError(t, coll.DeleteId(ctx, "a"))
 
 	assert.Equal(t, uint64(1), ftsReadMeta(t, coll, ftsMetaCount))
+	// "alpha" was only in a → vocab key gone
+	assert.Equal(t, uint64(0), ftsVocabDF(t, coll, "alpha"))
+	// "shared" still in b → df 1, postings has only b's id (2)

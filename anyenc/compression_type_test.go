@@ -48,3 +48,5 @@ func TestMarshalCompressedRoundtrip(t *testing.T) {
 	decoded, err := p.Parse(dst)
 	require.NoError(t, err)
 	require.NotNil(t, decoded)
+
+	got := decoded.FastJson(fa).String()
