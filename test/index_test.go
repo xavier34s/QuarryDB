@@ -264,3 +264,6 @@ func TestQRM_SingleField_MixedTypeOrdering(t *testing.T) {
 }
 
 // ============================================================================
+// MATRIX 2 — all four 2-field direction combos: a,b / a,-b / -a,b / -a,-b
+// ============================================================================
+

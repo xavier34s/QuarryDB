@@ -49,3 +49,6 @@ func (s *ProjectStage) String() string { return projectFieldsString("$project", 
 // mutating it in place (the same pattern FtsIter uses to inject _score):
 // zero-copy, no output object rebuild. Mutation is safe because rows are
 // transient — the underlying parse buffers are rewritten on the next row.
+//
+// When an upstream $unwind may emit the same underlying document for several
+// consecutive rows (undoOverlay, set by Build), the original value of every

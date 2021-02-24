@@ -44,3 +44,7 @@ func TestFtsSayt_FieldScopeOracle(t *testing.T) {
 			for e := 0; e < ne; e++ {
 				nt := 1 + rng.Intn(3)
 				var terms []string
+				for k := 0; k < nt; k++ {
+					terms = append(terms, vocab[rng.Intn(len(vocab))])
+				}
+				d.elems[f] = append(d.elems[f], terms)
