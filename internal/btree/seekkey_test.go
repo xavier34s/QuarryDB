@@ -188,3 +188,7 @@ func TestSeekKey_CursorFallback(t *testing.T) {
 
 // TestSeekKey_PastAllMultiLevel tests the rightmost fast path with a deeper tree.
 func TestSeekKey_PastAllMultiLevel(t *testing.T) {
+	db, ns := tempDBWithNS(t, "data")
+	const n = 1000
+	insertManyKeys(t, db, ns, n)
+	// Checkpoint to ensure reads come from the DB file, not WAL.

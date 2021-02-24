@@ -27,3 +27,5 @@ func (it *VerifyIter) Next() (key []byte, docId []byte, multiKey bool, err error
 		}
 		// Build verification key: prefix + docId
 		it.keyBuf = append(it.keyBuf[:0], it.Prefix...)
+		it.keyBuf = append(it.keyBuf, docId...)
+		// Use tx.Has — existence-only probe, no value-buffer allocation
