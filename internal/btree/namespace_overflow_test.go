@@ -40,3 +40,6 @@ func TestCreateNamespaceLongNameOverflowCell(t *testing.T) {
 	for _, name := range names {
 		ns, err := db.GetNamespace(name)
 		require.NoError(t, err, "len=%d", len(name))
+		rtx, err := db.BeginRead()
+		require.NoError(t, err)
+		v, err := rtx.Get(ns, []byte("k"))

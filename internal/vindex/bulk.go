@@ -65,3 +65,5 @@ func BulkBuild(wtx *btree.WriteTx, prefix string, p Params, seed int64, ids [][]
 			full = normalizeInto(nv, vecs[i])
 		} else {
 			full = append([]float32(nil), vecs[i]...) // own copy (caller may reuse)
+		}
+		b.full[i] = full
