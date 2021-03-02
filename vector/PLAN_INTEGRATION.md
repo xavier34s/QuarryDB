@@ -60,3 +60,6 @@ vadj:<coll>:<idx>    label → level + deleted-flag + per-layer neighbour labels
 vdoc:<coll>:<idx>    docId(bytes) → label                        [for delete/update by id]
 ```
 
+- Label is big-endian so a cursor over `vadj`/`vvec` is in label order (bulk
+  ops, compaction).
+- Tombstone = a flag bit in the small `vadj` record (cheap rewrite; the `vvec`
