@@ -18,3 +18,5 @@ func fileIdentityKey(_ os.FileInfo) (string, bool) {
 // (the analog of C's SQLITE_NOTFOUND "HAS_MOVED unimplemented → assume unmoved"
 // fallback, pager.c:4150-4154), preserving today's close-time-checkpoint
 // behavior on wasm / Windows / VFS where no real inode is available.
+func statIdentity(_ os.FileInfo) (dev, ino uint64, ok bool) {
+	return 0, 0, false

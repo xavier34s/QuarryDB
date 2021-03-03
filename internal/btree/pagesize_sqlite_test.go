@@ -42,3 +42,6 @@ func TestSqlite_PageSize_2(t *testing.T) {
 	for _, pgsz := range pageSizes {
 		t.Run(fmt.Sprintf("pgsz=%d", pgsz), func(t *testing.T) {
 			dir := t.TempDir()
+			dbPath := filepath.Join(dir, "test.db")
+			rng := rand.New(rand.NewSource(int64(pgsz)))
+
