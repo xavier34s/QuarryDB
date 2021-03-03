@@ -140,3 +140,6 @@ func BenchmarkCursorScan(b *testing.B) {
 			for i := 0; i < b.N; i++ {
 				tx, err := db.BeginRead()
 				if err != nil {
+					b.Fatal(err)
+				}
+				cur := tx.NewCursor(ns)
