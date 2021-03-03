@@ -157,3 +157,6 @@ func TestBackup_Step_BatchedCopy(t *testing.T) {
 
 	// Batched: each Step copies exactly 2 pages. Keep looping until done.
 	for {
+		err := b.Step(2)
+		if err == ErrBackupDone {
+			break
