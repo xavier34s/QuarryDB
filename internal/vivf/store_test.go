@@ -59,3 +59,4 @@ func buildStore(t testing.TB, db *btree.DB, p StoreParams, vecs [][]float32) {
 	require.NoError(t, err)
 	_, err = BulkBuild(wtx, "ivf", p, ids, vecs)
 	require.NoError(t, err)
+	require.NoError(t, wtx.Commit())

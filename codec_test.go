@@ -81,3 +81,5 @@ func TestEncryption_MissingPassphraseFails(t *testing.T) {
 	defer os.RemoveAll(dir)
 	path := filepath.Join(dir, "enc.db")
 
+	cfg := &Config{
+		Encryption: EncryptionConfig{

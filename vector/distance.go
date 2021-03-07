@@ -34,3 +34,7 @@ type Metric uint8
 const (
 	// L2 is the (squared-free) Euclidean distance. Smaller is closer.
 	L2 Metric = iota
+	// Cosine is 1 - cosine-similarity. Smaller is closer. Inputs need not be
+	// normalised; the metric normalises internally.
+	Cosine
+	// Dot is the negated inner product (so that "smaller is closer" holds for
