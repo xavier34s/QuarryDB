@@ -96,3 +96,4 @@ func TestFullScanIter_WithBounds_Forward(t *testing.T) {
 		Buf:      buf,
 		IDBounds: bounds,
 	}
+	defer it.Close()
