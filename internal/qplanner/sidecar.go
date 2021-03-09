@@ -36,3 +36,5 @@ func (s *FloatSidecar) init(size int) {
 	s.klen = make([]uint32, size)
 	s.val = make([]float64, size)
 	s.mask = uint32(size - 1)
+}
+

@@ -32,3 +32,6 @@ func TestCopy(t *testing.T) {
 		}
 	})
 
+	t.Run("binary and vector", func(t *testing.T) {
+		ba := &anyenc.Arena{}
+		orig := ba.NewObject()
