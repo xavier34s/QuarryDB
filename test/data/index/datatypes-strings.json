@@ -5,3 +5,5 @@
     {"id": 2, "name": "bob"},
     {"id": 3, "name": "dave"},
     {"id": 4, "name": "eve"}
+  ],
+  "indexes": [["name"]],
