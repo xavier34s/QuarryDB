@@ -33,3 +33,5 @@ func readF32(path string) ([][]float32, error) {
 
 func readI32(path string) ([][]int32, error) {
 	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err

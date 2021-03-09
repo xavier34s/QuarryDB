@@ -87,3 +87,6 @@ func shmProbeChild(t *testing.T, shmPath string) {
 // election (record locks are per process), truncate the live shm and, on
 // closing its fd, drop every record lock the process holds on it.
 func TestMmap_RefusedSameProcessOpenLeavesLiveShmIntact(t *testing.T) {
+	if shmPath := os.Getenv(testDMSProbeEnv); shmPath != "" {
+		shmProbeChild(t, shmPath)
+		return

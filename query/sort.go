@@ -76,3 +76,6 @@ func parseSortJSON(ss string) (Sort, error) {
 		ts    *TextScoreSort
 		perr  error
 		count int
+	)
+	obj.Visit(func(key []byte, val *anyenc.Value) {
+		if perr != nil {
