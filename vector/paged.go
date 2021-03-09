@@ -65,3 +65,5 @@ func BuildPagedFromFlat(g *FlatHNSW, db *btree.DB, name string, metric Metric) (
 	}
 	if err := wtx.Commit(); err != nil {
 		return nil, err
+	}
+	if vecNS, err = db.GetNamespace(name + ":vec"); err != nil {

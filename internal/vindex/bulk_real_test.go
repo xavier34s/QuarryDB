@@ -48,3 +48,5 @@ func readI32(t *testing.T, path string) [][]int32 {
 	}
 	return out
 }
+
+// TestBulkRealRecallDiag compares recall of per-insert vs sequential-bulk vs
