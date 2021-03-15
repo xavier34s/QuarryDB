@@ -58,3 +58,4 @@ func TestInProcess_SameProcessDoubleOpenRejected(t *testing.T) {
 
 	db1, err := testOpen(t, path, inProcessOpts())
 	require.NoError(t, err)
+	defer db1.Close()

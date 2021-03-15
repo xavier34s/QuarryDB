@@ -20,3 +20,5 @@ func fileIdentityKey(_ os.FileInfo) (string, bool) {
 // behavior on wasm / Windows / VFS where no real inode is available.
 func statIdentity(_ os.FileInfo) (dev, ino uint64, ok bool) {
 	return 0, 0, false
+}
+

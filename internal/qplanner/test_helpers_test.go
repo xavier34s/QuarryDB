@@ -28,3 +28,7 @@ func (e *errIter) String() string                { return "err" }
 
 // openIsolatedBtree creates a minimal btree DB that the test can explicitly
 // close to force cursor errors. Similar to coverageBtree but without the
+// automatic t.Cleanup close — the test owns the lifecycle.
+func openIsolatedBtree(t *testing.T, ids []string) (*btree.DB, *btree.Namespace) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "isolated.db")
