@@ -70,3 +70,4 @@ func newTestIndex(t testing.TB, dim int, metric Metric) (*btree.DB, *Index) {
 	ix, err := Create(wtx, "vix", Params{Dim: dim, Metric: metric, EfSearch: 64}, 1)
 	require.NoError(t, err)
 	require.NoError(t, wtx.Commit())
+	return db, ix

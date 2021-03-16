@@ -48,3 +48,4 @@ func knnSpec(idOf func(int) []byte, k int, cands ...int) *VectorQuerySpec {
 		IndexName:      "emb",
 		TotallyOrdered: true,
 		Search: func(tx *btree.ReadTx, q []float32, ef int) ([]VectorCandidate, error) {
+			out := make([]VectorCandidate, 0, len(cands))

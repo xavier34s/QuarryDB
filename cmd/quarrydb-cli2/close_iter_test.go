@@ -31,3 +31,6 @@ func Test_CloseWithOpenIter(t *testing.T) {
 		docs[i] = anyenc.MustParseJson(`{"id":"` + string(rune('a'+i%26)) + intToStr(i) + `"}`)
 	}
 	require.NoError(t, coll.Insert(mainCtx.Ctx(), docs...))
+
+	cmd := Cmd{Cmd: "find", Collection: "coll", Query: Query{Find: json.RawMessage("{}")}}
+	_, err = conn.Find(cmd)
