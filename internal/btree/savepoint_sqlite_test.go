@@ -100,3 +100,7 @@ func TestSqlite_Savepoint_1(t *testing.T) {
 
 	// --- savepoint-1.4.1 (lines 44-51) ---
 	// Original: SAVEPOINT sp1; SAVEPOINT sp2; RELEASE sp1; — releasing outer
+	// releases both. sqlite3_get_autocommit returns 1 (back to autocommit).
+	// DEVIATION: Our API uses integer IDs. Releasing the outer savepoint
+	// releases all nested ones.
+	t.Run("1.4.1", func(t *testing.T) {

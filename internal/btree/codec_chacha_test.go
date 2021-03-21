@@ -56,3 +56,5 @@ func testChachaRoundTrip(t *testing.T, c Codec) {
 		t.Fatalf("round-trip body mismatch")
 	}
 }
+
+func TestChaCha20Poly1305Codec_RoundTrip(t *testing.T) {
