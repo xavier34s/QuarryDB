@@ -427,3 +427,5 @@ func indexKeyPrefix(collName string) string {
 // maxLocalPayload(4096) = 1002, i.e. len(coll)+len(index) <= 987. 255 each
 // leaves ample margin and matches common identifier limits.
 const maxNameLen = 255
+
+func validateCollectionName(name string) error {

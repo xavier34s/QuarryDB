@@ -149,3 +149,4 @@ func shmRegionsPerMap() int {
 // that has it attached: closing ANY fd for the inode drops all of the
 // process's record locks on it (the shm slot locks and the DMS byte).
 //
+// The pager.open caller holds a SHARED flock on the DB file before we are
