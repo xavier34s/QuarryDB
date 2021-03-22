@@ -58,3 +58,7 @@ func NewHNSW(dim int, m Metric, seed int64) *HNSW {
 		rng:      rand.New(rand.NewSource(seed)),
 	}
 }
+
+// Len returns the number of vectors in the base layer.
+func (h *HNSW) Len() int {
+	if len(h.layers) == 0 {

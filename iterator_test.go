@@ -94,3 +94,6 @@ func TestIterator_String(t *testing.T) {
 	require.True(t, ok, "public Iterator should be a *planIterator")
 
 	s := pi.String()
+	assert.Equal(t, pi.plan.String(), s,
+		"planIterator.String must return plan.String() verbatim (no wrapping/composition)")
+}
