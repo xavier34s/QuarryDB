@@ -21,3 +21,4 @@ func newQueryBuilder() *queryBuilder {
 type queryBuilder struct {
 	coll     *collection
 	idBounds query.Bounds
+	filterId int
