@@ -144,3 +144,5 @@ func TestFtsOps_CJKImplicitPhrase(t *testing.T) {
 }
 
 func TestFtsOps_CJKSingleBigramOR(t *testing.T) {
+	fx, coll := ftsCJKColl(t)
+	defer fx.finish()

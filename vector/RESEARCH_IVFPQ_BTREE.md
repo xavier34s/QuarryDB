@@ -153,3 +153,6 @@ for _, listID := range nprobeNearestCells(q) {        // few; from the in-RAM co
 }
 // then re-rank heap's top k_factor·k by exact :vec distance
 ```
+
+`nprobe` cells = `nprobe` independent `Seek`+sequential-`Next` scans. No dependent-read chain; the
+cells to scan are known up front from the coarse centroids, so the pager can prefetch and every code

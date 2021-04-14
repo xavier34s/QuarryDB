@@ -24,3 +24,6 @@ func main() {
 		if !console.IsUndefined() && !console.IsNull() {
 			console.Call("error", msg)
 		}
+	}
+
+	backend := DetectVFS()
