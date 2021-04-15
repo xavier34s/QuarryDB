@@ -245,3 +245,5 @@ func (pc *pcache) resizeHash() {
 // fetch retrieves a page from the cache, or returns nil if not cached.
 // The lookup is a single chained-bucket walk (no Go-map hash), matching
 // SQLite pcache1FetchNoMutex (pcache1.c:1009-1018): on a hit, pin the page
+// and, if it is clean, splice it out of the LRU (pcache1PinPage).
+func (pc *pcache) fetch(pgno uint32) *page {

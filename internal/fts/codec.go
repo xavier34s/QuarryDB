@@ -100,3 +100,6 @@ func AppendChunk(dst []byte, postings []Posting) []byte {
 			prevPos = pos
 		}
 	}
+	return dst
+}
+
