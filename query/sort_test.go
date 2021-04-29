@@ -53,3 +53,7 @@ func TestSortField_AppendKey_ArrayElements(t *testing.T) {
 	key := func(spec string, doc string) []byte {
 		return MustParseSort(spec).AppendKey(nil, anyenc.MustParseJson(doc))
 	}
+
+	t.Run("asc uses min element", func(t *testing.T) {
+		assert.Equal(t, key("a", `{"a":1}`), key("a", `{"a":[5,1,3]}`))
+	})
