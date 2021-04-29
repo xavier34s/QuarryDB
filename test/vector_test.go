@@ -491,3 +491,4 @@ func TestVectorMode_IVFSQ_AutoRebuild(t *testing.T) {
 // after the inserts.
 func makeIVFSQIndex(t *testing.T, coll quarrydb.Collection, vecs [][]float32, dim int) {
 	t.Helper()
+	for i, vc := range vecs {
