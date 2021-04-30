@@ -44,3 +44,6 @@ func TestSplitPrefix(t *testing.T) {
 		]`))
 		assert.Nil(t, pre.Filter)
 		assert.NotNil(t, pre.Sort)
+		require.Len(t, rest, 2)
+		assert.IsType(t, MatchSpec{}, rest[0])
+		assert.IsType(t, LimitSpec{}, rest[1])

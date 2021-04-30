@@ -80,3 +80,5 @@ func encodeMeta(buf []byte, mt *meta) []byte {
 	put64(mt.build)
 	return buf
 }
+
+func decodeMeta(data []byte) (*meta, error) {
