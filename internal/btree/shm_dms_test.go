@@ -89,3 +89,4 @@ func TestDMSNonFirstAttacherDoesNotTruncate(t *testing.T) {
 	writeGarbageShm(t, path)
 
 	stubDMSFcntl(t, func(real func(uintptr, int, *syscall.Flock_t) syscall.Errno, fd uintptr, cmd int, flock *syscall.Flock_t) (syscall.Errno, bool) {
+		if cmd == syscall.F_GETLK {

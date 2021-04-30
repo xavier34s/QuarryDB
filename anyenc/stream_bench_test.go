@@ -57,3 +57,5 @@ func BenchmarkReader(b *testing.B) {
 		{"small_aligned_reads", small, 0, true},
 		{"large", large, 0, false},
 		{"large_aligned_reads", large, 0, true},
+		{"large_4KiB_reads", large, 4 << 10, false},
+	} {
