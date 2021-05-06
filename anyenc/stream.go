@@ -93,3 +93,4 @@ func (w *Writer) Write(v *Value) error {
 		return fmt.Errorf("%w: %d bytes, limit %d", ErrValueTooLarge, n, w.limit)
 	}
 	if n > streamBufSize {
+		w.sinceBig = 0
