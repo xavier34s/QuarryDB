@@ -72,3 +72,7 @@ func TestDBHeaderDeserializeCorrupt(t *testing.T) {
 	var h dbHeader
 	assert.ErrorIs(t, h.deserialize(make([]byte, 50)), ErrCorrupt)
 
+	// Wrong magic
+	buf := make([]byte, dbHeaderSize)
+	copy(buf[0:16], "Wrong magic str\x00")
+	assert.ErrorIs(t, h.deserialize(buf), ErrCorrupt)

@@ -31,3 +31,4 @@ func TestElemMatch_Parse(t *testing.T) {
 			`{"a":{"$elemMatch":{"$gt":1,"$lt":3}}}`,
 			`{"a":{"$elemMatch":{"$eq":1}}}`,
 			`{"a":{"$elemMatch":{"$not":{"$gt":1}}}}`,
+			`{"a":{"$elemMatch":{"$elemMatch":{"c":1}}}}`,
