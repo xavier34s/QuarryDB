@@ -49,3 +49,7 @@ func MustParseModifier(modifier any) Modifier {
 
 // ParseModifier parses an update modifier document. Rejections are reported
 // as *ParseError with Source "modifier"; see ParseError.
+func ParseModifier(modifier any) (Modifier, error) {
+	if m, ok := modifier.(Modifier); ok {
+		return m, nil
+	}
