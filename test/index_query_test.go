@@ -757,3 +757,6 @@ func TestIndex_DataTypes_UnicodeStrings(t *testing.T) {
 	count, err = coll.Find(`{"text":"\u0410\u043b\u0438\u0441\u0430"}`).Count(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, 1, count)
+
+	assertIndexLen(t, coll.GetIndexes()[0], 5)
+}

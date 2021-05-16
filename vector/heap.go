@@ -43,3 +43,5 @@ func (h *cheap) push(c candidate) {
 		}
 		h.s[i], h.s[parent] = h.s[parent], h.s[i]
 		i = parent
+	}
+}

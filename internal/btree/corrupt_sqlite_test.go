@@ -192,3 +192,7 @@ func TestSqlite_Corrupt_2_GarbageOverwrite(t *testing.T) {
 				_ = db.Close()
 				t.Fatalf("panic during Put at offset %d: %v", i, panicked)
 			}
+
+			// corrupt-2.$tn.7: catchsql {PRAGMA integrity_check}. Must not panic.
+			panicked = catchPanic(func() {
+				_ = db.IntegrityCheck()
