@@ -33,3 +33,7 @@ const int8Bias = vecf.Int8Bias
 // carries an extra f32 squared-norm).
 func int8RecordSize(dim int, l2 bool) int {
 	if l2 {
+		return 8 + dim
+	}
+	return 4 + dim
+}

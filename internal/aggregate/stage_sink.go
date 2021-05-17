@@ -76,3 +76,7 @@ func (s MergeSpec) String() string {
 
 func (s OutSpec) String() string { return fmt.Sprintf("$out %q", s.Coll) }
 
+// SinkName returns the stage name of a sink spec ("$merge"/"$out"), or ""
+// for any other spec.
+func SinkName(s StageSpec) string {
+	switch s.(type) {

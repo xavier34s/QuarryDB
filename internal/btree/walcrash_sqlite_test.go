@@ -170,3 +170,4 @@ func TestSqlite_Walcrash_2(t *testing.T) {
 }
 
 // --------------------------------------------------------------------------
+// walcrash-4: Crash recovery, verify specific key
