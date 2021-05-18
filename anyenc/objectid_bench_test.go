@@ -44,3 +44,4 @@ func BenchmarkObjectID_Accessor(b *testing.B) {
 // RoundTrip mirrors the hot document path: build via a pooled arena, marshal,
 // then parse via a pooled parser — the amortized-zero-alloc steady state.
 func BenchmarkObjectID_RoundTrip(b *testing.B) {
+	a := &Arena{}

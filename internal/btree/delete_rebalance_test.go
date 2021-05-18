@@ -123,3 +123,5 @@ func TestDeleteRebalance_FillFactor(t *testing.T) {
 			// Insert N rows.
 			tx, err = db.BeginWrite()
 			require.NoError(t, err)
+			ns, err := db.getNamespaceLocked("t1")
+			require.NoError(t, err)
