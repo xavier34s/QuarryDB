@@ -57,3 +57,7 @@ func TestSortField_AppendKey_ArrayElements(t *testing.T) {
 	t.Run("asc uses min element", func(t *testing.T) {
 		assert.Equal(t, key("a", `{"a":1}`), key("a", `{"a":[5,1,3]}`))
 	})
+	t.Run("desc uses max element", func(t *testing.T) {
+		assert.Equal(t, key("-a", `{"a":5}`), key("-a", `{"a":[5,1,3]}`))
+	})
+	t.Run("asc orders arrays by their minima", func(t *testing.T) {

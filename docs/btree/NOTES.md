@@ -944,3 +944,5 @@ Key features:
 - **SeekNear optimization**: checks if target key is within current leaf bounds
 - **No overflow page cache**
 - **No cell info caching**
+
+### Drift

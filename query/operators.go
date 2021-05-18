@@ -31,3 +31,6 @@ var operators = map[string]Operator{
 
 	"$elemMatch": opElemMatch,
 
+	"$knn": opKnn,
+}
+
