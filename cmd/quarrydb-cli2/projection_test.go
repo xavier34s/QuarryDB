@@ -12,3 +12,5 @@ func TestApplyProjection_PrimaryKey(t *testing.T) {
 	out, err := applyProjection(val, json.RawMessage(`{"name":1}`), "uuid")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if out.Get("uuid") == nil {

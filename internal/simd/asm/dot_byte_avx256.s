@@ -56,3 +56,5 @@ LBB0_2:
 	LONG $0x7e79c1c4; BYTE $0xc7   // vmovd	%xmm0, %r15d
 	WORD $0x3945; BYTE $0xd8       // cmpl	%r11d, %r8d
 	JGE  LBB0_25
+	WORD $0x8945; BYTE $0xce       // movl	%r9d, %r14d
+	LONG $0xe0e68341               // andl	$-32, %r14d
