@@ -22,3 +22,5 @@ func statIdentity(_ os.FileInfo) (dev, ino uint64, ok bool) {
 	return 0, 0, false
 }
 
+// dbFileUnmoved is unreachable in practice on non-unix targets because
+// statIdentity reports ok=false at open (openIdentOK==false) so databaseIsUnmoved

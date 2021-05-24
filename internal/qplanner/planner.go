@@ -1018,3 +1018,7 @@ func sortTopK(params *PlanParams) int {
 	}
 	return 0
 }
+
+// calculateSelectivity computes the combined selectivity for all filter predicates.
+func calculateSelectivity(filter query.Filter, indexes []CBOIndex, totalDocs float64, br *BoundsResult) float64 {
+	if filter == nil || isAllFilter(filter) {

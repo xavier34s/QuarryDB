@@ -20,3 +20,5 @@ const SaltLen = 16
 //
 // PBKDF2 is a password-stretching KDF; if the caller is providing a raw
 // 32-byte key (not a passphrase), they should skip this entirely and
+// install the codec directly with the raw key material.
+func DeriveKey(passphrase, salt []byte, iterations int) []byte {

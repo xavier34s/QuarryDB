@@ -17,3 +17,5 @@ func appendVectorF32LE(dst []byte, vec []float32) []byte {
 		return dst
 	}
 	src := unsafe.Slice((*byte)(unsafe.Pointer(&vec[0])), len(vec)*4)
+	return append(dst, src...)
+}
