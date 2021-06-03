@@ -17,3 +17,4 @@ package asm
 
 import "unsafe"
 
+//go:noescape
