@@ -72,3 +72,5 @@ func TestIndexSketch_DocCount(t *testing.T) {
 	s.DecrementDocCount()
 	assert.Equal(t, uint64(1), s.GetDocCount())
 	s.DecrementDocCount()
+	s.DecrementDocCount() // underflow → clamped
+	assert.Equal(t, uint64(0), s.GetDocCount())
