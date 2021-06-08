@@ -42,3 +42,4 @@ func (a *Arena) NewObject() *Value {
 	v := a.c.getValue()
 	v.t = TypeObject
 	v.o.kvs = v.o.kvs[:0]
+	return v

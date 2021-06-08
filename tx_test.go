@@ -524,3 +524,7 @@ func TestTx_NestedCalls(t *testing.T) {
 
 	t.Run("iterator and aggregation inside a modifier", func(t *testing.T) {
 		m := setup(t)
+		require.NoError(t, m.coll.Insert(m.tx.Context(), anyenc.MustParseJson(`{"id":2,"ref":"r"}`)))
+		_, err := m.coll.UpdateId(m.tx.Context(), 1, query.ModifyFunc(func(a *anyenc.Arena, v *anyenc.Value) (*anyenc.Value, bool, error) {
+			iter, err := m.coll.Find(nil).Sort("-id").Iter(m.tx.Context())
+			if err != nil {
