@@ -60,3 +60,4 @@ func (v *Value) GetLeaf(path ...string) (leaf *Value, single bool) {
 		case TypeObject:
 			v = v.o.Get(seg)
 		case TypeArray:
+			n, ok := ParseIndexSegment(seg)

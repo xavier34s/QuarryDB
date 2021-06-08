@@ -207,3 +207,6 @@ func (ic *integrityChecker) checkPageCoverage(pg *page, context string, h []uint
 			ic.report("%s: freeblock at %d has invalid size %d", context, fb, fbSize)
 			break
 		}
+		if fb+fbSize > ic.usableSize {
+			ic.report("%s: freeblock at %d size %d extends off end of page", context, fb, fbSize)
+			break

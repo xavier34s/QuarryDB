@@ -84,3 +84,7 @@ func TestInMemory_Checkpoint(t *testing.T) {
 		key := []byte("key-" + string(rune('A'+i%26)) + string(rune('0'+i/26)))
 		require.NoError(t, tx.Put(ns, key, []byte("value")))
 	}
+	require.NoError(t, tx.Commit())
+
+	// Manual checkpoint should succeed (moves frames to pcache)
+	require.NoError(t, db.Checkpoint(CheckpointFull))
