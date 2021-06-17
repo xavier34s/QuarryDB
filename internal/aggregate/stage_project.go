@@ -52,3 +52,5 @@ func (s *ProjectStage) String() string { return projectFieldsString("$project", 
 //
 // When an upstream $unwind may emit the same underlying document for several
 // consecutive rows (undoOverlay, set by Build), the original value of every
+// overlaid field is captured and rolled back before the next row is pulled:
+// otherwise a later row of the same document would evaluate its expressions

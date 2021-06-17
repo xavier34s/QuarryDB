@@ -204,3 +204,6 @@ func TestGap_DB_AppendValue_ParseCellError(t *testing.T) {
 	}
 	ns2, err := db2.getNamespaceAt("ns1", rtx.walMaxFrame, nil)
 	if err != nil {
+		rtx.Rollback()
+		return
+	}
