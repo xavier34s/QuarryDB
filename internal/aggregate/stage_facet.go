@@ -81,3 +81,7 @@ type facetPipe struct {
 // The fan-out is synchronous pull inversion: each row is pushed by parking it
 // in the facet's feed and driving the sub-chain until the feed pauses it
 // (errFacetPause). The drive-until-pause protocol guarantees the sub-chain
+// quiesces every round — a pause only surfaces through an upstream pull, and
+// every in-place mutator undoes its overlay strictly before pulling — so
+// non-copying facets always hand the shared row back unmodified. Emitted
+// sub-pipeline documents are marshaled into the facet's result buffer

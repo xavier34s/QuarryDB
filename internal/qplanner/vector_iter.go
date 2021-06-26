@@ -32,3 +32,5 @@ type VectorQuerySpec struct {
 	// K is the $knn clause's mandatory neighbour count: the k-cut
 	// (LimitIter{Limit:K}) sits after the residual filter and before any user
 	// sort, bounding the denoted set to at most K documents on every verb.
+	K  int
+	Ef int

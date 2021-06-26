@@ -25,3 +25,5 @@ func TestSnapshotHeaderCounters_BoundedByReaderSnapshot(t *testing.T) {
 	require.NoError(t, tx.Commit())
 
 	rtx, err := db.BeginRead()
+	require.NoError(t, err)
+	baseSC := rtx.DiskSchemaCookie()
