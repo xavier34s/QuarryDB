@@ -9,3 +9,5 @@
 //  CONTACT: hello@weaviate.io
 //
 
+//go:build !noasm && amd64
+

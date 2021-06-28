@@ -98,3 +98,7 @@ func TestTryBeginReadInProcessHdr_Slot0FallbackClaims(t *testing.T) {
 	require.Greater(t, mxFrame, uint32(0))
 	require.Less(t, nBackfill, mxFrame, "fallback requires an un-backfilled WAL tail")
 
+	// Hold slots 1..4 exclusive — exactly what tryResetWALWithBusy does while
+	// resetting the WAL (wal.go tryResetWALWithBusy) — so the reader can
+	// neither reuse nor claim a slot and must take the slot-0 fallback.
+	for i := 1; i <= 4; i++ {
