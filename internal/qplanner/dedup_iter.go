@@ -84,3 +84,6 @@ func (it *CanonicalKeyDedupIter) Next() (key []byte, docId []byte, multiKey bool
 
 		// Strip docId suffix to get the field-value portion of the key.
 		if len(key) < len(docId) {
+			return key, docId, false, nil // defensive; shouldn't happen
+		}
+		fieldVal := key[:len(key)-len(docId)]

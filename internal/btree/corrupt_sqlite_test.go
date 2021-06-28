@@ -196,3 +196,7 @@ func TestSqlite_Corrupt_2_GarbageOverwrite(t *testing.T) {
 			// corrupt-2.$tn.7: catchsql {PRAGMA integrity_check}. Must not panic.
 			panicked = catchPanic(func() {
 				_ = db.IntegrityCheck()
+			})
+			if panicked != nil {
+				_ = db.Close()
+				t.Fatalf("panic during IntegrityCheck at offset %d: %v", i, panicked)

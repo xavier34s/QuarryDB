@@ -23,3 +23,5 @@ import (
 // never rejected. A plain object of exactly this shape is therefore
 // indistinguishable from the typed value — the same trade-off Extended JSON
 // makes in MongoDB.
+const (
+	extTagObjectID = "$oid"
