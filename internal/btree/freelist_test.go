@@ -53,3 +53,7 @@ func TestFreelistTrunkOverflow(t *testing.T) {
 	pages := make([]uint32, total)
 	for i := range pages {
 		pg, err := p.allocatePage()
+		require.NoError(t, err)
+		pages[i] = pg.pgno
+		p.releasePage(pg)
+	}

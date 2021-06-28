@@ -25,3 +25,6 @@ func TestRawByPath(t *testing.T) {
 	})
 
 	t.Run("nested array", func(t *testing.T) {
+		raw, err := p.RawByPath(enc, "nested", "v")
+		require.NoError(t, err)
+		fs, ok := AppendFloat32s(raw, nil)

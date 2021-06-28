@@ -30,3 +30,4 @@ func (it *IndexFilterIter) Next() (key []byte, docId []byte, multiKey bool, err 
 		if it.matchesKey(anyenc.Tuple(key)) {
 			return key, docId, multiKey, nil
 		}
+	}

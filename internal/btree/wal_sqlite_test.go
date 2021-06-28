@@ -266,3 +266,6 @@ func TestSqlite_WAL_2(t *testing.T) {
 	// Original: Another insert (13,14), writer sees 7 rows.
 	t.Run("wal-2.4", func(t *testing.T) {
 		tx, err := db.BeginWrite()
+		require.NoError(t, err)
+		ns, err := db.getNamespaceLocked("t1")
+		require.NoError(t, err)
