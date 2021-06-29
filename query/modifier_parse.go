@@ -53,3 +53,4 @@ func ParseModifier(modifier any) (Modifier, error) {
 	if m, ok := modifier.(Modifier); ok {
 		return m, nil
 	}
+

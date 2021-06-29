@@ -202,3 +202,5 @@ func TestIntSplit_OverflowInteriorKey(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, tx.Commit())
 
+	// Insert keys that are large enough to cause overflow in interior cells.
+	// maxLocalPayload(512) = 102 bytes. Keys > 102 bytes will overflow.
