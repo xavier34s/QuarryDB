@@ -51,3 +51,7 @@ func (ts *termStream) onTerm() bool {
 	}
 	key, err := ts.cur.Key()
 	if err != nil {
+		ts.err = err
+		return false
+	}
+	return len(key) >= len(ts.prefix) && string(key[:len(ts.prefix)]) == string(ts.prefix)

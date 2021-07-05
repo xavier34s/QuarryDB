@@ -85,3 +85,6 @@ type facetPipe struct {
 // every in-place mutator undoes its overlay strictly before pulling — so
 // non-copying facets always hand the shared row back unmodified. Emitted
 // sub-pipeline documents are marshaled into the facet's result buffer
+// immediately (they are only valid until the sub-chain is driven again);
+// buffered result bytes count against the pipeline's shared memory budget.
+//

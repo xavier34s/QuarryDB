@@ -183,3 +183,7 @@ func parseAnd(val *anyenc.Value) (res Filter, err error) {
 					Reason: "operator " + string(key) + " is not valid at the top level",
 				}, string(key))
 				return
+			}
+
+			switch op {
+			case opAnd:
