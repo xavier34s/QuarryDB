@@ -192,3 +192,7 @@ func TestSeekKey_PastAllMultiLevel(t *testing.T) {
 	const n = 1000
 	insertManyKeys(t, db, ns, n)
 	// Checkpoint to ensure reads come from the DB file, not WAL.
+	require.NoError(t, db.Checkpoint(CheckpointFull))
+
+	rtx, err := db.BeginRead()
+	require.NoError(t, err)
