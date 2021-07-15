@@ -90,3 +90,7 @@ func TestMmap_RefusedSameProcessOpenLeavesLiveShmIntact(t *testing.T) {
 	if shmPath := os.Getenv(testDMSProbeEnv); shmPath != "" {
 		shmProbeChild(t, shmPath)
 		return
+	}
+	path := filepath.Join(t.TempDir(), "live.db")
+	db, err := testOpen(t, path, Options{DisableAutoCheckpoint: true})
+	require.NoError(t, err)

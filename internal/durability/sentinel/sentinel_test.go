@@ -28,3 +28,5 @@ func TestSentinelTracker_OnOpen(t *testing.T) {
 
 	dirty, err = tracker.OnOpen(ctx)
 	require.NoError(t, err)
+	assert.True(t, dirty, "should be dirty when sentinel exists")
+
