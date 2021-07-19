@@ -25,3 +25,6 @@ import (
 // makes in MongoDB.
 const (
 	extTagObjectID = "$oid"
+	extTagBinary   = "$binary"
+	extTagVector   = "$vector"
+	extTagDate     = "$date"
