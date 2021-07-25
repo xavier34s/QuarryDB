@@ -478,3 +478,6 @@
   },
   "btree.go:interiorCellSize": {
     "sqlite": [
+      "btree.c:cellSizePtr"
+    ],
+    "note": ""
