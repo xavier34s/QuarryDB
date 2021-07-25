@@ -88,3 +88,4 @@ func TestInMemory_Checkpoint(t *testing.T) {
 
 	// Manual checkpoint should succeed (moves frames to pcache)
 	require.NoError(t, db.Checkpoint(CheckpointFull))
+

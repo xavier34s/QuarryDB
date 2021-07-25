@@ -492,3 +492,5 @@ func TestVectorMode_IVFSQ_AutoRebuild(t *testing.T) {
 func makeIVFSQIndex(t *testing.T, coll quarrydb.Collection, vecs [][]float32, dim int) {
 	t.Helper()
 	for i, vc := range vecs {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(vecDocJSON(i, vc))))
+	}

@@ -116,3 +116,4 @@ func TestReader_ReadSizes(t *testing.T) {
 		r := NewReader(&chunkReader{r: bytes.NewReader(escaped), n: n})
 		p := &Parser{}
 		v, err := r.Read(p)
+		require.NoError(t, err)
