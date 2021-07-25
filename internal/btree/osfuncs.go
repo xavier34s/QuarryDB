@@ -14,3 +14,6 @@ func osOpenFile(name string, flag int, perm os.FileMode) (*os.File, error) {
 var osRemove = os.Remove
 
 // SetVFS replaces OS-level operations. Panics unless built with -tags vfs
+// or GOOS=js GOARCH=wasm.
+func SetVFS(_ VFS) {
+	panic("btree: SetVFS requires building with -tags vfs or GOOS=js GOARCH=wasm")
