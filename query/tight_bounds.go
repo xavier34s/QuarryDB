@@ -43,3 +43,7 @@ func TightIndexBounds(f Filter, fieldName string) (bounds Bounds, empty bool) {
 	switch t := f.(type) {
 	case Key:
 		path := strings.Join(t.Path, ".")
+		if path == fieldName {
+			return TightIndexBounds(t.Filter, fieldName)
+		}
+		// Object-form $elemMatch re-keyed under its sub-fields, as

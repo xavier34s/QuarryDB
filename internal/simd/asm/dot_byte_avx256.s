@@ -58,3 +58,7 @@ LBB0_2:
 	JGE  LBB0_25
 	WORD $0x8945; BYTE $0xce       // movl	%r9d, %r14d
 	LONG $0xe0e68341               // andl	$-32, %r14d
+	LONG $0x01468d41               // leal	1(%r14), %eax
+	WORD $0x3944; BYTE $0xd8       // cmpl	%r11d, %eax
+	LONG $0xc34e0f41               // cmovlel	%r11d, %eax
+	WORD $0xf741; BYTE $0xd6       // notl	%r14d

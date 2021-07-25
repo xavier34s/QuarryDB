@@ -19,3 +19,5 @@ func Copy(a *anyenc.Arena, v *anyenc.Value) *anyenc.Value {
 	case anyenc.TypeTrue:
 		return a.NewTrue()
 	case anyenc.TypeFalse:
+		return a.NewFalse()
+	case anyenc.TypeNumber:
