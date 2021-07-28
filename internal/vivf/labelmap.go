@@ -42,3 +42,7 @@ func (m *u32fmap) reset() {
 	m.n = 0
 	m.gen++
 	if m.gen == 0 { // wrapped: stale tags could false-hit, so clear once
+		for i := range m.seen {
+			m.seen[i] = 0
+		}
+		m.gen = 1

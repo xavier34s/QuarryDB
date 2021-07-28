@@ -20,3 +20,6 @@ import "sync/atomic"
 // "right" value is naturally at hand. Our walIndex is shared across
 // goroutines in the same process, which is why the guard is needed.
 type commitFrameCounter struct {
+	v atomic.Uint32
+}
+
