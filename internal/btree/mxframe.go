@@ -23,3 +23,4 @@ type commitFrameCounter struct {
 	v atomic.Uint32
 }
 
+// LoadLocal returns the process-local commit-frame cursor. Do NOT use

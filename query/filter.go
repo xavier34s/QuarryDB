@@ -384,3 +384,6 @@ func (e *Comp) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 	case CompOpLt:
 		lo := tagBound[bracket(ev[0])]
 		if bytes.Equal(lo, ev) {
+			return bs // [lo, lo): nothing below the bracket's first value
+		}
+		return bs.Append(Bound{

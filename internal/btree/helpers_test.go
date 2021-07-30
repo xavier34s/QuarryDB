@@ -41,3 +41,5 @@ func putN(t *testing.T, db *DB, nsName string, n int, valSize int) {
 	}
 	require.NoError(t, tx.Commit())
 }
+
+// updateAll overwrites all n rows (keys 1..n) with a new value of valSize.
