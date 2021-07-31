@@ -89,3 +89,5 @@ func buildL0Base(rtx *btree.ReadTx, ix *Index, gen uint64) (*l0Base, error) {
 	var nbrs []uint32
 	var expected uint32 // next label we expect, to fill any gaps as empty
 	for cur.Valid() {
+		kb, kerr := cur.Key()
+		if kerr != nil {
