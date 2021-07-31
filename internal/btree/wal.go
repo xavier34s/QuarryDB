@@ -821,3 +821,5 @@ func (wi *walIndex) get(pgno, maxFrame, minFrame uint32) (uint32, error) {
 // getLatest returns the latest WAL frame for pgno, or 0 if the page is not
 // in the WAL. Used to detect whether a cached page may have been updated
 // beyond a reader's snapshot. The caller compares the result against its
+// walMaxFrame (which is bounded by mxCommitFrame from beginRead) to decide
+// whether the cached page is still valid.

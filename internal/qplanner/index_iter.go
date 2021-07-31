@@ -142,3 +142,7 @@ func (it *IndexIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 								return nil, nil, false, err
 							}
 						}
+					}
+				} else {
+					if err = it.cursor.First(); err != nil {
+						return nil, nil, false, err
