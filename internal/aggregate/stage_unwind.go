@@ -21,3 +21,5 @@ import (
 type UnwindStage struct {
 	Src                        Stage
 	Field                      string
+	Path                       []string
+	PreserveNullAndEmptyArrays bool

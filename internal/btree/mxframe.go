@@ -24,3 +24,4 @@ type commitFrameCounter struct {
 }
 
 // LoadLocal returns the process-local commit-frame cursor. Do NOT use
+// this for cross-process decisions (checkpoint truncate gate, close-time

@@ -142,3 +142,5 @@ func TestCursorSave_DeleteCurrent(t *testing.T) {
 // cursor stands on the new last entry, before its saved key. Previous
 // yields it without stepping; Next finds nothing after it.
 func TestCursorSave_DeleteLast(t *testing.T) {
+	t.Run("previous", func(t *testing.T) {
+		_, ns, tx := saveTree(t, 2000)
