@@ -103,3 +103,4 @@ func AppendChunk(dst []byte, postings []Posting) []byte {
 	return dst
 }
 
+// DecodeChunk decodes a whole chunk blob, appending its postings to dst (dst may

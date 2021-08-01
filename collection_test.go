@@ -308,3 +308,5 @@ func TestCollection_EnsureIndex(t *testing.T) {
 		require.NoError(t, err)
 		idx := IndexInfo{
 			Fields: []string{"a"},
+		}
+		require.NoError(t, coll.EnsureIndex(ctx, idx))
