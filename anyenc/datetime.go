@@ -35,3 +35,5 @@ func (v *Value) DateTime() (time.Time, error) {
 	return time.UnixMilli(ms).UTC(), nil
 }
 
+// DateTimeMillis returns the Unix-millisecond timestamp of a TypeDateTime
+// value, or an error if v does not contain a dateTime.

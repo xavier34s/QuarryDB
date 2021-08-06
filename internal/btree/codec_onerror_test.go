@@ -21,3 +21,5 @@ func testAEADOnError(t *testing.T, mk func() (Codec, error)) {
 		atomic.StoreUint32(&fired, 1)
 		atomic.StoreUint32(&gotPgno, pgno)
 	})
+	pageSize := 4096
+	src := make([]byte, pageSize)

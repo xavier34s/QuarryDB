@@ -49,3 +49,4 @@ func L2ByteAVX256(x []uint8, y []uint8) uint32 {
 		return diff * diff
 	case 2:
 		return l22[uint8, uint32](x, y)
+	case 3:

@@ -60,3 +60,7 @@ LBB0_3:
 	WORD $0x4e798322 // smlal2	v2.4s, v25.8h, v25.8h
 	WORD $0x4e7a8343 // smlal2	v3.4s, v26.8h, v26.8h
 	WORD $0x4e648081 // smlal2	v1.4s, v4.8h, v4.8h
+	WORD $0x54fffc29 // b.ls	.LBB0_3
+
+LBB0_4:
+	WORD $0x6b0a017f // cmp	w11, w10
