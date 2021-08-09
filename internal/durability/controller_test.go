@@ -66,3 +66,5 @@ func TestController_StartStop(t *testing.T) {
 		Sentinel:           tracker,
 		AcquireWrite: func(ctx context.Context, fn func(db *btree.DB) error) error {
 			return fn(nil)
+		},
+		AutoFlushFunc: func(ctx context.Context, db *btree.DB) error {
