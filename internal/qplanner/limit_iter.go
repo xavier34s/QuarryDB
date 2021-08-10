@@ -39,3 +39,7 @@ func (it *LimitIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 		key, docId, multiKey, err = it.Source.Next()
 		if err != nil || docId == nil {
 			return nil, nil, false, err
+		}
+
+		if it.Offset > 0 && it.skipped < it.Offset {
+			it.skipped++

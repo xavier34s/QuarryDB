@@ -274,3 +274,4 @@ func TestSqlite_CorruptB_1_3(t *testing.T) {
 		t.Skip("root page is not interior (tree not deep enough)")
 	}
 
+	// Corrupt: set rightChild of root = root (self-loop)

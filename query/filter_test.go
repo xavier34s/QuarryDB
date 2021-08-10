@@ -226,3 +226,4 @@ func TestAnd(t *testing.T) {
 		bs = f.IndexBounds("z", nil)
 		assert.Nil(t, bs)
 	})
+}
