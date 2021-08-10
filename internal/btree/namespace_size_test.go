@@ -33,3 +33,5 @@ func TestReadTx_NamespaceSize(t *testing.T) {
 		tx, err := db.BeginWrite()
 		require.NoError(t, err)
 		for i := 0; i < n; i++ {
+			key := []byte(fmt.Sprintf("key-%05d", i))
+			val := []byte(fmt.Sprintf("value-%05d", i))

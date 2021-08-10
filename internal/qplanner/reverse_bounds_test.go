@@ -45,3 +45,6 @@ func TestComputeIndexBounds_ReverseSingleField(t *testing.T) {
 	// bracket is [0x02, 0x03) in ascending space. Both edges are mid-value
 	// prefixes in inverted space and map to the successor of the inverted
 	// tag: the upper edge 0x03 to succ(^0x03) = 0xFD as an INCLUSIVE Start
+	// (every number key extends it, nothing else does), the lower edge 0x02
+	// to succ(^0x02) = 0xFE as an exclusive End.
+	hiEdgeSucc := []byte{^byte(anyenc.TypeNumber+1) + 1}
