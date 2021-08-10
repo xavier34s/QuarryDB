@@ -271,3 +271,7 @@ func TestIndexIter_Reverse_EndPastLastKey(t *testing.T) {
 		Source:  &CursorSource{Tx: rtx, Ns: ns},
 		IdxInfo: &IndexInfo{Name: "idx", FieldNames: []string{"id"}},
 		Bounds:  query.Bounds{bound},
+		Reverse: true,
+	}
+	defer it.Close()
+	var got []string
