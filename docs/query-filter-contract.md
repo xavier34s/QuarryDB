@@ -70,3 +70,5 @@ build per query and carry no such guarantee.
    repository.
 
 6. **`TypeVectorF32` is not orderable (Rule V).** In `Comp`, an ordering op
+   (`$gt`/`$gte`/`$lt`/`$lte`) evaluates to `false` whenever either side is a
+   packed vector — including vector-vs-vector, which is stricter than item 13's
