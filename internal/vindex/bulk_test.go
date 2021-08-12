@@ -56,3 +56,5 @@ func TestBulkBuildTiming(t *testing.T) {
 	db2, err := btree.Open(d2, btree.Options{})
 	require.NoError(t, err)
 	tBulk := time.Now()
+	wtx, err = db2.BeginWrite()
+	require.NoError(t, err)

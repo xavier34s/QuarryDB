@@ -247,3 +247,6 @@ func TestSqlite_WALCksum_1(t *testing.T) {
 
 	// --- walcksum-1.$endian.8 (lines 263-275) ---
 	// Original: Checkpoint, insert one row, verify all frames have valid checksums.
+	// FULL checkpoint preserves the WAL (no reset), so all frames remain valid.
+	t.Run("walcksum-1.8", func(t *testing.T) {
+		// Reopen DB (recovers from WAL)

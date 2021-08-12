@@ -102,3 +102,6 @@ func TestTryBeginReadInProcessHdr_Slot0FallbackClaims(t *testing.T) {
 	// resetting the WAL (wal.go tryResetWALWithBusy) — so the reader can
 	// neither reuse nor claim a slot and must take the slot-0 fallback.
 	for i := 1; i <= 4; i++ {
+		require.NoError(t, w.index.lock(lockRead0+i, lockExclusive))
+	}
+	defer func() {
