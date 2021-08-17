@@ -49,3 +49,7 @@ func TestBinary(t *testing.T) {
 	val, err := p.Parse(buf)
 	require.NoError(t, err)
 	assert.True(t, bytes.Equal(payload, val.GetBytes()))
+}
+
+func BenchmarkParser_Parse(b *testing.B) {
+	a := &Arena{}
