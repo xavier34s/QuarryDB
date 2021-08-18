@@ -72,3 +72,4 @@ func indexFormatRecord(raw []byte) (format, quarantined int) {
 	if err != nil {
 		return 0, 0
 	}
+	return v.GetInt("v"), v.GetInt("vq")
