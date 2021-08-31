@@ -13,3 +13,5 @@ var (
 
 // File and VFS are always available for type-checking.
 type File = btree.File
+type VFS = btree.VFS
+

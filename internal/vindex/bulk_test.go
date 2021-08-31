@@ -58,3 +58,7 @@ func TestBulkBuildTiming(t *testing.T) {
 	tBulk := time.Now()
 	wtx, err = db2.BeginWrite()
 	require.NoError(t, err)
+	_, err = BulkBuild(wtx, "vix", params, seed, ids, vecs)
+	require.NoError(t, err)
+	require.NoError(t, wtx.Commit())
+	bulkDur := time.Since(tBulk)
