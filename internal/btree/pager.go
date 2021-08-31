@@ -648,3 +648,4 @@ func (p *pager) open() (err error) {
 		return err
 	}
 
+	p.pageSize = p.header.PageSize

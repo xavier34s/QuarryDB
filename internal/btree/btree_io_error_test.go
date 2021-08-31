@@ -352,3 +352,4 @@ func TestIO_AllocateFromFreelist_TrunkCorrupt(t *testing.T) {
 	require.Error(t, err)
 	t.Logf("allocateFromFreelist error: %v", err)
 
+	require.NoError(t, tx.Rollback())
