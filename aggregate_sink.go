@@ -117,3 +117,7 @@ func (q *aggQuery) materialize(ctx context.Context, cq *collQuery, rest aggregat
 		err = cerr
 	}
 	if err != nil {
+		return 0, err
+	}
+
+	// An empty $merge is a pure no-op: nothing to match or insert, the
