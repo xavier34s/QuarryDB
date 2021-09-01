@@ -17,3 +17,6 @@ var osRemove = os.Remove
 // or GOOS=js GOARCH=wasm.
 func SetVFS(_ VFS) {
 	panic("btree: SetVFS requires building with -tags vfs or GOOS=js GOARCH=wasm")
+}
+
+// ResetVFS restores defaults. Panics unless built with -tags vfs

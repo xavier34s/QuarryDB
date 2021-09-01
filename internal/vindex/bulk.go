@@ -69,3 +69,5 @@ func BulkBuild(wtx *btree.WriteTx, prefix string, p Params, seed int64, ids [][]
 		b.full[i] = full
 		if ix.quant == QuantNone {
 			b.vec[i] = full
+		} else {
+			enc := encodeVec(nil, full, ix.quant)

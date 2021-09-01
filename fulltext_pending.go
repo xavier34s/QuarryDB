@@ -105,3 +105,5 @@ func (p *ftsPending) reset() {
 func (p *ftsPending) getChunk() *pendingChunk {
 	if n := len(p.free); n > 0 {
 		pc := p.free[n-1]
+		p.free = p.free[:n-1]
+		return pc
