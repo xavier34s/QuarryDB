@@ -438,3 +438,6 @@ func shmWriteCkptInfoForTest(wi *walIndex) {
 		wi.shmWriteReadMark(i, wi.aReadMark[i].Load())
 	}
 }
+
+func TestWALIndexWriteHeader(t *testing.T) {
+	dir := t.TempDir()

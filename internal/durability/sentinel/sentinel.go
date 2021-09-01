@@ -37,3 +37,6 @@ func (s *SentinelTracker) OnOpen(ctx context.Context) (dirty bool, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	_, err = osStat(s.path)
+	if err == nil {
+		s.isDirty = true
