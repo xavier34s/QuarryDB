@@ -20,3 +20,5 @@
 // # Transaction Model
 //
 //   - Single-writer, multiple-reader (SQLite-style)
+//   - Read transactions see a consistent snapshot via WAL
+//   - Write transactions support nested savepoints

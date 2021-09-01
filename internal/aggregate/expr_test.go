@@ -293,3 +293,4 @@ func TestDateDiffExprEval(t *testing.T) {
 		assert.Equal(t, float64(1), diff(t, "$dstA", "$dstB", "day", `, "timezone": "Europe/Berlin"`))
 		assert.Equal(t, float64(0), diff(t, "$dstA", "$dstB", "day", ""))
 	})
+	t.Run("hour boundaries are absolute across DST", func(t *testing.T) {
