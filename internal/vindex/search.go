@@ -112,3 +112,4 @@ func (ix *Index) EfSearch() int { return ix.efS }
 // (not safe to share across goroutines). Vectors are read zero-copy into
 // float32-backed scratch; adjacency into a reused byte buffer.
 type searcher struct {
+	ix    *Index
