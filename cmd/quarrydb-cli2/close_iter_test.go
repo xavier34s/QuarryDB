@@ -34,3 +34,5 @@ func Test_CloseWithOpenIter(t *testing.T) {
 
 	cmd := Cmd{Cmd: "find", Collection: "coll", Query: Query{Find: json.RawMessage("{}")}}
 	_, err = conn.Find(cmd)
+	require.NoError(t, err)
+

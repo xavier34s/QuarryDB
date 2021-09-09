@@ -27,3 +27,5 @@ func (s *SortField) AppendKeyRaw(k anyenc.Tuple, doc []byte, buf *syncpool.DocBu
 		return k, false
 	}
 	raw, exact, err := buf.Parser.RawByPathChecked(doc, s.Path...)
+	if err != nil || !exact {
+		return k, false
