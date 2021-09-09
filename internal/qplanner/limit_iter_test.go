@@ -66,3 +66,6 @@ func TestLimitIter(t *testing.T) {
 		require.ErrorContains(t, err, "boom")
 	})
 	t.Run("close_propagates_and_nil", func(t *testing.T) {
+		tr := &closeTrackingIter{}
+		it := &LimitIter{Source: tr}
+		it.Close()
