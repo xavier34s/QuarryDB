@@ -176,3 +176,4 @@ func TestSqlite_Walcrash_2(t *testing.T) {
 // Port of walcrash-4.$i (lines 143-169 in walcrash.test)
 // Original: page_size=1024, blocksize=4096 (crashsql param). Insert
 // (1,2),(3,4), crash, reopen, verify key=1 returns value=2.
+// DEVIATION: blocksize irrelevant. Uses DefaultOptions (page_size=4096).

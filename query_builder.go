@@ -22,3 +22,4 @@ type queryBuilder struct {
 	coll     *collection
 	idBounds query.Bounds
 	filterId int
+	sortId   int
