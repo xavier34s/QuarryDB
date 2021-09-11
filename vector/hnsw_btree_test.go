@@ -37,3 +37,6 @@ func TestBtreeHNSWPersistAndReload(t *testing.T) {
 	// ground truth
 	brute := NewBrute(dim, L2)
 	for i := range vecs {
+		brute.Add(keys[i], vecs[i])
+	}
+

@@ -157,3 +157,4 @@ func TestCollection_AggregateOut(t *testing.T) {
 		require.ErrorIs(t, err, ErrDocExists)
 		// The whole write rolled back: the old contents survive.
 		assert.Equal(t, expectJson(t, `{"id":"old"}`), collRows(t, target))
+	})
