@@ -44,3 +44,6 @@ func TestChunkReader_FieldTFAccessor(t *testing.T) {
 	// fill positions ascending so decode is valid
 	for i := range in[0].Positions {
 		in[0].Positions[i] = uint32(i)
+	}
+	r, err := NewChunkReader(AppendChunk(nil, in))
+	require.NoError(t, err)
