@@ -49,3 +49,5 @@ func TestSearchInsideWriteTxSeesOwnInsert(t *testing.T) {
 	cands, err := ix.SearchCandidates(&wtx.ReadTx, vec, 10)
 	require.NoError(t, err)
 	require.NotEmpty(t, cands)
+	require.Equal(t, rbID(999), cands[0].DocID, "in-tx search must see the tx's own insert")
+}
