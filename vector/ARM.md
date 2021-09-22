@@ -21,3 +21,7 @@ It **builds and runs correctly** on arm64 — the binary is pure-Go/no-CGO and
 cross-compiles to a static aarch64 executable in one command:
 
 ```
+GOOS=linux GOARCH=arm64 go build -o vectorbench ./cmd/vectorbench   # → static ARM ELF
+```
+
+But it runs with **no hardware SIMD for distance**, because the SIMD comes from

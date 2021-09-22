@@ -38,3 +38,7 @@ func (it *FilterIter) Next() (key []byte, docId []byte, multiKey bool, err error
 		}
 	}()
 
+	for {
+		// The previous row's accepted document must not survive into this
+		// iteration: a source that never repopulates the slot (CoverIter has no
+		// FetchIter beneath it) would otherwise have the filter below evaluate
