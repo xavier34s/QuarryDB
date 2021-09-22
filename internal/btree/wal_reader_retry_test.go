@@ -105,3 +105,7 @@ func TestTryBeginReadInProcessHdr_Slot0FallbackClaims(t *testing.T) {
 		require.NoError(t, w.index.lock(lockRead0+i, lockExclusive))
 	}
 	defer func() {
+		for i := 1; i <= 4; i++ {
+			_ = w.index.unlock(lockRead0+i, lockExclusive)
+		}
+	}()

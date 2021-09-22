@@ -16,3 +16,4 @@ import (
 // no-op stubs that must compile but never run.
 //
 // acquireExclusiveDBLock IS used: in-process mode is single-process only (heap
+// SHM is process-local), so on open it takes a non-blocking, whole-file
