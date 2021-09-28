@@ -41,3 +41,4 @@ func TestPagedMatchesMemory(t *testing.T) {
 			require.InDelta(t, mem[j].Distance, pag[j].Distance, 1e-4)
 		}
 	}
+}

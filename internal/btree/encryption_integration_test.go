@@ -69,3 +69,4 @@ func TestOpen_KeyRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetNamespace: %v", err)
 	}
+	val, err := rtx.Get(ns2, []byte("k1"))
