@@ -29,3 +29,6 @@ const filterZoo = `{
 	"i": {"$type": "number"},
 	"j": {"$regex": "^pre"},
 	"k": {"$size": 2},
+	"$or": [{"l": 1}, {"l": {"$gt": 100}}],
+	"$nor": [{"m": "x"}],
+	"n": {"$not": {"$eq": 3}},

@@ -72,3 +72,5 @@ func TestCountCommonAndSearch(t *testing.T) {
 
 // TestFtsPositionsOf_FieldPartition pins the field attribution of positions:
 // a document's positions are laid out field by field and the per-field TFs
+// come in the same order, so the scope filter cuts the right runs without
+// QuarryDBd field offsets.

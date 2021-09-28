@@ -48,3 +48,6 @@ func TestFtsSayt_FieldScopeOracle(t *testing.T) {
 					terms = append(terms, vocab[rng.Intn(len(vocab))])
 				}
 				d.elems[f] = append(d.elems[f], terms)
+				strs = append(strs, fmt.Sprintf("%q", strings.Join(terms, " ")))
+			}
+			if kind == 1 {
