@@ -295,3 +295,7 @@ func TestIndex_UniqueSparse_CreateUniqueOnExistingDuplicates(t *testing.T) {
 	assertCollCount(t, coll, 2)
 }
 
+func TestIndex_UniqueSparse_SparseCompoundBothMissing(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
