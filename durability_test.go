@@ -27,3 +27,6 @@ func TestRecovery_IdleFlushOutlivesOpenCtx(t *testing.T) {
 			Sentinel:  true,
 		},
 	}
+
+	openCtx, cancel := context.WithCancel(context.Background())
+	db, err := Open(openCtx, dbPath, config)

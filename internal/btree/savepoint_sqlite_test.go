@@ -104,3 +104,4 @@ func TestSqlite_Savepoint_1(t *testing.T) {
 	// DEVIATION: Our API uses integer IDs. Releasing the outer savepoint
 	// releases all nested ones.
 	t.Run("1.4.1", func(t *testing.T) {
+		db := tempDB(t)
