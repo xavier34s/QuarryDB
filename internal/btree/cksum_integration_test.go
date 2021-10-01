@@ -30,3 +30,5 @@ func TestCksum_OpenCreate_SetsReservedSpace(t *testing.T) {
 // TestCksum_Reopen_FileStateAuthoritative verifies the simplified Open
 // contract: the file's on-disk state determines codec mode regardless of
 // Options.Checksum at reopen. A cksum DB always reopens with the codec
+// installed; a plain DB always reopens plain. No "mismatch" errors —
+// callers can't accidentally upgrade or downgrade an existing DB via

@@ -77,3 +77,7 @@ func main() {
     st, _ := users.Stats(ctx)
     fmt.Printf("docs=%d total=%d bytes ratio=%.2fx\n",
         st.DocCount, st.TotalSizeBytes, st.CompressionRatio)
+}
+```
+
+The full end-to-end example lives in [`example/`](example) and the [API docs](https://pkg.go.dev/github.com/xavier34s/QuarryDB/v2).
