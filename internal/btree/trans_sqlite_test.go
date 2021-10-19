@@ -174,3 +174,5 @@ func TestSqlite_Trans_3_ReadIsolation(t *testing.T) {
 	require.NoError(t, tx.Put(nsOne, []byte("k4"), []byte("four")))
 	require.NoError(t, tx.Put(nsTwo, []byte("k04"), []byte("IV")))
 	require.NoError(t, tx.Commit())
+
+	// trans-3.10/3.11: Old read tx STILL sees old data (WAL snapshot isolation)

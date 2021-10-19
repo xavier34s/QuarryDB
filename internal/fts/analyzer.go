@@ -49,3 +49,6 @@ type Analyzer struct {
 	fold      cases.Caser
 	normalize transform.Transformer
 	// scratch buffers reused across Append calls
+	normBuf []byte
+	cjkRun  []rune
+}
