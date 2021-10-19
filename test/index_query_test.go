@@ -760,3 +760,6 @@ func TestIndex_DataTypes_UnicodeStrings(t *testing.T) {
 
 	assertIndexLen(t, coll.GetIndexes()[0], 5)
 }
+
+// --- Coverage tests from anyenc_nul_coverage_test.go ---
+

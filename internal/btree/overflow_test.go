@@ -160,3 +160,4 @@ func TestOverflowCursor(t *testing.T) {
 	}
 	assert.Equal(t, 20, count)
 	require.NoError(t, rtx.Rollback())
+	require.NoError(t, db.IntegrityCheck())

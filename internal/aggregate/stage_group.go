@@ -50,3 +50,6 @@ func newGroupStage(src Stage, spec GroupSpec, limits Limits) *GroupStage {
 		factories: makeAccFactories(spec.Accums, limits),
 		idx:       make(map[string]uint32),
 	}
+}
+
+func (s *GroupStage) Next(ctx *Ctx) (*anyenc.Value, error) {

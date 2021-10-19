@@ -104,3 +104,4 @@ func Migrate(ctx context.Context, srcPath, dstPath string) (Report, error) {
 	// Rename replaces only the main file. A WAL left beside dstPath by an
 	// earlier database would be replayed into the migrated file on first open.
 	_ = os.Remove(dstPath + "-wal")
+	_ = os.Remove(dstPath + "-wal-shm")
