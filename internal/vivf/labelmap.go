@@ -46,3 +46,5 @@ func (m *u32fmap) reset() {
 			m.seen[i] = 0
 		}
 		m.gen = 1
+	}
+}

@@ -61,3 +61,7 @@ func BenchmarkSeekKey(b *testing.B) {
 	randomKeys := make([][]byte, N)
 	for i := range randomKeys {
 		randomKeys[i] = binary.BigEndian.AppendUint32(nil, uint32(rand.IntN(N)+1))
+	}
+
+	// Pre-generate missing keys (beyond max).
+	missingKeys := make([][]byte, N)
