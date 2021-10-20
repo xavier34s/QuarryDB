@@ -69,3 +69,6 @@ type CountableIterator interface {
 //     skipping and return the unskipped remainder, leaving the cursor on
 //     that multi-key entry so the consumer-side dedup + LimitIter handle
 //     the rest correctly. This keeps the optimization scoped to the case
+//     where one index entry == one logical row.
+//
+// Only iterators that preserve a 1:1 row mapping with their source may

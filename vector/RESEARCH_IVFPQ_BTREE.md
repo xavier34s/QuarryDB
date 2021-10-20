@@ -156,3 +156,5 @@ for _, listID := range nprobeNearestCells(q) {        // few; from the in-RAM co
 
 `nprobe` cells = `nprobe` independent `Seek`+sequential-`Next` scans. No dependent-read chain; the
 cells to scan are known up front from the coarse centroids, so the pager can prefetch and every code
+in a leaf page is consumed before moving on. This is the access pattern the pager was built for, and
+it is *exactly* what HNSW cannot offer.

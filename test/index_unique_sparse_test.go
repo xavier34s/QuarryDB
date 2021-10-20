@@ -299,3 +299,4 @@ func TestIndex_UniqueSparse_SparseCompoundBothMissing(t *testing.T) {
 	fx := newFixture(t)
 	coll, err := fx.CreateCollection(ctx, "test")
 	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a", "b"}, Sparse: true}))
