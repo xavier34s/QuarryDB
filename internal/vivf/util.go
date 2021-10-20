@@ -16,3 +16,5 @@ func normalizeInto(dst, v []float32) []float32 {
 }
 
 // sqNorm is the squared L2 norm of v (SIMD dot with itself).
+func sqNorm(v []float32) float32 {
+	return simd.Dot(v, v)
