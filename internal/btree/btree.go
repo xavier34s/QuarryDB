@@ -917,3 +917,6 @@ func leafFullKey(data []byte, offset int, usableSize int, p *pager, walMaxFrame 
 	}
 
 	// Overflow cell
+	nLocal := localPayloadSize(totalPayload, usableSize)
+	localKeyBytes := min(nLocal, int(keyLen))
+
