@@ -69,3 +69,5 @@ func TestLimitIter(t *testing.T) {
 		tr := &closeTrackingIter{}
 		it := &LimitIter{Source: tr}
 		it.Close()
+		assert.Equal(t, 1, tr.closed)
+
