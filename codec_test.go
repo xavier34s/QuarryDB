@@ -84,3 +84,6 @@ func TestEncryption_MissingPassphraseFails(t *testing.T) {
 	cfg := &Config{
 		Encryption: EncryptionConfig{
 			Passphrase:    []byte("pw"),
+			KDFIterations: 1000,
+		},
+	}

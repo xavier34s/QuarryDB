@@ -946,3 +946,6 @@ Key features:
 - **No cell info caching**
 
 ### Drift
+
+| Aspect | SQLite | Go |
+|--------|--------|-----|
