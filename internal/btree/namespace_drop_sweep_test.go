@@ -31,3 +31,5 @@ func TestDeleteNamespaceMasterRootCollapse(t *testing.T) {
 			names := make([]string, tc.n)
 			for i := range names {
 				names[i] = fmt.Sprintf(tc.pattern, i)
+			}
+			for _, name := range names {

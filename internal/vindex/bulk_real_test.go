@@ -50,3 +50,7 @@ func readI32(t *testing.T, path string) [][]int32 {
 }
 
 // TestBulkRealRecallDiag compares recall of per-insert vs sequential-bulk vs
+// parallel-bulk (1 and N threads) on REAL embeddings, isolating algorithm-quality
+// loss from concurrency-induced loss. Needs /tmp/vbench from the consumer export.
+func TestBulkRealRecallDiag(t *testing.T) {
+	dir := os.Getenv("ASV_VBENCH")
