@@ -43,3 +43,4 @@ func (s *heapShm) region(index int, create bool) ([]byte, error) {
 	}
 
 	if !create {
+		return nil, fmt.Errorf("btree: shm region %d not available", index)

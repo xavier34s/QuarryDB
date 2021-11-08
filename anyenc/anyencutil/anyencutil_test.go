@@ -22,3 +22,5 @@ func TestEqual(t *testing.T) {
 		}
 		for _, v := range equalList {
 			assert.True(t, Equal(anyenc.MustParseJson(v[0]), anyenc.MustParseJson(v[1])), v[0], v[1])
+		}
+	})
