@@ -90,3 +90,4 @@ func TestDMSNonFirstAttacherDoesNotTruncate(t *testing.T) {
 
 	stubDMSFcntl(t, func(real func(uintptr, int, *syscall.Flock_t) syscall.Errno, fd uintptr, cmd int, flock *syscall.Flock_t) (syscall.Errno, bool) {
 		if cmd == syscall.F_GETLK {
+			flock.Type = syscall.F_RDLCK // fake live peers

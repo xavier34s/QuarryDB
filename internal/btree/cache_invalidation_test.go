@@ -109,3 +109,7 @@ func TestCacheInvalidation_SchemaCookie(t *testing.T) {
 
 	allowDoubleOpen(dbPath)
 	db2, err := testOpen(t, dbPath, Options{PageSize: 4096})
+	require.NoError(t, err)
+	defer db2.Close()
+
+	// DB1 makes a schema change

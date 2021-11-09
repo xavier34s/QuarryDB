@@ -72,3 +72,6 @@ fine.
 
 A layer-0 mirror is **load-bearing** — it is consulted to produce search results. Two new
 hazards the sketch never has:
+
+1. **Mirror ahead of the snapshot.** Labels are allocated monotonically; `:vec` records are
+   written when a node is inserted. If a reader at btree snapshot `V` consults a mirror that
