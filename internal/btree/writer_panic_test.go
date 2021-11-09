@@ -67,3 +67,6 @@ func testWriterPanicReleasesLocks(t *testing.T, finish func(tx *WriteTx) error) 
 	select {
 	case err = <-done:
 		require.NoError(t, err, "the writer after the panic must succeed")
+	case <-time.After(10 * time.Second):
+		t.Fatal("DEADLOCK: the writer locks leaked through the panic")
+	}

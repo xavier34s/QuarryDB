@@ -34,3 +34,5 @@ var operators = map[string]Operator{
 	"$knn": opKnn,
 }
 
+// Operators returns the operator vocabulary accepted by the filter parser —
+// every '$'-prefixed key ParseCondition recognizes, top-level and field-level
