@@ -281,3 +281,7 @@ func TestParseGroup(t *testing.T) {
 			"a": {"$sum": "$v"}, "b": {"$avg": "$v"}, "c": {"$min": "$v"},
 			"d": {"$max": "$v"}, "e": {"$count": {}}, "f": {"$first": "$v"},
 			"g": {"$last": "$v"}, "h": {"$push": "$v"}, "i": {"$addToSet": "$v"}}}]`)
+		s := p[0].(GroupSpec)
+		require.Len(t, s.Accums, 9)
+		ops := make([]AccumOp, 0, 9)
+		for _, a := range s.Accums {

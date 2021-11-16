@@ -323,3 +323,5 @@ func newIndex(c *collection, collName string, info IndexInfo, ns *btree.Namespac
 
 type index struct {
 	c    *collection
+	info IndexInfo
+	ns   *btree.Namespace
