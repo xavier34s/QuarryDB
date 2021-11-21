@@ -355,3 +355,5 @@ func TestCollQuery_Explain(t *testing.T) {
 		coll, _ := fx.CreateCollection(ctx, "test_foo")
 
 		require.NoError(t, coll.Insert(ctx,
+			anyenc.MustParseJson(`{"id":1, "a":"a1"}`),
+			anyenc.MustParseJson(`{"id":2, "a":"a2"}`),

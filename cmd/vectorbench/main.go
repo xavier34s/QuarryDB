@@ -85,3 +85,7 @@ func main() {
 	}
 	buildDur := time.Since(tb)
 	fmt.Printf("      built %d in %s  (%.0f docs/s)\n", *n, buildDur.Round(time.Millisecond), float64(*n)/buildDur.Seconds())
+
+	// 4. recall ------------------------------------------------------------
+	if *recall {
+		fmt.Printf("\n[3/4] recall vs exact brute force (%d queries) ...\n", *queries)
