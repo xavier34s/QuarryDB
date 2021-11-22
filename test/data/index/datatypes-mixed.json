@@ -22,3 +22,5 @@
     },
     {
       "name": "string",
+      "cond": {"val": "hello"},
+      "expectedCount": 1

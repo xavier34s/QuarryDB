@@ -108,3 +108,6 @@ func (it *FullScanIter) nextNoBounds() (key []byte, docId []byte, multiKey bool,
 		} else {
 			if it.Reverse {
 				if err = it.cursor.Previous(); err != nil {
+					return nil, nil, false, err
+				}
+			} else {
