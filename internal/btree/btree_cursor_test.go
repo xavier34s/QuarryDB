@@ -600,3 +600,4 @@ func TestCursorEmptyInteriorRootInvariant(t *testing.T) {
 		ns2, err := db.getNamespaceLocked("t1")
 		require.NoError(t, err)
 		cur := rtx.NewCursor(ns2)
+		want := uint32(batch*10 + 11) // smallest key not yet deleted

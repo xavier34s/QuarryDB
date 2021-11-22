@@ -353,3 +353,5 @@ func TestCollQuery_Explain(t *testing.T) {
 		result := builder.String()
 
 		coll, _ := fx.CreateCollection(ctx, "test_foo")
+
+		require.NoError(t, coll.Insert(ctx,
