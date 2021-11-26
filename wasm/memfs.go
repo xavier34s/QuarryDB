@@ -67,3 +67,5 @@ func (m *MemFS) OpenFile(name string, flag int, perm fs.FileMode) (quarrydb.File
 
 	return &memFile{name: name, fd: fd}, nil
 }
+
+func (m *MemFS) MkdirAll(path string, perm fs.FileMode) error {
