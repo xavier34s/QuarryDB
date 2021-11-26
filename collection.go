@@ -421,3 +421,4 @@ func (c *collection) FindIdWithParser(ctx context.Context, p *anyenc.Parser, doc
 		}
 		buf.DocBuf, err = tx.AppendValue(s.ns, buf.SmallBuf, buf.DocBuf[:0])
 		if err != nil {
+			if errors.Is(err, btree.ErrKeyNotFound) {

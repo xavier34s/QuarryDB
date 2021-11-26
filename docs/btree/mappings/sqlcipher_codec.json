@@ -49,3 +49,5 @@
     "code": [],
     "note": "sqlite3PagerAlignReserve (VACUUM target adjusts reserved bytes). quarrydb has no VACUUM. Drift, intentional."
   },
+  "pager.c:2370-2374": {
+    "code": [],

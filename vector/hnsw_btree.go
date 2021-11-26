@@ -118,3 +118,7 @@ func (b *BtreeHNSW) load() error {
 	if err != nil {
 		return err
 	}
+	defer rtx.Rollback()
+
+	metaBytes, err := rtx.Get(b.metaNS, []byte(btreeMetaKey))
+	if errors.Is(err, btree.ErrKeyNotFound) {
