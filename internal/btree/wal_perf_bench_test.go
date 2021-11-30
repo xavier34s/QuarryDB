@@ -66,3 +66,6 @@ func BenchmarkReadLargeWAL_NoAutoCheckpoint(b *testing.B) {
 	var v []byte
 	for i := 0; i < b.N; i++ {
 		rtx, err := db.BeginRead()
+		requireNoErrorB(b, err)
+		v, err = rtx.Get(ns, keys[i%len(keys)])
+		requireNoErrorB(b, err)
