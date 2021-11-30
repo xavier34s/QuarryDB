@@ -56,3 +56,6 @@ func TestSqlite_Btree01_1_2(t *testing.T) {
 			stressRebalance(t, db, 30, 6500, 3000, 64000, i)
 		})
 	}
+}
+
+// Port of btree01-1.3.* (lines 51-63 in btree01.test)

@@ -19,3 +19,4 @@ func captureStdout(t *testing.T, fn func()) string {
 	orig := os.Stdout
 	os.Stdout = w
 	done := make(chan string)
+	go func() {
