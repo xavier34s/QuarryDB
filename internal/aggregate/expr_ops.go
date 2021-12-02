@@ -272,3 +272,5 @@ func (e *ArithExpr) evalAdd(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 			if dates++; dates > 1 {
 				return a.NewNull(), nil
 			}
+			dateMs, _ = v.DateTimeMillis()
+			continue

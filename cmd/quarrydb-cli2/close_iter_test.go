@@ -36,3 +36,4 @@ func Test_CloseWithOpenIter(t *testing.T) {
 	_, err = conn.Find(cmd)
 	require.NoError(t, err)
 
+	// Precondition: the paged result left an iterator (and its read tx) open.

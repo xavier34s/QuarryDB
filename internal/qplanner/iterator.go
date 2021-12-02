@@ -72,3 +72,6 @@ type CountableIterator interface {
 //     where one index entry == one logical row.
 //
 // Only iterators that preserve a 1:1 row mapping with their source may
+// delegate skipOffset downward. FilterIter / IndexFilterIter / SortIter
+// reduce or reorder rows and therefore intentionally do NOT implement
+// this interface, which breaks the delegation chain and forces the safe
