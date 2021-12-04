@@ -39,3 +39,5 @@ var (
 	// array. Array pks are rejected because filter semantics on arrays are
 	// element-wise while the storage key is the whole-array encoding, so a doc
 	// could match a pk filter yet sit outside the scanned key range. Files
+	// written before this ban that contain array pks must be recreated.
+	ErrArrayPrimaryKey = errors.New("quarrydb: array values are not allowed as primary key")

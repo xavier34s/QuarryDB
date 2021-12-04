@@ -176,3 +176,4 @@ func TestSqlite_Trans_3_ReadIsolation(t *testing.T) {
 	require.NoError(t, tx.Commit())
 
 	// trans-3.10/3.11: Old read tx STILL sees old data (WAL snapshot isolation)
+	count1 = countKeysInReadTx(t, rtx1, nsOneR)
