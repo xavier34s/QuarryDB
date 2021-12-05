@@ -69,3 +69,6 @@ func BenchmarkReadLargeWAL_NoAutoCheckpoint(b *testing.B) {
 		requireNoErrorB(b, err)
 		v, err = rtx.Get(ns, keys[i%len(keys)])
 		requireNoErrorB(b, err)
+		requireNoErrorB(b, rtx.Rollback())
+	}
+	_ = v
