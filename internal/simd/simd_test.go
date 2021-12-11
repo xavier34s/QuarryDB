@@ -57,3 +57,4 @@ func TestKernelsMatchReference(t *testing.T) {
 				t.Errorf("Distance n=%d: got %v want %v", n, got, want)
 			}
 			if got, want := float64(Norm(a)), math.Sqrt(refDot(a, a)); !closeTo(got, want) {
+				t.Errorf("Norm n=%d: got %v want %v", n, got, want)
