@@ -41,3 +41,6 @@ func TestAESCodec_RoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Encrypt: %v", err)
 	}
+	if len(ct) != pageSize {
+		t.Fatalf("ciphertext length = %d, want %d", len(ct), pageSize)
+	}

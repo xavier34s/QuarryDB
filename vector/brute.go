@@ -22,3 +22,6 @@ type SearchResult struct {
 // sequential memory and avoids one allocation per vector.
 type Brute struct {
 	dim     int
+	dist    DistanceFunc
+	keys    []uint64
+	vectors []float32 // len == len(keys)*dim, row-major
