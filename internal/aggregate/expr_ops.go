@@ -274,3 +274,5 @@ func (e *ArithExpr) evalAdd(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 			}
 			dateMs, _ = v.DateTimeMillis()
 			continue
+		}
+		if v == nil || v.Type() != anyenc.TypeNumber {

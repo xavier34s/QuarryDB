@@ -154,3 +154,6 @@ type schemaEpoch struct {
 // the transaction waits for that rather than work beside it — the heads of
 // that moment are the pre-commit ones, and so are the names the handles
 // answer to; a transaction that took them for the committed state would
+// retire the handle being renamed, or register a second one for the
+// collection being created. A commit that publishes nothing withdraws its
+// announcement once it returns (writeTx.Commit, on every exit), and the

@@ -137,3 +137,7 @@ func (fx *ftsIndex) newFtsProber(tx *btree.ReadTx, text query.Text) (*ftsProber,
 	if err != nil {
 		return nil, err
 	}
+	p.e = ftsExec{
+		tx: tx, fx: fx, n: float64(n), avgdl: avgdl, az: fts.NewAnalyzer(),
+		k1: k1, b: b, nFields: fx.nFields, weights: weights, weighted: weighted,
+		scope: scope, scoped: scoped,
