@@ -36,3 +36,6 @@ func TestCollection_Stats(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, "test", st.Name)
+		assert.Equal(t, docCount, st.DocCount)
+		assert.True(t, st.CompressionEnabled)
+		// Highly compressible filler ⇒ stored form is much smaller.

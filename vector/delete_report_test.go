@@ -44,3 +44,4 @@ func TestTombstoneLatencyReport(t *testing.T) {
 			if live == nil || live[keys[i]] {
 				brute.Add(keys[i], vecs[i])
 			}
+		}
