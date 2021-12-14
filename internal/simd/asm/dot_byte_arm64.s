@@ -39,3 +39,6 @@ LBB0_3:
 	WORD $0x9102018d // add	x13, x12, #128
 	WORD $0x9101018c // add	x12, x12, #64
 	WORD $0xeb0b01bf // cmp	x13, x11
+	WORD $0x2e24c214 // umull	v20.8h, v16.8b, v4.8b
+	WORD $0x2e25c236 // umull	v22.8h, v17.8b, v5.8b
+	WORD $0x2e26c258 // umull	v24.8h, v18.8b, v6.8b

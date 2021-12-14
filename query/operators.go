@@ -36,3 +36,5 @@ var operators = map[string]Operator{
 
 // Operators returns the operator vocabulary accepted by the filter parser —
 // every '$'-prefixed key ParseCondition recognizes, top-level and field-level
+// alike, sorted and with the leading '$'. The slice is a fresh copy: callers
+// may keep or mutate it. Use it to advertise the grammar (docs, error
