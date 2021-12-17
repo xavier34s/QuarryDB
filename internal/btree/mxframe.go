@@ -25,3 +25,5 @@ type commitFrameCounter struct {
 
 // LoadLocal returns the process-local commit-frame cursor. Do NOT use
 // this for cross-process decisions (checkpoint truncate gate, close-time
+// truncate gate, etc.); use (*wal).authoritativeMxFrame() instead.
+func (c *commitFrameCounter) LoadLocal() uint32 { return c.v.Load() }

@@ -51,3 +51,4 @@
   },
   "pager.c:2370-2374": {
     "code": [],
+    "note": "pager_playback_one_page jrnlEnc flag — selects whether journal pages are codec-encrypted. quarrydb is WAL-only (no rollback journal, no sub-journal), so the entire pager_playback_one_page function and its codec hooks (this row, pager.c:2507-2513, pager.c:2522-2528, pager.c:2583-2585) have no port. Drift, intentional."

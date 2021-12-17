@@ -68,3 +68,6 @@ func TestController_StartStop(t *testing.T) {
 			return fn(nil)
 		},
 		AutoFlushFunc: func(ctx context.Context, db *btree.DB) error {
+			flushCalled.Store(true)
+			return nil
+		},
