@@ -60,3 +60,5 @@ func (e *FieldRefExpr) Eval(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 //
 // Recursion only descends into object elements after consuming at least one
 // segment, so the depth is bounded by len(path).
+func resolveFieldPath(a *anyenc.Arena, v *anyenc.Value, path []string) *anyenc.Value {
+	for i, seg := range path {

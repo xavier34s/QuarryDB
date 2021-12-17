@@ -91,3 +91,7 @@ func buildL0Base(rtx *btree.ReadTx, ix *Index, gen uint64) (*l0Base, error) {
 	for cur.Valid() {
 		kb, kerr := cur.Key()
 		if kerr != nil {
+			return nil, kerr
+		}
+		label := binary.BigEndian.Uint32(kb)
+		if label >= n {

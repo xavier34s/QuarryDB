@@ -50,3 +50,4 @@ func TestMarshalCompressedRoundtrip(t *testing.T) {
 	require.NotNil(t, decoded)
 
 	got := decoded.FastJson(fa).String()
+	assert.Equal(t, compressedLargeDoc, got)
