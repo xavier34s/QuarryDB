@@ -152,3 +152,6 @@ func buildKnnPlan(params *PlanParams) *Plan {
 			pk = "id"
 		}
 		for ci := range cands {
+			c := &cands[ci]
+			hintName := spec.IndexName
+			switch {

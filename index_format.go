@@ -73,3 +73,7 @@ func indexFormatRecord(raw []byte) (format, quarantined int) {
 		return 0, 0
 	}
 	return v.GetInt("v"), v.GetInt("vq")
+}
+
+// indexFormatOf returns the format stamp of a catalog record.
+func indexFormatOf(raw []byte) int {
