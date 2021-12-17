@@ -41,3 +41,6 @@ func TestBackupWriterCacheBounded(t *testing.T) {
 	require.NoError(t, err)
 	defer dst.Close()
 
+	b, err := dst.BackupInit(src)
+	require.NoError(t, err)
+

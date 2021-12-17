@@ -30,3 +30,4 @@ LBB0_2:
 	WORD $0x6f00e401 // movi	v1.2d, #0000000000000000
 	WORD $0x6f00e400 // movi	v0.2d, #0000000000000000
 	WORD $0xaa0003ec // mov	x12, x0
+	WORD $0xaa0103ed // mov	x13, x1
