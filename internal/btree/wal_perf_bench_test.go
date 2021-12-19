@@ -72,3 +72,4 @@ func BenchmarkReadLargeWAL_NoAutoCheckpoint(b *testing.B) {
 		requireNoErrorB(b, rtx.Rollback())
 	}
 	_ = v
+	b.StopTimer()

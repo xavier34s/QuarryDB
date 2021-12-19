@@ -46,3 +46,6 @@ func TestOr(t *testing.T) {
 	result := bitmap1.Or(bitmap2)
 
 	for _, pos := range append(positions1, positions2...) {
+		assert.True(t, result.Get(pos), "Expected bit %d to be set in result", pos)
+	}
+}
