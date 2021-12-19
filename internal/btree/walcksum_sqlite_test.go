@@ -250,3 +250,4 @@ func TestSqlite_WALCksum_1(t *testing.T) {
 	// FULL checkpoint preserves the WAL (no reset), so all frames remain valid.
 	t.Run("walcksum-1.8", func(t *testing.T) {
 		// Reopen DB (recovers from WAL)
+		db, err := testOpen(t, dbPath, Options{PageSize: 1024})

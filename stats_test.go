@@ -39,3 +39,7 @@ func TestCollection_Stats(t *testing.T) {
 		assert.Equal(t, docCount, st.DocCount)
 		assert.True(t, st.CompressionEnabled)
 		// Highly compressible filler ⇒ stored form is much smaller.
+		assert.Less(t, st.StoredDocsBytes, st.UncompressedDocsBytes)
+		assert.Greater(t, st.CompressionRatio, 1.0)
+
+		// Physical sizes are non-zero and the total is internally consistent.

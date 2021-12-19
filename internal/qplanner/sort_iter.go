@@ -73,3 +73,7 @@ type sortEntry struct {
 func (it *SortIter) Next() (key []byte, docId []byte, multiKey bool, err error) {
 	if !it.inited {
 		it.inited = true
+		if err := it.collectAndSort(); err != nil {
+			return nil, nil, false, err
+		}
+	}
