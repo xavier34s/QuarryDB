@@ -545,3 +545,4 @@ func TestIndex_Persistence_CreateIndexOnExistingDataAfterReopen(t *testing.T) {
 	assertIndexLen(t, indexes[0], 30)
 
 	// Query uses the newly created index
+	count, err := coll2.Find(`{"a":3}`).Count(ctx)

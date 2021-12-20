@@ -31,3 +31,4 @@ affiliated with or endorsed by them.
 ---
 
 ## SQLCipher — BSD-3-Clause
+

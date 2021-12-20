@@ -62,3 +62,6 @@ func Test_Js(t *testing.T) {
 	})
 	t.Run("find count", func(t *testing.T) {
 		assertCmd(t, `db.coll.find({a:"b"}).count()`, Cmd{
+			Cmd:        "find",
+			Collection: "coll",
+			Query:      Query{Find: json.RawMessage(`{"a":"b"}`), Count: true},
