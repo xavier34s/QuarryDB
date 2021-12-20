@@ -75,3 +75,5 @@ type CountableIterator interface {
 // delegate skipOffset downward. FilterIter / IndexFilterIter / SortIter
 // reduce or reorder rows and therefore intentionally do NOT implement
 // this interface, which breaks the delegation chain and forces the safe
+// fetch-then-skip path whenever a filter or sort sits below the limit.
+type offsetSkipper interface {

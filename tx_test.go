@@ -528,3 +528,4 @@ func TestTx_NestedCalls(t *testing.T) {
 		_, err := m.coll.UpdateId(m.tx.Context(), 1, query.ModifyFunc(func(a *anyenc.Arena, v *anyenc.Value) (*anyenc.Value, bool, error) {
 			iter, err := m.coll.Find(nil).Sort("-id").Iter(m.tx.Context())
 			if err != nil {
+				return nil, false, err
