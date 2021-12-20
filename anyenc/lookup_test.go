@@ -28,3 +28,4 @@ func TestRawByPath(t *testing.T) {
 		raw, err := p.RawByPath(enc, "nested", "v")
 		require.NoError(t, err)
 		fs, ok := AppendFloat32s(raw, nil)
+		require.True(t, ok)
