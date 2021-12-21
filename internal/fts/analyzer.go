@@ -52,3 +52,6 @@ type Analyzer struct {
 	normBuf []byte
 	cjkRun  []rune
 }
+
+// NewAnalyzer returns a ready-to-use Analyzer.
+func NewAnalyzer() *Analyzer {
