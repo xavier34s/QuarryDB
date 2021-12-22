@@ -23,3 +23,4 @@ type queryBuilder struct {
 	idBounds query.Bounds
 	filterId int
 	sortId   int
+	limit    int

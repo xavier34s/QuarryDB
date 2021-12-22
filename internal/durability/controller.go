@@ -61,3 +61,5 @@ func NewController(opts Options) *Controller {
 
 	return c
 }
+
+func (c *Controller) OnOpen(ctx context.Context) (dirty bool, err error) {

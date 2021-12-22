@@ -44,3 +44,7 @@ func recallAt(t *testing.T, db *btree.DB, queries, all [][]float32, k int) float
 	for _, q := range queries {
 		truth := bruteTopK(all, q, k) // L2 oracle over the full set
 		tset := make(map[int]bool, k)
+		for _, idx := range truth {
+			tset[idx] = true
+		}
+		cands, err := ix.SearchCandidates(rtx, q, 10*k)
