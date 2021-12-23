@@ -22,3 +22,4 @@
     },
     {
       "name": "sort desc first",
+      "sort": ["-score"],

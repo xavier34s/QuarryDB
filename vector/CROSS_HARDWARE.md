@@ -27,3 +27,4 @@ go build -o vectorbench ./cmd/vectorbench
 |------|------:|----:|:-------------------:|
 | local | 32 | — | **yes** |
 | p14 | 16 | 28 GiB | **yes** |
+| hp | 48 | 121 GiB | **NO** |
