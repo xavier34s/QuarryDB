@@ -36,3 +36,4 @@ func TestBtreeHNSWDeletePersist(t *testing.T) {
 	require.Equal(t, n-len(del), idx.Len())
 
 	pre := make([][]SearchResult, len(queries))
+	for i, q := range queries {

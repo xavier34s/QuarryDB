@@ -88,3 +88,7 @@ type facetPipe struct {
 // immediately (they are only valid until the sub-chain is driven again);
 // buffered result bytes count against the pipeline's shared memory budget.
 //
+// A $match at the head of a facet filters the shared stream in-flight;
+// per-facet predicate pushdown (one union scan tagging rows per facet) is a
+// future optimization.
+type FacetStage struct {

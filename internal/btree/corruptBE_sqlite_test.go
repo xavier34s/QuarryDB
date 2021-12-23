@@ -275,3 +275,6 @@ func TestSqlite_CorruptB_1_3(t *testing.T) {
 	}
 
 	// Corrupt: set rightChild of root = root (self-loop)
+	data := make([]byte, len(template))
+	copy(data, template)
+	writeUint32At(data, hdrOff+8, rootPgno)
