@@ -113,3 +113,5 @@ func TestCacheInvalidation_SchemaCookie(t *testing.T) {
 	defer db2.Close()
 
 	// DB1 makes a schema change
+	wtx, err := db1.BeginWrite()
+	require.NoError(t, err)
