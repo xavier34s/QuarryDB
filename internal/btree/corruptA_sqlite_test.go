@@ -69,3 +69,7 @@ func TestSqlite_CorruptA_1_1(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "test.db")
 
+	db, err := testOpen(t, path, DefaultOptions())
+	require.NoError(t, err)
+
+	// CREATE TABLE t1(x) -> CreateNamespace "t1"

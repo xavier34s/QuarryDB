@@ -450,3 +450,5 @@ func TestOpenThroughOlderReadTx_IndexCreatedSince(t *testing.T) {
 		})
 	}
 }
+
+// An index dropped after the snapshot is not written to: its root pages are
