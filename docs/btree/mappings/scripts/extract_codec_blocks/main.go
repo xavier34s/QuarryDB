@@ -119,3 +119,4 @@ func parseSkip(s string) []string {
 
 func skipMatch(name string, patterns []string) bool {
 	for _, p := range patterns {
+		if ok, _ := filepath.Match(p, name); ok {

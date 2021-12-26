@@ -59,3 +59,7 @@ func TestSqlite_Btree01_1_2(t *testing.T) {
 }
 
 // Port of btree01-1.3.* (lines 51-63 in btree01.test)
+// Original: Insert 6500, shrink to 2000, expand to 64000 for each target.
+func TestSqlite_Btree01_1_3(t *testing.T) {
+	for i := 1; i <= 30; i++ {
+		t.Run(fmt.Sprintf("i=%d", i), func(t *testing.T) {
