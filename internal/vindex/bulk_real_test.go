@@ -54,3 +54,6 @@ func readI32(t *testing.T, path string) [][]int32 {
 // loss from concurrency-induced loss. Needs /tmp/vbench from the consumer export.
 func TestBulkRealRecallDiag(t *testing.T) {
 	dir := os.Getenv("ASV_VBENCH")
+	if dir == "" {
+		dir = "/tmp/vbench"
+	}

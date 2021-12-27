@@ -32,3 +32,6 @@ func TestCksum_OpenCreate_SetsReservedSpace(t *testing.T) {
 // Options.Checksum at reopen. A cksum DB always reopens with the codec
 // installed; a plain DB always reopens plain. No "mismatch" errors —
 // callers can't accidentally upgrade or downgrade an existing DB via
+// config drift.
+func TestCksum_Reopen_FileStateAuthoritative(t *testing.T) {
+	dir := t.TempDir()

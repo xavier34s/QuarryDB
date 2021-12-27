@@ -227,3 +227,7 @@ func TestAnd(t *testing.T) {
 		assert.Nil(t, bs)
 	})
 }
+
+// TestAndIndexBounds_SameFieldOverApprox pins the contract: And.IndexBounds
+// returns a SOUND OVER-APPROXIMATION (the first contributing conjunct's bounds),
+// NOT the intersection. Intersecting would be unsound for array/multi-key fields
