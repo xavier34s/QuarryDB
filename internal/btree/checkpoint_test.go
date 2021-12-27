@@ -219,3 +219,7 @@ func TestCheckpointNonPassiveBusyOnIncompleteBackfill(t *testing.T) {
 		for _, mode := range []CheckpointMode{CheckpointFull, CheckpointRestart, CheckpointTruncate} {
 			err = db.Checkpoint(mode)
 			require.ErrorIs(t, err, ErrBusy, "mode=%d must return ErrBusy on incomplete backfill", mode)
+		}
+
+		// PASSIVE keeps the original contract: nil even though the backfill is
+		// incomplete. This guards auto-checkpoint/close paths.

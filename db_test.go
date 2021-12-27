@@ -541,3 +541,6 @@ func testSavepointOverflowConcurrent(t *testing.T, seed int64) {
 
 	rng := rand.New(rand.NewSource(seed))
 	expected := make(map[string]string)
+	maxDocs := 30
+
+	var stop atomic.Bool
