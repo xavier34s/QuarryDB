@@ -49,3 +49,5 @@ func TestOr(t *testing.T) {
 		assert.True(t, result.Get(pos), "Expected bit %d to be set in result", pos)
 	}
 }
+
+func TestGet(t *testing.T) {

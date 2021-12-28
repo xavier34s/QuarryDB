@@ -265,3 +265,7 @@ func (tx *commonTx) tripItersFrom(mark uint64) {
 // iterator's transaction (collQuery.lookupSource). SQLite's OP_Destroy
 // refuses while any other statement of the connection is running
 // (SQLITE_LOCKED, vdbe.c; a statement counts from its first step to its
+// end): with autovacuum a drop can move the root of another table; the
+// pages freed here are the dropped trees' own, so an iterator on another
+// collection goes on.
+func (tx *commonTx) iterOpenOn(root uint32) bool {

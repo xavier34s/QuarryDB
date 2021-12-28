@@ -78,3 +78,4 @@ LBB0_8:
 	LONG $0x4874f162; WORD $0xca58             // vaddps	%zmm2, %zmm1, %zmm1
 	LONG $0x48fdf362; WORD $0xcb1b; BYTE $0x01 // vextractf64x4	$1, %zmm1, %ymm3
 	LONG $0xd257e8c5                           // vxorps	%xmm2, %xmm2, %xmm2
+	LONG $0xca58f4c5                           // vaddps	%ymm2, %ymm1, %ymm1
