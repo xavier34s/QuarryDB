@@ -43,3 +43,5 @@ func TestFetchIter_Next_SkipsMissingDocId(t *testing.T) {
 	defer sp.ReleaseDocBuf(buf)
 
 	it := &FetchIter{
+		Source: source,
+		Data:   data,
