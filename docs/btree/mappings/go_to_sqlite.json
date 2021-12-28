@@ -481,3 +481,7 @@
       "btree.c:cellSizePtr"
     ],
     "note": ""
+  },
+  "btree.go:interiorCellSizeWithOverflow": {
+    "sqlite": [
+      "btree.c:cellSizePtr"

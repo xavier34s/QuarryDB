@@ -46,3 +46,4 @@ func TestMultiProcessReaderScanCorruption(t *testing.T) {
 	// persistent per-connection cache.
 	opts := Options{
 		PageSize:  4096,
+		CacheSize: 2000,

@@ -10,3 +10,5 @@ import (
 // parser's recursive descent unwinds — same contract as the query package's
 // unexported twin: root-to-leaf path, in-place mutation safe because every
 // ParseError is freshly allocated at its failure site, other error types pass
+// through unchanged.
+func atPath(err error, seg string) error {
