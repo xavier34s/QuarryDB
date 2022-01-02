@@ -121,3 +121,6 @@ func (q *aggQuery) materialize(ctx context.Context, cq *collQuery, rest aggregat
 	}
 
 	// An empty $merge is a pure no-op: nothing to match or insert, the
+	// target is not even created. $out always applies — it creates the
+	// target and replaces its (possibly empty) contents.
+	if isMerge && len(offs) == 0 {

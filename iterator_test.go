@@ -97,3 +97,6 @@ func TestIterator_String(t *testing.T) {
 	assert.Equal(t, pi.plan.String(), s,
 		"planIterator.String must return plan.String() verbatim (no wrapping/composition)")
 }
+
+// TestIterator_Err_HidesEOF pins iterator.go:114-118 — when pi.err is io.EOF
+// (used internally to signal normal termination), the public Err() returns
