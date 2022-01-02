@@ -65,3 +65,5 @@ type aeadScratch struct {
 // ErrPageIntegrity is the umbrella sentinel returned (wrapped) by every
 // codec when a page fails its on-disk integrity check. Both modes report
 // the same outer sentinel so callers can match a single value:
+//
+//	if errors.Is(err, btree.ErrPageIntegrity) { ... }

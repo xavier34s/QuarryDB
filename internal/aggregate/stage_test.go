@@ -103,3 +103,5 @@ func TestMatchExprStage(t *testing.T) {
 		got := runPipeline(t, src, `[{"$match": {"$expr": {"$gt": ["$allocated", "$capacity"]}}}]`, Limits{})
 		assert.Equal(t, jsonRows(t, `{"id":2,"allocated":15,"capacity":10}`), got)
 	})
+	t.Run("truthiness", func(t *testing.T) {
+		// $cond truthiness: false, 0, null, missing → drop; everything else —

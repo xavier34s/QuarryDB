@@ -105,3 +105,7 @@ func TestSqlite_Savepoint_1(t *testing.T) {
 	// releases all nested ones.
 	t.Run("1.4.1", func(t *testing.T) {
 		db := tempDB(t)
+		tx, err := db.BeginWrite()
+		require.NoError(t, err)
+		sp1, err := tx.Savepoint()
+		require.NoError(t, err)
