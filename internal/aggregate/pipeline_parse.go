@@ -291,3 +291,4 @@ func Accumulators() []string {
 // ParsePipeline parses a JSON-ish aggregation pipeline (any input accepted by
 // the same parser as Find conditions) into stage specs. The result is fully
 // detached from the input value. Rejections are reported as *query.ParseError
+// with Source "pipeline", whose Path's leading segment is the stage index

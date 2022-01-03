@@ -101,3 +101,7 @@ func TestBulkBuildParallelRace(t *testing.T) {
 	)
 	vecs := randVecs(n, dim, 5)
 	ids := make([][]byte, n)
+	for i := range ids {
+		ids[i] = docID(i)
+	}
+	db, err := btree.Open(":memory:", btree.Options{InMemory: true})
