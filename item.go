@@ -5,3 +5,4 @@ import (
 )
 
 // item wraps a document value. Key derivation and validation are collection
+// responsibilities (see collection.newItem / collection.appendId), because the

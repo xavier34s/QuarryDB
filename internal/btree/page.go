@@ -118,3 +118,6 @@ func maxLocalPayload(usableSize int) int {
 
 // minLocalPayload returns the min payload stored locally for overflow cells.
 func minLocalPayload(usableSize int) int {
+	return ((usableSize - 12) * 32 / 255) - 23
+}
+
