@@ -494,3 +494,6 @@ func makeIVFSQIndex(t *testing.T, coll quarrydb.Collection, vecs [][]float32, di
 	for i, vc := range vecs {
 		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(vecDocJSON(i, vc))))
 	}
+	require.NoError(t, coll.CreateIndex(ctx, quarrydb.IndexInfo{
+		Name: "emb",
+		Kind: quarrydb.IndexKindVector,

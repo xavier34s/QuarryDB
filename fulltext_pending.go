@@ -107,3 +107,5 @@ func (p *ftsPending) getChunk() *pendingChunk {
 		pc := p.free[n-1]
 		p.free = p.free[:n-1]
 		return pc
+	}
+	return &pendingChunk{}
