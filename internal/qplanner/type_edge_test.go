@@ -30,3 +30,7 @@ func TestFinalizeIndexBounds_CompoundDescTail_EdgeUnpadded(t *testing.T) {
 	assert.Equal(t, want, []byte(idx.Bounds[0].Start), "successor Start must not be padded")
 	assert.True(t, idx.Bounds[0].StartInclude)
 	// The value End keeps its exclusive pad.
+	assert.Equal(t, append(append(append([]byte{}, encNum(1)...), invAll(encNum(5))...), 0x01), []byte(idx.Bounds[0].End))
+}
+
+// Two bounds in one bracket on a descending index: the edge Start [0xFD] is

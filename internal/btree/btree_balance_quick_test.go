@@ -270,3 +270,4 @@ func reportFillStats(t *testing.T, mode string, s *leafFillStats, usable, nRows 
 		}
 		bar := ""
 		n := count * 40 / s.leafCount
+		for i := 0; i < n; i++ {

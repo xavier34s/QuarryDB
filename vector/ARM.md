@@ -25,3 +25,4 @@ GOOS=linux GOARCH=arm64 go build -o vectorbench ./cmd/vectorbench   # → static
 ```
 
 But it runs with **no hardware SIMD for distance**, because the SIMD comes from
+`viterin/vek`, which is **amd64-only**:

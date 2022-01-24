@@ -32,3 +32,7 @@ type vecTier struct {
 	data   []byte // contiguous slab, record i at [i*stride : (i+1)*stride]
 }
 
+func newVecTier(stride int) *vecTier { return &vecTier{stride: stride} }
+
+// ensure makes the tier cover labels [0, upto), reading any missing records from
+// the :vec namespace at rtx's snapshot, and returns the backing slab. The
