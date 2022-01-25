@@ -39,3 +39,6 @@ func TestAnalyze_DropsPunctuationAndWhitespace(t *testing.T) {
 
 func TestAnalyze_Cyrillic(t *testing.T) {
 	got := Analyze("Привет Мир")
+	assert.Equal(t, []string{"привет", "мир"}, terms(got))
+}
+

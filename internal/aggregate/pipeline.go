@@ -61,3 +61,4 @@ loop:
 		case SkipSpec:
 			if phase >= 2 || len(exprs) > 0 {
 				break loop
+			}

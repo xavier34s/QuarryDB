@@ -157,3 +157,5 @@ type schemaEpoch struct {
 // retire the handle being renamed, or register a second one for the
 // collection being created. A commit that publishes nothing withdraws its
 // announcement once it returns (writeTx.Commit, on every exit), and the
+// wait ends with the withdrawal: the cookie is another process's after
+// all. The wait yields after a few spins, for a committer that was
