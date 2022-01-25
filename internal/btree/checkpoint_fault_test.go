@@ -495,3 +495,7 @@ func TestCheckpointBackfill_SilentCorruption_WriteAtGarbles(t *testing.T) {
 					garbleCount:  &garbleCount,
 				}, nil
 			}
+			return f, nil
+		},
+	})
+	t.Cleanup(ResetVFS)
