@@ -357,3 +357,7 @@ func TestCollQuery_Explain(t *testing.T) {
 		require.NoError(t, coll.Insert(ctx,
 			anyenc.MustParseJson(`{"id":1, "a":"a1"}`),
 			anyenc.MustParseJson(`{"id":2, "a":"a2"}`),
+			anyenc.MustParseJson(`{"id":3, "a":"a3"}`),
+			anyenc.MustParseJson(`{"id":4, "a":"a4"}`),
+			anyenc.MustParseJson(`{"id":5, "a":"a5"}`),
+		))

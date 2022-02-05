@@ -32,3 +32,7 @@ affiliated with or endorsed by them.
 
 ## SQLCipher — BSD-3-Clause
 
+QuarryDB's optional page-level encryption is an independent Go implementation
+following design conventions established by SQLCipher. **No SQLCipher source
+code is included, translated, or linked.**
+
