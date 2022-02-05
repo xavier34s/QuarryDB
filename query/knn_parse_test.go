@@ -93,3 +93,6 @@ func TestKnnParse(t *testing.T) {
 				wantErr: `$knn must be an object, e.g. {"$knn":{"$query":[...],"$k":10}}`,
 			},
 			{
+				name: "not an object: sole-key $vector (eaten by extjson into a vector VALUE)",
+				json: `{"v":{"$knn":{"$vector":[1,2]}}}`,
+				// anyenc decodes the single-key {"$vector":[…]} object into a
