@@ -29,3 +29,7 @@ func TestRawByPath(t *testing.T) {
 		require.NoError(t, err)
 		fs, ok := AppendFloat32s(raw, nil)
 		require.True(t, ok)
+		assert.Equal(t, []float32{1.5, -2, 3}, fs)
+	})
+
+	t.Run("absent key and non-object path", func(t *testing.T) {

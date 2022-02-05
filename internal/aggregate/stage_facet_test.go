@@ -58,3 +58,4 @@ func TestFacetStage(t *testing.T) {
 			"raw": [{"id":1,"tags":["x","y"]},{"id":2,"tags":["x"]},{"id":3,"tags":[]},{"id":4}]
 		}`), got)
 	})
+	t.Run("abandoned undo stays facet-local", func(t *testing.T) {
