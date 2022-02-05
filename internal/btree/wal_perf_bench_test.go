@@ -73,3 +73,4 @@ func BenchmarkReadLargeWAL_NoAutoCheckpoint(b *testing.B) {
 	}
 	_ = v
 	b.StopTimer()
+	reportWALMetrics(b, db, path)
