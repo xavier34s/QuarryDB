@@ -32,3 +32,7 @@ func testVal(t *testing.T, size int) []byte {
 // TestWriterCacheStaleAfterWALReset reproduces the stale writerCache bug.
 // Concurrent readers + checkpoint cycling causes WAL reset without cache
 // invalidation, leading to data corruption.
+func TestWriterCacheStaleAfterWALReset(t *testing.T) {
+	for trial := 0; trial < 3; trial++ {
+		func() {
+			dir := t.TempDir()

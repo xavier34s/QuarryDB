@@ -47,3 +47,5 @@ func TestMultiProcessReaderScanCorruption(t *testing.T) {
 	opts := Options{
 		PageSize:  4096,
 		CacheSize: 2000,
+		InProcess: false,
+	}
