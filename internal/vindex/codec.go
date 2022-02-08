@@ -82,3 +82,7 @@ func encodeMeta(buf []byte, mt *meta) []byte {
 }
 
 func decodeMeta(data []byte) (*meta, error) {
+	if len(data) < 4 {
+		return nil, errors.New("vindex: meta too short")
+	}
+	off := 0

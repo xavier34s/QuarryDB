@@ -43,3 +43,4 @@ var (
 	ErrReadersBusy = errors.New("btree: all reader slots are busy")
 
 	// ErrFull indicates the database or page is full.
+	ErrFull = errors.New("btree: database is full")

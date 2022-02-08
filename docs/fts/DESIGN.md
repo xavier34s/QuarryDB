@@ -81,3 +81,7 @@ Two obvious layouts are both traps:
 
 We use **bounded chunks**: group a term's postings into fixed blocks of
 `CHUNK = 128` documents.
+
+```
+key   = anyenc.Tuple(term, IntDocID / 128)
+value = [ version, <per-doc records...> ]
