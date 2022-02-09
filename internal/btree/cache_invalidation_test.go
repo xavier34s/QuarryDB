@@ -115,3 +115,5 @@ func TestCacheInvalidation_SchemaCookie(t *testing.T) {
 	// DB1 makes a schema change
 	wtx, err := db1.BeginWrite()
 	require.NoError(t, err)
+	_, err = wtx.CreateNamespace("newcollection")
+	require.NoError(t, err)

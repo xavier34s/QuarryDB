@@ -53,3 +53,6 @@ func newGroupStage(src Stage, spec GroupSpec, limits Limits) *GroupStage {
 }
 
 func (s *GroupStage) Next(ctx *Ctx) (*anyenc.Value, error) {
+	if !s.built {
+		if err := s.drain(ctx); err != nil {
+			return nil, err
