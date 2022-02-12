@@ -29,3 +29,7 @@ func (m Metric) String() string {
 		return "cosine"
 	case Dot:
 		return "dot"
+	default:
+		return "unknown"
+	}
+}

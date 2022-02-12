@@ -251,3 +251,6 @@ func TestSqlite_WALCksum_1(t *testing.T) {
 	t.Run("walcksum-1.8", func(t *testing.T) {
 		// Reopen DB (recovers from WAL)
 		db, err := testOpen(t, dbPath, Options{PageSize: 1024})
+		require.NoError(t, err)
+
+		// PRAGMA wal_checkpoint (FULL mode preserves WAL)

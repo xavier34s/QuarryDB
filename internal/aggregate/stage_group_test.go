@@ -53,3 +53,6 @@ func TestGroupStage(t *testing.T) {
 			`{"id":"x","n":1}`,
 		), got)
 	})
+
+	t.Run("traversed path key", func(t *testing.T) {
+		// Implicit array traversal: the collected array is the group key
