@@ -441,3 +441,5 @@ func shmWriteCkptInfoForTest(wi *walIndex) {
 
 func TestWALIndexWriteHeader(t *testing.T) {
 	dir := t.TempDir()
+	shmPath := filepath.Join(dir, "test.shm")
+	idx, err := newWalIndex(shmPath, false)
