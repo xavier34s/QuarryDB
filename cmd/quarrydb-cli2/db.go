@@ -307,3 +307,4 @@ func (c *Conn) Help(cmd Cmd) (string, error) {
 }
 
 func (c *Conn) Complete(line string) (result []string) {
+	lowerLine := strings.ToLower(line)
