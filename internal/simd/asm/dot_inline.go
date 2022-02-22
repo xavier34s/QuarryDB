@@ -11,3 +11,4 @@
 
 package asm
 
+// Experiment with inlining and flattening the L2Squared distancer.

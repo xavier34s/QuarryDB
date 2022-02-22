@@ -75,3 +75,6 @@ func TestEscapeKeyRoundTrip(t *testing.T) {
 // docId suffix, and a bare inverted field that is an encoding-prefix of another
 // (only possible between "a" and "a\x00...") has no defined bare order.
 func TestEscapeOrderPreserved(t *testing.T) {
+	ss := []string{
+		"", "\x00", "\x00\x00", "\x00\x01", "\x01", "a", "a\x00", "a\x00b",
+		"a\x01", "ab", "a\xff", "b", "\xff", "\xff\x00",
