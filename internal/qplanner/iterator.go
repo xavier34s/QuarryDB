@@ -77,3 +77,5 @@ type CountableIterator interface {
 // this interface, which breaks the delegation chain and forces the safe
 // fetch-then-skip path whenever a filter or sort sits below the limit.
 type offsetSkipper interface {
+	skipOffset(n int) (remaining int, err error)
+}

@@ -51,3 +51,5 @@ func BenchmarkVindexSelectNeighbors(b *testing.B) {
 	}
 	defer rtx.Rollback()
 
+	q := randVecs(1, benchDim, 5)[0]
+	mt, err := ix.readMeta(rtx)
