@@ -94,3 +94,5 @@ func TestDMSNonFirstAttacherDoesNotTruncate(t *testing.T) {
 			return 0, true
 		}
 		return 0, false // real F_SETLK (no in-process conflict → succeeds)
+	})
+

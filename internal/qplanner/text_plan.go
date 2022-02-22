@@ -113,3 +113,4 @@ func buildTextPlan(params *PlanParams) *Plan {
 	// order is observable (public iterator, or a bounded write selecting rows
 	// by it). Count and unbounded writes are set-invariant and stream.
 	rankMode := params.Sorter == nil && !params.CountOnly &&
+		(params.Limit > 0 || params.Offset > 0 || spec.NeedScores)

@@ -80,3 +80,7 @@ func (fx *fixture) finish() {
 	}
 }
 
+// assertCollCount counts through Collection.Count, which reads the namespace
+// directly. For the planner's count see assertCollCountInTx or assertQueryCount.
+func assertCollCount(t interface {
+	Helper()
