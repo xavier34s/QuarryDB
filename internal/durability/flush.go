@@ -22,3 +22,4 @@ const (
 func NewFlushFunc(mode FlushMode) (func(ctx context.Context, db *btree.DB) error, error) {
 	if mode == "" {
 		mode = FlushModeCheckpointPassive
+	}

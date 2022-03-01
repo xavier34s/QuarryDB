@@ -44,3 +44,7 @@ func NewAESCodec(key []byte) (Codec, error) {
 	if len(key) != KeyLen {
 		return nil, fmt.Errorf("btree: AES codec requires %d-byte key, got %d", KeyLen, len(key))
 	}
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, fmt.Errorf("btree: aes.NewCipher: %w", err)
+	}
