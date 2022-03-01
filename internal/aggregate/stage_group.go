@@ -56,3 +56,7 @@ func (s *GroupStage) Next(ctx *Ctx) (*anyenc.Value, error) {
 	if !s.built {
 		if err := s.drain(ctx); err != nil {
 			return nil, err
+		}
+		s.built = true
+	}
+	if s.emit >= len(s.groups) {

@@ -223,3 +223,5 @@ func TestCheckpointNonPassiveBusyOnIncompleteBackfill(t *testing.T) {
 
 		// PASSIVE keeps the original contract: nil even though the backfill is
 		// incomplete. This guards auto-checkpoint/close paths.
+		require.NoError(t, db.Checkpoint(CheckpointPassive))
+	})
