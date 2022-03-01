@@ -11,3 +11,6 @@
 //
 // Returns { go, instance } so callers can inspect the runtime or
 // trigger a second module load if needed.
+
+export async function loadAnyStoreWasm(wasmUrl = './anystore.wasm') {
+    const GoCtor = globalThis.Go;

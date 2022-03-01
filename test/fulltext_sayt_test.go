@@ -97,3 +97,7 @@ func TestFtsSayt_PhrasePrefix(t *testing.T) {
 	// Required and excluded phrase-prefixes.
 	ids, _ := ftsSaytQuery(t, coll, map[string]any{"$search": "tokyo", "$exclude": `"east tok"*`})
 	assert.Equal(t, []string{"b", "d"}, sortedIDs(ids))
+	ids, _ = ftsSaytQuery(t, coll, map[string]any{"$search": "tokyo", "$require": `"east tok"*`})
+	assert.Equal(t, []string{"a"}, sortedIDs(ids))
+	// A bare word analyzing to several tokens is a phrase-prefix too.
+	insertJSON(t, coll, `{"id":"f","body":"a well-known fact"}`)
