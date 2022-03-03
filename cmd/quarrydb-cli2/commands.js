@@ -122,3 +122,7 @@ Query.prototype.pretty = function () {
     this.query.pretty = true;
     return this
 }
+
+Query.prototype.count = function () {
+    this.query.count = true;
+    var res = JSON.stringify(this);

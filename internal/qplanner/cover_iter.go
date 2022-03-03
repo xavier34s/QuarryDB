@@ -31,3 +31,7 @@ func (it *CoverIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 	// cross-bound repeats. Dedup keys on docId, so a conservative
 	// index-level true never merges distinct docs. Single-bound lookups can't
 	// straddle bounds, so they keep the zero-cost multiKey=false.
+	if len(it.Bounds) > 1 && !it.multiKeyProbed {
+		if len(it.IdxInfo.FieldNames) > 1 {
+			// The probe detects the whole-array tag at byte 0 of the key —
+			// field 0 only. A compound index's array field can sit at any

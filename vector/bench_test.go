@@ -65,3 +65,7 @@ func BenchmarkBuildFlatHNSW(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		g := NewFlatHNSW(benchDim, L2, 1)
 		for j := range vecs {
+			g.Add(keys[j], vecs[j])
+		}
+	}
+}
