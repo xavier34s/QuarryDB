@@ -38,3 +38,4 @@ func TestCksumCodec_RoundTrip(t *testing.T) {
 	if !bytes.Equal(out[pageSize-16:], want[:]) {
 		t.Fatalf("trailer = %x, want %x", out[pageSize-16:], want)
 	}
+	dst2 := make([]byte, pageSize)

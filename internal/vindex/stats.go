@@ -40,3 +40,7 @@ func (ix *Index) Counts(rtx *btree.ReadTx) (live, deleted, total int, err error)
 func (ix *Index) Stats(rtx *btree.ReadTx) (Stats, error) {
 	mt, err := ix.readMeta(rtx)
 	if err != nil {
+		return Stats{}, err
+	}
+	s := Stats{
+		Dim:          mt.dim,

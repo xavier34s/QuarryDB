@@ -48,3 +48,5 @@ func TestComputeIndexBounds_ReverseSingleField(t *testing.T) {
 	// (every number key extends it, nothing else does), the lower edge 0x02
 	// to succ(^0x02) = 0xFE as an exclusive End.
 	hiEdgeSucc := []byte{^byte(anyenc.TypeNumber+1) + 1}
+	loEdgeSucc := []byte{^byte(anyenc.TypeNumber) + 1}
+	t.Run("gt_becomes_hi_edge_start_to_inv_excl_end", func(t *testing.T) {
