@@ -39,3 +39,6 @@ func TestIndexFilterIter_MatchesKey(t *testing.T) {
 		it := &IndexFilterIter{
 			Filters: []IndexFieldFilter{
 				{FieldIdx: 1, MatchValue: []byte{0xff, 0xff, 0xff}}, // wrong
+			},
+		}
+		assert.False(t, it.matchesKey(key))

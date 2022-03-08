@@ -5,3 +5,5 @@ package btree
 import "syscall"
 
 // platformEmptyFileInodeUnstable reports whether the volume holding f
+// reports a wrong inode for a zero-size file: macOS msdos and exfat volumes
+// do (SQLite ticket #3260, the case findInodeInfo writes a byte for,

@@ -77,3 +77,4 @@ func (p *Parser) Float32sByPath(doc []byte, buf []float32, path ...string) ([]fl
 	out, ok := AppendFloat32s(b, buf)
 	return out, ok, nil
 }
+
