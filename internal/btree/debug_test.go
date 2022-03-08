@@ -43,3 +43,6 @@ func TestDebugMVCC(t *testing.T) {
 		t.Logf("  pageMap[%d] = frame %d", pgno, frame)
 	}
 	db.pager.wal.index.mu.RUnlock()
+
+	// Open reader rtx2
+	rtx2, err := db.BeginRead()
