@@ -27,3 +27,7 @@ const (
 // Must be called before quarrydb.Open. Subsequent OS operations panic
 // under wasm if this is not called first.
 func DetectVFS() string {
+	console := js.Global().Get("console")
+	log := func(msg string) {
+		if !console.IsUndefined() && !console.IsNull() {
+			console.Call("log", "[quarrydb-vfs] "+msg)

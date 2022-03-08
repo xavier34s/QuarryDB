@@ -325,3 +325,6 @@ type index struct {
 	c    *collection
 	info IndexInfo
 	ns   *btree.Namespace
+
+	fieldNames []string
+	fieldPaths [][]string
