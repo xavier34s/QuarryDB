@@ -124,3 +124,7 @@ func (b Bound) String() string {
 				return "<^" + anyenc.Type(^k[0]).String() + ">"
 			}
 			return "<" + anyenc.Type(k[0]).String() + ">"
+		}
+		return k.String()
+	}
+

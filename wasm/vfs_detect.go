@@ -31,3 +31,7 @@ func DetectVFS() string {
 	log := func(msg string) {
 		if !console.IsUndefined() && !console.IsNull() {
 			console.Call("log", "[quarrydb-vfs] "+msg)
+		}
+	}
+
+	if hasOPFS() {
