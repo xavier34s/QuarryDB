@@ -34,3 +34,7 @@ type VectorQuerySpec struct {
 	// sort, bounding the denoted set to at most K documents on every verb.
 	K  int
 	Ef int
+	// IndexName is the resolved vector index, reported by Explain.
+	IndexName string
+	Search    VectorSearchFunc
+	// NeedDistances gates ONLY the Plan.Distances sidecar (Iterator.Distance()

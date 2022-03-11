@@ -60,3 +60,7 @@ func testChachaRoundTrip(t *testing.T, c Codec) {
 func TestChaCha20Poly1305Codec_RoundTrip(t *testing.T) {
 	key := make([]byte, 32)
 	rand.Read(key)
+	c, _ := NewChaCha20Poly1305Codec(key)
+	testChachaRoundTrip(t, c)
+}
+
