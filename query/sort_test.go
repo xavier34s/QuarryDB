@@ -61,3 +61,6 @@ func TestSortField_AppendKey_ArrayElements(t *testing.T) {
 		assert.Equal(t, key("-a", `{"a":5}`), key("-a", `{"a":[5,1,3]}`))
 	})
 	t.Run("asc orders arrays by their minima", func(t *testing.T) {
+		lo := key("a", `{"a":[9,0]}`)
+		hi := key("a", `{"a":[1,2]}`)
+		assert.Equal(t, -1, bytes.Compare(lo, hi), "min 0 sorts before min 1")

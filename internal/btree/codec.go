@@ -67,3 +67,6 @@ type aeadScratch struct {
 // the same outer sentinel so callers can match a single value:
 //
 //	if errors.Is(err, btree.ErrPageIntegrity) { ... }
+//
+// The wrapped inner detail distinguishes the failure mode:
+//

@@ -125,3 +125,6 @@ type Index struct {
 func (ix *Index) getSearcher(rtx *btree.ReadTx, query []float32) *searcher {
 	if s, ok := ix.scratch.Get().(*searcher); ok {
 		s.rtx = rtx
+		s.query = query
+		return s
+	}
