@@ -128,3 +128,6 @@ func (ix *Index) getSearcher(rtx *btree.ReadTx, query []float32) *searcher {
 		s.query = query
 		return s
 	}
+	return ix.newSearcher(rtx, query)
+}
+

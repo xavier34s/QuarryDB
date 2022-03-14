@@ -153,3 +153,7 @@ type pBuilder struct {
 
 	links [][]uint32 // links[i] fixed; layer lc occupies [off(lc), off(lc)+m_lc)
 	cnt   [][]uint16 // cnt[i][lc] = neighbour count at layer lc
+	locks []sync.RWMutex
+
+	repairEf int
+

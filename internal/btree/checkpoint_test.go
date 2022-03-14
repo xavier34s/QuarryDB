@@ -225,3 +225,6 @@ func TestCheckpointNonPassiveBusyOnIncompleteBackfill(t *testing.T) {
 		// incomplete. This guards auto-checkpoint/close paths.
 		require.NoError(t, db.Checkpoint(CheckpointPassive))
 	})
+
+	// --- EDIT 2: write-lock downgrade with a COMPLETE backfill. ---
+	// Holding lockWrite exclusively makes the non-PASSIVE checkpoint fail to
