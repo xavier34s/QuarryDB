@@ -231,3 +231,7 @@ func TestAnd(t *testing.T) {
 // TestAndIndexBounds_SameFieldOverApprox pins the contract: And.IndexBounds
 // returns a SOUND OVER-APPROXIMATION (the first contributing conjunct's bounds),
 // NOT the intersection. Intersecting would be unsound for array/multi-key fields
+// (see And.IndexBounds and TestQueryCount_ArrayTwoSidedRange). Here two range
+// conjuncts on "a" yield just the first, [5, <number-bracket-end>), a superset a
+// FilterIter trims.
+func TestAndIndexBounds_SameFieldOverApprox(t *testing.T) {
