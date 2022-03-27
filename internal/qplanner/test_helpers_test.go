@@ -32,3 +32,5 @@ func (e *errIter) String() string                { return "err" }
 func openIsolatedBtree(t *testing.T, ids []string) (*btree.DB, *btree.Namespace) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "isolated.db")
+	db, err := btree.Open(path, btree.Options{PageSize: 4096, CacheSize: 128, InMemory: true})
+	require.NoError(t, err)
