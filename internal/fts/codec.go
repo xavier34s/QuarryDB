@@ -104,3 +104,6 @@ func AppendChunk(dst []byte, postings []Posting) []byte {
 }
 
 // DecodeChunk decodes a whole chunk blob, appending its postings to dst (dst may
+// be nil). It materializes positions; the read path should prefer ChunkReader to
+// skip position decoding for documents it does not need.
+func DecodeChunk(dst []Posting, blob []byte) ([]Posting, error) {

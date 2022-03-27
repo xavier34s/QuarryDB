@@ -1483,3 +1483,4 @@ func TestWalChecksumNative_ShortData(t *testing.T) {
 // ============================================================
 
 func TestNewWalIndex_PlatformShm(t *testing.T) {
+	dir := t.TempDir()

@@ -36,3 +36,6 @@ func TestWriterCacheStaleAfterWALReset(t *testing.T) {
 	for trial := 0; trial < 3; trial++ {
 		func() {
 			dir := t.TempDir()
+			dbPath := filepath.Join(dir, "test.db")
+			db, err := testOpen(t, dbPath, Options{PageSize: 4096, InProcess: true})
+			require.NoError(t, err)
