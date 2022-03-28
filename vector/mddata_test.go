@@ -38,3 +38,7 @@ func TestMDDataset(t *testing.T) {
 
 	const qRecall = 200
 	brute := NewBrute(dim, Cosine)
+	for i := range vecs {
+		brute.Add(ids[i], vecs[i])
+	}
+	truth := make([][]SearchResult, qRecall)

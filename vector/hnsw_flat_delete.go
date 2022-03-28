@@ -72,3 +72,7 @@ func (h *FlatHNSW) Update(key uint64, vec []float32) bool {
 // lower quality: the node's outgoing edges and every incoming edge were chosen
 // for the OLD vector and are not recomputed, so the node can end up poorly
 // placed. Offered for benchmarking against Update; not recommended when the
+// vector moves significantly. Returns false if key is absent or deleted.
+func (h *FlatHNSW) UpdateInPlace(key uint64, vec []float32) bool {
+	if len(vec) != h.dim {
+		panic("vector: dimension mismatch")

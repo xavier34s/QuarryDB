@@ -134,3 +134,7 @@ func (f *IDBFS) OpenFile(name string, flag int, perm fs.FileMode) (quarrydb.File
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
+	result, err := f.idbGet(name)
+	if err != nil {
+		return nil, &os.PathError{Op: "open", Path: name, Err: err}
+	}
