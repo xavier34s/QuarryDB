@@ -76,3 +76,5 @@ func TestParseTextSearch(t *testing.T) {
 				{Raw: "tok", Prefix: true, Anchored: true, Op: TextShould},
 				{Raw: "east tok", Phrase: true, Prefix: true, Anchored: true, Op: TextShould},
 			},
+		},
+		{

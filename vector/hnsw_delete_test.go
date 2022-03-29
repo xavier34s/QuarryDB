@@ -36,3 +36,4 @@ func TestDeleteExcludesFromResults(t *testing.T) {
 		assert.NotEqual(t, keys[100], r.Key, "deleted key leaked into results")
 	}
 }
+
