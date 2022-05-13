@@ -42,3 +42,4 @@ var helpExamples = []helpExample{
 // helpJoinExample groups one collection and looks up another per line: the
 // way to combine collections, which cannot be joined in a query.
 const helpJoinExample = `{name} shop.db -e 'db.orders.aggregate([{"$group":{"_id":"$customerId","spent":{"$sum":"$total"}}}])' |
+while read -r row; do

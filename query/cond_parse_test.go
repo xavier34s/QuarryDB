@@ -71,3 +71,5 @@ var validParserCases = []parserCase{
 		`{"a": {"$eq": [1,2,3]}}`,
 	},
 	{
+		`{"a": {"$not": {"$gt": 1.99 }}}`,
+		`{"a": {"$not": {"$gt": 1.99}}}`,
