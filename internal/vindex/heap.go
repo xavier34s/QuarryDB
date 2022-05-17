@@ -23,3 +23,4 @@ type cheap struct {
 	max bool
 }
 
+func (h *cheap) reset(max bool) {

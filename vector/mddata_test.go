@@ -42,3 +42,6 @@ func TestMDDataset(t *testing.T) {
 		brute.Add(ids[i], vecs[i])
 	}
 	truth := make([][]SearchResult, qRecall)
+	for i := 0; i < qRecall; i++ {
+		truth[i] = brute.Search(queries[i], k)
+	}
