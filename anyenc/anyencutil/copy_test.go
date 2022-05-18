@@ -35,3 +35,7 @@ func TestCopy(t *testing.T) {
 	t.Run("binary and vector", func(t *testing.T) {
 		ba := &anyenc.Arena{}
 		orig := ba.NewObject()
+		orig.Set("bin", ba.NewBinary([]byte{1, 2, 3}))
+		orig.Set("vec", ba.NewVectorF32([]float32{1.5, -2.5, 3}))
+
+		a := &anyenc.Arena{}
