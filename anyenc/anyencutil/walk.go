@@ -30,3 +30,4 @@ func Walk(a *anyenc.Arena, v *anyenc.Value, fieldPath []string, create bool, fin
 					return fmt.Errorf("cannot create field '%s' in element %s", path, prevField.String())
 				}
 				prevField.SetArrayItem(idx, newVal)
+			} else {

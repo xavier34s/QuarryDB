@@ -62,3 +62,6 @@ LBB0_2:
 	WORD $0x3944; BYTE $0xd8       // cmpl	%r11d, %eax
 	LONG $0xc34e0f41               // cmovlel	%r11d, %eax
 	WORD $0xf741; BYTE $0xd6       // notl	%r14d
+	WORD $0x0141; BYTE $0xc6       // addl	%eax, %r14d
+	LONG $0x07fe8341               // cmpl	$7, %r14d
+	JAE  LBB0_14
