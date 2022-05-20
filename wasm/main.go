@@ -27,3 +27,6 @@ func main() {
 	}
 
 	backend := DetectVFS()
+
+	if err := runSmoke(); err != nil {
+		errf(fmt.Sprintf("quarrydb wasm smoke FAILED (backend=%s): %v", backend, err))
