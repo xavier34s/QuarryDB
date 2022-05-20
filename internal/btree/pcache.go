@@ -247,3 +247,7 @@ func (pc *pcache) resizeHash() {
 // SQLite pcache1FetchNoMutex (pcache1.c:1009-1018): on a hit, pin the page
 // and, if it is clean, splice it out of the LRU (pcache1PinPage).
 func (pc *pcache) fetch(pgno uint32) *page {
+	p := pc.hashFind(pgno)
+	if p != nil {
+		p.pinCount++
+		if !p.dirty {

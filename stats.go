@@ -104,3 +104,7 @@ type VectorIndexStats struct {
 
 // CollectionStats describes the storage footprint of a collection: its
 // documents, compression effectiveness and per-index sizes.
+type CollectionStats struct {
+	// Name is the collection name.
+	Name string
+
