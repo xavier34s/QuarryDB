@@ -17,3 +17,6 @@
       "name": "equality true",
       "cond": {"active": true},
       "expectedCount": 6
+    },
+    {
+      "name": "equality false",

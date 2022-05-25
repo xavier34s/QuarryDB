@@ -56,3 +56,6 @@ func TestGroupStage(t *testing.T) {
 
 	t.Run("traversed path key", func(t *testing.T) {
 		// Implicit array traversal: the collected array is the group key
+		// (compared marshaled, so equal collections group together).
+		src := newSliceSource(
+			`{"id":1,"a":[{"b":1},{"b":2}]}`,
