@@ -26,3 +26,4 @@ it to the target box and run it.
 ./vectorbench -n 5000 -recall=false # quick, skip the O(n) brute ground truth
 ./vectorbench -dim 384 -metric l2   # other embedding widths / metrics
 ./vectorbench -h                    # all flags
+```

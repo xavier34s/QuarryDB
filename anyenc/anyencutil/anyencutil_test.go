@@ -24,3 +24,6 @@ func TestEqual(t *testing.T) {
 			assert.True(t, Equal(anyenc.MustParseJson(v[0]), anyenc.MustParseJson(v[1])), v[0], v[1])
 		}
 	})
+	t.Run("not equal", func(t *testing.T) {
+		var equalList = [][2]string{
+			{`0`, `"0"`},

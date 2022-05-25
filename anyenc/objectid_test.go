@@ -56,3 +56,7 @@ func TestObjectID_InObject(t *testing.T) {
 }
 
 func TestObjectID_Accessors_WrongType(t *testing.T) {
+	a := &Arena{}
+	v := a.NewString("not an id")
+
+	_, err := v.ObjectID()

@@ -44,3 +44,6 @@ var (
 
 	// ErrFull indicates the database or page is full.
 	ErrFull = errors.New("btree: database is full")
+
+	// ErrInvalidPage indicates a page number is out of range or invalid.
+	ErrInvalidPage = errors.New("btree: invalid page number")
