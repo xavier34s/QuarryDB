@@ -546,3 +546,6 @@ func TestIndex_Persistence_CreateIndexOnExistingDataAfterReopen(t *testing.T) {
 
 	// Query uses the newly created index
 	count, err := coll2.Find(`{"a":3}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 5, count)
+
