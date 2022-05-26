@@ -39,3 +39,5 @@ func TestCksumCodec_RoundTrip(t *testing.T) {
 		t.Fatalf("trailer = %x, want %x", out[pageSize-16:], want)
 	}
 	dst2 := make([]byte, pageSize)
+	plain, err := c.Decrypt(dst2, out, 2, &s)
+	if err != nil {

@@ -336,3 +336,6 @@ func TestPcacheTruncateDirty(t *testing.T) {
 	assert.Nil(t, pc.hashFind(3))
 }
 
+func TestPcacheFetchMovesFromLRU(t *testing.T) {
+	pc := newPcache(4096, 100, true)
+
