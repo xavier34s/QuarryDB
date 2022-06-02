@@ -23,3 +23,4 @@ func (o *Object) Get(key string) *Value {
 		if kv.key == key {
 			return kv.value
 		}
+	}

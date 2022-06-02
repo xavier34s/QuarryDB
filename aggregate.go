@@ -142,3 +142,5 @@ func (q *aggQuery) checkReadOnly() error {
 	}
 	return nil
 }
+
+// prefixQuery compiles the pushable pipeline prefix into a regular collection

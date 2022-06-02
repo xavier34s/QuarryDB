@@ -109,3 +109,4 @@ across documents and call `arena.Reset()` between batches to avoid allocations.
 
 Inserts are batched: pass many documents to one `Insert(...)` call so they share a
 single transaction.
+
