@@ -48,3 +48,5 @@ func TestFilterIter_RejectsNonMatching(t *testing.T) {
 	}
 
 	var matched int
+	for {
+		_, docId, _, err := it.Next()

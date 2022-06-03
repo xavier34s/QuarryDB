@@ -177,3 +177,7 @@ func TestSqlite_Walcrash_2(t *testing.T) {
 // Original: page_size=1024, blocksize=4096 (crashsql param). Insert
 // (1,2),(3,4), crash, reopen, verify key=1 returns value=2.
 // DEVIATION: blocksize irrelevant. Uses DefaultOptions (page_size=4096).
+func TestSqlite_Walcrash_4(t *testing.T) {
+	for i := 1; i <= 3; i++ {
+		t.Run(fmt.Sprintf("i=%d", i), func(t *testing.T) {
+			dir := t.TempDir()
