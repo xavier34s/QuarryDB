@@ -27,3 +27,6 @@ it to the target box and run it.
 ./vectorbench -dim 384 -metric l2   # other embedding widths / metrics
 ./vectorbench -h                    # all flags
 ```
+
+### Flags
+
