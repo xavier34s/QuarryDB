@@ -71,3 +71,4 @@ func TestLimitIter(t *testing.T) {
 		it.Close()
 		assert.Equal(t, 1, tr.closed)
 
+		(&LimitIter{}).Close() // nil source — no panic

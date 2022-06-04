@@ -47,3 +47,7 @@ func TightIndexBounds(f Filter, fieldName string) (bounds Bounds, empty bool) {
 			return TightIndexBounds(t.Filter, fieldName)
 		}
 		// Object-form $elemMatch re-keyed under its sub-fields, as
+		// Key.IndexBounds does for the wide channel.
+		if cond, sub, ok := t.elemMatchSubField(fieldName); ok {
+			return TightIndexBounds(cond, sub)
+		}
