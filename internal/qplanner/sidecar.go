@@ -41,3 +41,7 @@ func (s *FloatSidecar) init(size int) {
 // Set inserts or updates key's value. The key bytes are copied.
 func (s *FloatSidecar) Set(key []byte, v float64) {
 	if s.klen == nil {
+		s.init(64)
+	}
+	h := fnv1a64(key)
+	pos := uint32(h) & s.mask
