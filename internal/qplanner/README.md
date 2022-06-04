@@ -44,3 +44,4 @@ costs 1.3–1.6× on small documents and nothing on 1 KB ones.
 #### Selectivity Estimation
 
 - **Equality** (`a = 1`): `P = sketch.Estimate(encodedValue) / TotalDocs`
+- **Range** (`a > 5`): `f = Cursor.RangeFraction(bounds)` — the fraction of the

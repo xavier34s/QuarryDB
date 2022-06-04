@@ -28,3 +28,4 @@ const (
 	extTagBinary   = "$binary"
 	extTagVector   = "$vector"
 	extTagDate     = "$date"
+)
