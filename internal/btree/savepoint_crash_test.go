@@ -201,3 +201,7 @@ func TestSavepointCrashConcurrentReadersCheckpoint(t *testing.T) {
 	path := filepath.Join(dir, "test.db")
 
 	rng := rand.New(rand.NewSource(31337))
+
+	for cycle := 0; cycle < 40; cycle++ {
+		runSavepointCrashCycleConcurrent(t, path, rng, cycle)
+	}
