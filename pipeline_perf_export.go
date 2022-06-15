@@ -4,3 +4,4 @@ package quarrydb
 func ResetPipelinePerfCounters() {
 	resetPipelinePerfCounters()
 }
+
