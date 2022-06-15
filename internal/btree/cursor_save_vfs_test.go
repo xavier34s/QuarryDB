@@ -24,3 +24,7 @@ func (f *failingWAL) WriteAt(b []byte, off int64) (int, error) {
 	fail := f.fail
 	f.mu.Unlock()
 	if fail {
+		return 0, errors.New("injected WAL write fault")
+	}
+	return f.File.WriteAt(b, off)
+}
