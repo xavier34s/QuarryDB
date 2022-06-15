@@ -339,3 +339,6 @@ func TestPcacheTruncateDirty(t *testing.T) {
 func TestPcacheFetchMovesFromLRU(t *testing.T) {
 	pc := newPcache(4096, 100, true)
 
+	pg := pc.create(1, 2)
+	pc.release(pg)
+	assert.Equal(t, 1, pc.nRecyclable)

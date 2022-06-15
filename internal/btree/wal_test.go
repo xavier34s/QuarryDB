@@ -443,3 +443,7 @@ func TestWALIndexWriteHeader(t *testing.T) {
 	dir := t.TempDir()
 	shmPath := filepath.Join(dir, "test.shm")
 	idx, err := newWalIndex(shmPath, false)
+	require.NoError(t, err)
+	defer idx.close(false)
+
+	idx.nBackfill.Store(5)
