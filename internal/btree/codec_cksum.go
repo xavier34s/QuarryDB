@@ -63,3 +63,5 @@ func (c *cksumCodec) VerifyOn() bool { return c.verify.Load() == 1 }
 
 // Encrypt copies src→dst and writes the XXH3-128 of dst[:len(src)-16]
 // into the trailing 16 bytes of dst.
+func (c *cksumCodec) Encrypt(dst, src []byte, pgno uint32, _ *aeadScratch) ([]byte, error) {
+	if len(dst) < len(src) {

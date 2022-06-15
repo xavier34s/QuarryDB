@@ -429,3 +429,4 @@ func indexKeyPrefix(collName string) string {
 const maxNameLen = 255
 
 func validateCollectionName(name string) error {
+	if name == "" {
