@@ -40,3 +40,7 @@ type Stage interface {
 // zero-copy aliases of the source document stay valid for the whole life of
 // the row.
 type Ctx struct {
+	Context  context.Context
+	RowArena *anyenc.Arena
+	Buf      *syncpool.DocBuffer
+	Mem      *MemAccount

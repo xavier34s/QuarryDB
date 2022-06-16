@@ -15,3 +15,4 @@ func TestObject_Get(t *testing.T) {
 }
 
 func TestObject_Len(t *testing.T) {
+	a := &Arena{}
