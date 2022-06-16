@@ -49,3 +49,6 @@ func Dot_Neon(x []float32, y []float32) float32 {
 	}
 
 	var res float32
+
+	// The C function expects pointers to the underlying array, not slices.
+	hdrx := unsafe.SliceData(x)
