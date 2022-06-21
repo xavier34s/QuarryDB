@@ -96,3 +96,5 @@ func (m modifierInc) Modify(a *anyenc.Arena, v *anyenc.Value) (result *anyenc.Va
 	return
 }
 
+type modifierRename struct {
+	fieldPath []string
