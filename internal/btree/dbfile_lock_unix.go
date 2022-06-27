@@ -25,3 +25,6 @@ import (
 // gotcha when two goroutines in the same process open the same DB path.
 //
 // Simplified state machine (vs. SQLite's 5-state NO/SHARED/RESERVED/PENDING/
+// EXCLUSIVE): WAL mode only needs NO / SHARED / EXCLUSIVE. RESERVED and
+// PENDING exist in SQLite to support rollback-journal mode and don't apply
+// here.

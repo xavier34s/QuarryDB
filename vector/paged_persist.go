@@ -64,3 +64,6 @@ func ensureNS(wtx *btree.WriteTx, name string) (*btree.Namespace, error) {
 func PersistPaged(g *FlatHNSW, db *btree.DB, name string, metric Metric) error {
 	wtx, err := db.BeginWrite()
 	if err != nil {
+		return err
+	}
+	topoNS, err := ensureNS(wtx, name+":topo")

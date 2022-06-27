@@ -38,3 +38,5 @@ type VectorQuerySpec struct {
 	IndexName string
 	Search    VectorSearchFunc
 	// NeedDistances gates ONLY the Plan.Distances sidecar (Iterator.Distance()
+	// on the read verb). injectDistance is unconditional: the residual filter
+	// reads _distance from Plan.DocParsed on every verb, so gating the
