@@ -12,3 +12,4 @@
 package asm
 
 // Experiment with inlining and flattening the L2Squared distancer.
+// Theoretically, this should be faster than the loop version for small vectors

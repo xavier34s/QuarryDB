@@ -86,3 +86,7 @@ func TestSqlite_WAL9(t *testing.T) {
 	// Original: BEGIN; INSERT INTO t VALUES(randomblob(100));
 	//           then 17 times: INSERT INTO t SELECT randomblob(100) FROM t;
 	//           COMMIT;
+	//           This produces 2^17 = 131072 rows.
+	// DEVIATION: Reduced to 12 doublings (4096 rows) to keep test fast while
+	// still creating a large WAL. The key behavior (large WAL > one SHM chunk)
+	// is preserved since 4096 * 100 bytes = ~400KB of data, which creates a

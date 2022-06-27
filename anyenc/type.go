@@ -40,3 +40,5 @@ const (
 
 	iTypeNull               = ^Type(1)
 	iTypeNumber             = ^Type(2)
+	iTypeString             = ^Type(3)
+	iTypeFalse              = ^Type(4)

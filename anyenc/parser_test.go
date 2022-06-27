@@ -53,3 +53,6 @@ func TestBinary(t *testing.T) {
 
 func BenchmarkParser_Parse(b *testing.B) {
 	a := &Arena{}
+	js := `{"id":12345,"key":"value","int":42,"array":[1,2,3],"object":{"float":33.2,"null":null,"true":true,"false":false}}`
+	data := a.NewFromFastJson(fastjson.MustParse(js)).MarshalTo(nil)
+	p := &Parser{}
