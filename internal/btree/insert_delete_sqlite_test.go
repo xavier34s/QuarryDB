@@ -249,3 +249,4 @@ func TestSqlite_InsertDelete_LargeScaleMultiNamespace(t *testing.T) {
 // Test Group 3: Massive Insert, Delete Half (from delete3.test)
 // =============================================================================
 
+// Port of delete3-1.1 (lines 1-40 in delete3.test)

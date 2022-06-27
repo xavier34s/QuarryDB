@@ -64,3 +64,5 @@ func NewController(opts Options) *Controller {
 
 func (c *Controller) OnOpen(ctx context.Context) (dirty bool, err error) {
 	if c.opts.Sentinel != nil {
+		dirty, err = c.opts.Sentinel.OnOpen(ctx)
+	}

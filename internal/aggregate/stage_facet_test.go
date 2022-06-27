@@ -59,3 +59,4 @@ func TestFacetStage(t *testing.T) {
 		}`), got)
 	})
 	t.Run("abandoned undo stays facet-local", func(t *testing.T) {
+		// $limit finishes "mut" before $addFields' overlay of row 1 is undone;
