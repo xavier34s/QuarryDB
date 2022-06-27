@@ -164,3 +164,5 @@ func TestBackup_Step_BatchedCopy(t *testing.T) {
 		require.NoError(t, err, "Step should return nil while pages remain")
 		require.Greater(t, b.PageCount(), uint32(0))
 	}
+	require.NoError(t, b.Finish())
+}

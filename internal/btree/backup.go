@@ -84,3 +84,7 @@ type Backup struct {
 // database to write into; "src" is the database to read from.
 // ~ sqlite3_backup_init (backup.c:140–210).
 // DRIFT: WAL-only: same-page-size enforced at init; no PENDING_BYTE/findDatabase/nBackup See docs/btree/NOTES.md#old-drift-backup-intentional-simplifications
+func (dst *DB) BackupInit(src *DB) (*Backup, error) {
+	// ~ backup.c:166–170.
+	if dst == src {
+		return nil, ErrBackupSameDB

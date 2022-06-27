@@ -48,3 +48,7 @@ func TestVindexCompact(t *testing.T) {
 	require.NoError(t, err)
 	liveCnt, delCnt, total, err := ix.Counts(rtx)
 	require.NoError(t, rtx.Rollback())
+	require.NoError(t, err)
+	require.Equal(t, len(live), liveCnt)
+	require.Greater(t, delCnt, 0, "expected tombstones before compaction")
+	require.Greater(t, total, liveCnt, "tombstones should inflate the label space")
