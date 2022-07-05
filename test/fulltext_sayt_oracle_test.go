@@ -51,3 +51,7 @@ func TestFtsSayt_FieldScopeOracle(t *testing.T) {
 				strs = append(strs, fmt.Sprintf("%q", strings.Join(terms, " ")))
 			}
 			if kind == 1 {
+				js += fmt.Sprintf(`,%q:%s`, fields[f], strs[0])
+			} else {
+				js += fmt.Sprintf(`,%q:[%s]`, fields[f], strings.Join(strs, ","))
+			}

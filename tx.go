@@ -269,3 +269,7 @@ func (tx *commonTx) tripItersFrom(mark uint64) {
 // pages freed here are the dropped trees' own, so an iterator on another
 // collection goes on.
 func (tx *commonTx) iterOpenOn(root uint32) bool {
+	for _, pi := range tx.iters {
+		if pi.s.ns.RootPage() == root {
+			return true
+		}

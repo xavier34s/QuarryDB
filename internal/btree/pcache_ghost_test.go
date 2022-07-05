@@ -58,3 +58,4 @@ func TestPcacheGhostPage_ReleaseAfterRemovalWhilePinned(t *testing.T) {
 		// evictOne must drain the one real page and then stop — no infinite loop.
 		ev := pc.evictOne()
 		require.NotNil(t, ev)
+		assert.Equal(t, uint32(1), ev.pgno)
