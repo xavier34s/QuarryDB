@@ -51,3 +51,7 @@ func TestOr(t *testing.T) {
 }
 
 func TestGet(t *testing.T) {
+	var bitmap Bitmap256
+	positions := []uint8{5, 65, 130, 195} // Positions that use all elements of the array
+
+	for _, pos := range positions {

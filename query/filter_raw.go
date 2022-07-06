@@ -40,3 +40,4 @@ func (e Key) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
 	// bounds it exactly, so ParseOwned's no-tail check holds. The fragment
 	// Values alias the decoded doc and are consumed immediately by Ok.
 	fv, perr := buf.Parser.ParseOwned(raw)
+	if perr != nil {
