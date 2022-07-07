@@ -39,3 +39,4 @@ func TestCopy(t *testing.T) {
 		orig.Set("vec", ba.NewVectorF32([]float32{1.5, -2.5, 3}))
 
 		a := &anyenc.Arena{}
+		cp := Copy(a, orig)

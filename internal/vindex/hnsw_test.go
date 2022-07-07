@@ -71,3 +71,7 @@ func newTestIndex(t testing.TB, dim int, metric Metric) (*btree.DB, *Index) {
 	require.NoError(t, err)
 	require.NoError(t, wtx.Commit())
 	return db, ix
+}
+
+func insertAll(t testing.TB, db *btree.DB, ix *Index, vecs [][]float32) {
+	t.Helper()
