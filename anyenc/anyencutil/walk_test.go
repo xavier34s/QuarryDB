@@ -34,3 +34,7 @@ func TestWalk(t *testing.T) {
 		require.NoError(t, Walk(a, v, []string{"a"}, true, func(prevValue *anyenc.Value, value *anyenc.Value) (res *anyenc.Value, err error) {
 			assert.Equal(t, `{"a":1}`, prevValue.String())
 			assert.Equal(t, `1`, value.String())
+			return a.NewTrue(), nil
+		}))
+		assert.Equal(t, `{"a":true}`, v.String())
+	})

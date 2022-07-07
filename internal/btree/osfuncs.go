@@ -21,3 +21,4 @@ func SetVFS(_ VFS) {
 
 // ResetVFS restores defaults. Panics unless built with -tags vfs
 // or GOOS=js GOARCH=wasm.
+func ResetVFS() {
