@@ -25,3 +25,6 @@ var qpPerf struct {
 	enabled atomic.Bool
 
 	indexNextCalls atomic.Uint64
+	indexYields    atomic.Uint64
+	indexNextNs    atomic.Uint64
+

@@ -45,3 +45,7 @@ func TestTombstoneLatencyReport(t *testing.T) {
 				brute.Add(keys[i], vecs[i])
 			}
 		}
+		var r float64
+		qn := 200
+		for i := 0; i < qn; i++ {
+			r += recallAt(g.Search(queries[i], k), brute.Search(queries[i], k))

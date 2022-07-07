@@ -35,3 +35,4 @@ type DocBuffer struct {
 	Arena  *anyenc.Arena
 	Parser *anyenc.Parser
 }
+
