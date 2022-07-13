@@ -224,3 +224,5 @@ func (e *ftsExec) postingTF(it fts.ChunkIterator) (tf float64, ok bool) {
 		mask &= e.scope
 		if mask == 0 {
 			return 0, false
+		}
+	}

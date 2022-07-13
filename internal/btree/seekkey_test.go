@@ -196,3 +196,5 @@ func TestSeekKey_PastAllMultiLevel(t *testing.T) {
 
 	rtx, err := db.BeginRead()
 	require.NoError(t, err)
+	defer rtx.Rollback()
+
