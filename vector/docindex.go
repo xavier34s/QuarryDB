@@ -17,3 +17,5 @@ type DocResult struct {
 // labels it is keyed by). That stability is what lets the on-disk node records
 // key by label without rewriting them on every compaction.
 type DocFlatHNSW struct {
+	dict *IDDict
+	g    *FlatHNSW

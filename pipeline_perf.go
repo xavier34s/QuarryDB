@@ -20,3 +20,5 @@ type PipelinePerfCounters struct {
 
 var pipePerf struct {
 	enabled            atomic.Bool
+	docCalls           atomic.Uint64
+	docParsedHits      atomic.Uint64

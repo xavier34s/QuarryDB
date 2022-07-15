@@ -649,3 +649,4 @@ func (p *pager) open() (err error) {
 	}
 
 	p.pageSize = p.header.PageSize
+	p.usableSize_ = int(p.pageSize) - int(p.header.ReservedSpace)
