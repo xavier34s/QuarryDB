@@ -109,3 +109,7 @@ func TestTryBeginReadInProcessHdr_Slot0FallbackClaims(t *testing.T) {
 			_ = w.index.unlock(lockRead0+i, lockExclusive)
 		}
 	}()
+
+	hdr, gotMax, gotMin, slot, err := w.tryBeginReadInProcessHdr()
+	require.NoError(t, err)
+	defer func() { _ = w.index.unlock(lockRead0, lockShared) }()

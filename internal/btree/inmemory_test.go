@@ -89,3 +89,5 @@ func TestInMemory_Checkpoint(t *testing.T) {
 	// Manual checkpoint should succeed (moves frames to pcache)
 	require.NoError(t, db.Checkpoint(CheckpointFull))
 
+	// Data should still be readable after checkpoint
+	rtx, err := db.BeginRead()
