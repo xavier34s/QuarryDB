@@ -67,3 +67,4 @@ func PersistPaged(g *FlatHNSW, db *btree.DB, name string, metric Metric) error {
 		return err
 	}
 	topoNS, err := ensureNS(wtx, name+":topo")
+	if err != nil {

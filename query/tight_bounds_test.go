@@ -75,3 +75,5 @@ func TestTightIndexBounds_ContradictionIsEmptyNotUnsat(t *testing.T) {
 	f := MustParseCondition(`{"a":{"$gt":5,"$lt":3}}`)
 	assert.NotEmpty(t, f.IndexBounds("a", nil),
 		"wide IndexBounds must stay a sound over-approximation")
+}
+

@@ -47,3 +47,4 @@ func NewObjectIDFromTimestamp(timestamp time.Time) ObjectID {
 	binary.BigEndian.PutUint32(b[0:4], uint32(timestamp.Unix()))
 	copy(b[4:9], processUnique[:])
 	putObjectIDUint24(b[9:12], atomic.AddUint32(&objectIDCounter, 1))
+	return b
