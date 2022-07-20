@@ -30,3 +30,7 @@ it to the target box and run it.
 
 ### Flags
 
+| flag | default | meaning |
+|------|---------|---------|
+| `-n` | 20000 | number of documents/vectors |
+| `-dim` | 768 | embedding dimension |

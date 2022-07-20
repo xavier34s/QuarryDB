@@ -255,3 +255,4 @@ func TestOldPath_InsertIntoLeaf_DefragManual(t *testing.T) {
 	var valSize int
 	for vs := 1; vs < totalFree; vs++ {
 		cs := leafCellSizeWithOverflow(key, make([]byte, vs), pageUsable)
+		if cs+2 > gapSpace && cs+2 <= totalFree {

@@ -920,3 +920,7 @@ func leafFullKey(data []byte, offset int, usableSize int, p *pager, walMaxFrame 
 	nLocal := localPayloadSize(totalPayload, usableSize)
 	localKeyBytes := min(nLocal, int(keyLen))
 
+	if localKeyBytes == int(keyLen) {
+		// Key fits fully in local portion (only value overflows)
+		if pos+localKeyBytes > dataLen {
+			return nil, ErrCorrupt
