@@ -79,3 +79,4 @@ type CountableIterator interface {
 type offsetSkipper interface {
 	skipOffset(n int) (remaining int, err error)
 }
+

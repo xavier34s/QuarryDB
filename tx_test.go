@@ -529,3 +529,7 @@ func TestTx_NestedCalls(t *testing.T) {
 			iter, err := m.coll.Find(nil).Sort("-id").Iter(m.tx.Context())
 			if err != nil {
 				return nil, false, err
+			}
+			var seen int
+			for iter.Next() {
+				if _, err = iter.Doc(); err != nil {
