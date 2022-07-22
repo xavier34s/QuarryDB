@@ -155,3 +155,5 @@ func buildKnnPlan(params *PlanParams) *Plan {
 			c := &cands[ci]
 			hintName := spec.IndexName
 			switch {
+			case c.idx != nil:
+				hintName = c.idx.Info.Name
