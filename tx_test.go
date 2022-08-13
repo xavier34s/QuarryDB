@@ -533,3 +533,7 @@ func TestTx_NestedCalls(t *testing.T) {
 			var seen int
 			for iter.Next() {
 				if _, err = iter.Doc(); err != nil {
+					_ = iter.Close()
+					return nil, false, err
+				}
+				seen++
