@@ -46,3 +46,5 @@ func genMarkdownDoc(rng *rand.Rand) (md string, tokens []string, topic int) {
 
 	word := func() string {
 		r := rng.Float64()
+		switch {
+		case r < 0.55: // topic vocabulary dominates
