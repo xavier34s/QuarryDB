@@ -59,3 +59,7 @@ func BenchmarkReader(b *testing.B) {
 		{"large_aligned_reads", large, 0, true},
 		{"large_4KiB_reads", large, 4 << 10, false},
 	} {
+		enc := bc.doc.MarshalTo(nil)
+		b.Run(bc.name, func(b *testing.B) {
+			var src io.Reader = &repeatReader{data: enc, aligned: bc.aligned}
+			if bc.chunk > 0 {

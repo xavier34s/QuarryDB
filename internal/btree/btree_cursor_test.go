@@ -601,3 +601,7 @@ func TestCursorEmptyInteriorRootInvariant(t *testing.T) {
 		require.NoError(t, err)
 		cur := rtx.NewCursor(ns2)
 		want := uint32(batch*10 + 11) // smallest key not yet deleted
+		walked := 0
+		for err := cur.First(); err == nil && cur.Valid(); err = cur.Next() {
+			k, kerr := cur.Key()
+			require.NoError(t, kerr)
