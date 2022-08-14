@@ -83,3 +83,4 @@ func TestBalanceNonroot_FillFactor(t *testing.T) {
 			fillKey: func(i int) []byte {
 				k := make([]byte, 4)
 				var v uint32
+				if i%2 == 0 {
