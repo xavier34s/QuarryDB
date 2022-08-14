@@ -136,3 +136,6 @@ only — full-width `＾＊＂` and typographic quotes are ordinary text. A word
 the analyzer splits into several terms (`well-known*`, a CJK run) is matched as
 a phrase, so `well-known*` is the phrase-prefix `"well known"*` and `東京都*` is
 the bigram phrase-prefix `"東京 京都"*`. `"`, `*` and `^` are the only inline
+operators; an application builds `$search` from `FtsAnalyzeTerms` as the
+search-as-you-type section does, so that typed punctuation never acts as one.
+
