@@ -1318,3 +1318,6 @@ func drain(it *LimitIter) []string {
 	return out
 }
 
+// TestLimitIter_Coverage_ZeroLimitPassesAll ensures Limit==0 is treated as
+// "no limit" — the guard at limit_iter.go:27-29 must not fire when Limit is 0.
+// We also compare against the unset-limit case (constructed without setting

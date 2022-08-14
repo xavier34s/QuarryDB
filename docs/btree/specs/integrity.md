@@ -52,3 +52,5 @@ For every page in the file:
 `encryptPageWithCodec` (`codec.go:98-127`) preserves the first 100
 bytes of page 1 (the SQLite-format DB header) as a plaintext prefix
 and only passes `src[100:]` to the codec. So:
+
+- Pages 2+: hash range is `[0..pageSize-16]`.

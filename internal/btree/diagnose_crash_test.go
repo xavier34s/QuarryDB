@@ -74,3 +74,6 @@ func TestDiagnoseCrashCorruption(t *testing.T) {
 	}
 	defer db.pager.endRead(slot)
 	t.Logf("Read snapshot: maxFrame=%d", maxFrame)
+
+	// Create a read-only btree for the docs namespace
+	bt := &btree{
