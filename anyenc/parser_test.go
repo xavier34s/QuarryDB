@@ -56,3 +56,5 @@ func BenchmarkParser_Parse(b *testing.B) {
 	js := `{"id":12345,"key":"value","int":42,"array":[1,2,3],"object":{"float":33.2,"null":null,"true":true,"false":false}}`
 	data := a.NewFromFastJson(fastjson.MustParse(js)).MarshalTo(nil)
 	p := &Parser{}
+	fp := &fastjson.Parser{}
+	b.Run("anyenc", func(b *testing.B) {

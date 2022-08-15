@@ -949,3 +949,7 @@ Key features:
 
 | Aspect | SQLite | Go |
 |--------|--------|-----|
+| States | 5 (VALID, INVALID, SKIPNEXT, REQUIRESEEK, FAULT) | 5 (the same) |
+| Page stack | Fixed-size arrays (20 depth) | Dynamic slice |
+| Pinned pages | All pages in stack pinned | Only leaf page pinned |
+| Overflow cache | `aOverflow[]` | None |
