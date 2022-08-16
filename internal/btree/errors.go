@@ -47,3 +47,5 @@ var (
 
 	// ErrInvalidPage indicates a page number is out of range or invalid.
 	ErrInvalidPage = errors.New("btree: invalid page number")
+
+	// ErrKeyTooLarge indicates the key exceeds the maximum allowed size.

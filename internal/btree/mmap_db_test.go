@@ -58,3 +58,7 @@ func TestDBMmap_EnabledSmallDB(t *testing.T) {
 
 // TestDBMmap_GrowRemapsAndReadsCorrect writes enough pages to force a
 // remap past the initial small cap, then reads back and verifies no
+// error. Coverage: miss-then-remap path in readDBPage.
+func TestDBMmap_GrowRemapsAndReadsCorrect(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "t.db")
