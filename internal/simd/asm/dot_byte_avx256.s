@@ -65,3 +65,5 @@ LBB0_2:
 	WORD $0x0141; BYTE $0xc6       // addl	%eax, %r14d
 	LONG $0x07fe8341               // cmpl	$7, %r14d
 	JAE  LBB0_14
+	WORD $0x894c; BYTE $0xc3       // movq	%r8, %rbx
+	JMP  LBB0_24

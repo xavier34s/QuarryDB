@@ -62,3 +62,5 @@ func (e *FieldRefExpr) Eval(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 // segment, so the depth is bounded by len(path).
 func resolveFieldPath(a *anyenc.Arena, v *anyenc.Value, path []string) *anyenc.Value {
 	for i, seg := range path {
+		if v.Type() != anyenc.TypeArray {
+			v = v.Get(seg)

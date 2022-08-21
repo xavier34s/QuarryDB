@@ -37,3 +37,4 @@ func TestKey_PathThroughArrays(t *testing.T) {
 		{`{"a.b":{"$nin":[2,3]}}`, `{"a":[{"b":1},{"b":2}]}`, false},
 		{`{"a.b":{"$not":{"$gt":1}}}`, `{"a":[{"b":1},{"b":2}]}`, false},
 		{`{"a.b":{"$not":{"$gt":5}}}`, `{"a":[{"b":1},{"b":2}]}`, true},
+		{`{"$nor":[{"a.b":1}]}`, `{"a":[{"b":1},{"b":2}]}`, false},
