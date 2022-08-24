@@ -1484,3 +1484,7 @@ func TestWalChecksumNative_ShortData(t *testing.T) {
 
 func TestNewWalIndex_PlatformShm(t *testing.T) {
 	dir := t.TempDir()
+	idx, err := newWalIndex(filepath.Join(dir, "test.shm"), false)
+	require.NoError(t, err)
+	require.NoError(t, idx.close(false))
+}

@@ -184,3 +184,6 @@ func TestCanonicalKeyDedupIter_RangeBounds(t *testing.T) {
 		End:          a.NewString("c").MarshalTo(nil),
 		StartInclude: true, EndInclude: true,
 	}}
+
+	plan := &Plan{}
+	upstream := &fakeIter{plan: plan, hits: []fakeHit{
