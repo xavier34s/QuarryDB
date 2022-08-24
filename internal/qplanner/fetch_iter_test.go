@@ -45,3 +45,4 @@ func TestFetchIter_Next_SkipsMissingDocId(t *testing.T) {
 	it := &FetchIter{
 		Source: source,
 		Data:   data,
+		Buf:    buf,

@@ -43,3 +43,4 @@ func (it *LimitIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 
 		if it.Offset > 0 && it.skipped < it.Offset {
 			it.skipped++
+			continue

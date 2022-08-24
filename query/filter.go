@@ -387,3 +387,4 @@ func (e *Comp) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 			return bs // [lo, lo): nothing below the bracket's first value
 		}
 		return bs.Append(Bound{
+			Start:        lo,
