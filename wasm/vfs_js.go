@@ -36,3 +36,4 @@ func awaitPromise(promise js.Value) (js.Value, error) {
 func awaitIDBRequest(req js.Value) (js.Value, error) {
 	ch := make(chan struct{})
 	var result js.Value
+	var reqErr error
