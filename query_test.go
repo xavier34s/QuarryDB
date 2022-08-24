@@ -361,3 +361,6 @@ func TestCollQuery_Explain(t *testing.T) {
 			anyenc.MustParseJson(`{"id":4, "a":"a4"}`),
 			anyenc.MustParseJson(`{"id":5, "a":"a5"}`),
 		))
+
+		explain, err := coll.Find(result).Explain(ctx)
+		require.NoError(t, err)
