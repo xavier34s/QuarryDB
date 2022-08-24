@@ -45,3 +45,4 @@ func (a *Arena) NewObject() *Value {
 	return v
 }
 
+// NewArray returns new empty array value.

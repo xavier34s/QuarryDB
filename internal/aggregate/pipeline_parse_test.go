@@ -285,3 +285,5 @@ func TestParseGroup(t *testing.T) {
 		require.Len(t, s.Accums, 9)
 		ops := make([]AccumOp, 0, 9)
 		for _, a := range s.Accums {
+			ops = append(ops, a.Op)
+		}

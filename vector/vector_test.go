@@ -36,3 +36,6 @@ func recallAt(approx, truth []SearchResult) float64 {
 	}
 	hit := 0
 	for _, r := range approx {
+		if want[r.Key] {
+			hit++
+		}

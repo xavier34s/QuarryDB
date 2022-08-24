@@ -224,3 +224,6 @@ func TestCompoundBounds_NulFamilyOpenRange_DeleteSucceeds(t *testing.T) {
 	assert.Equal(t, map[int]struct{}{4: {}}, writeOrderSurvivors(t, coll))
 }
 
+func TestCompoundBounds_UniqueCompoundOverlap(t *testing.T) {
+	coll := compoundBoundsColl(t, true)
+	q := coll.Find(compoundBoundsFilter).IndexHint(compoundBoundsHint)
