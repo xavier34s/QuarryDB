@@ -46,3 +46,4 @@ func TestFetchIter_Next_SkipsMissingDocId(t *testing.T) {
 		Source: source,
 		Data:   data,
 		Buf:    buf,
+		Plan:   plan,

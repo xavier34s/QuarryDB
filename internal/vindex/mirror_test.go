@@ -71,3 +71,5 @@ func TestVindexVectorTierEqualsBtree(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, wtx.Commit())
 		insertAll(t, db, ix, vecs)
+
+		rtx, err := db.BeginRead()
