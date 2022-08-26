@@ -43,3 +43,7 @@ func Compact(wtx *btree.WriteTx, prefix string, seed int64) (*Index, error) {
 	}
 	// Nothing to reclaim: no tombstones and the label space is already dense.
 	if mt.deletedCount == 0 && int64(mt.nextLabel) == mt.count {
+		return old, nil
+	}
+
+	// Snapshot the live (docId, vector) set. :doc maps every live document to its
