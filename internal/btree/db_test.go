@@ -939,3 +939,6 @@ func TestBeginReadFast_SnapshotCountersAreTheSnapshots(t *testing.T) {
 		t.Run(fmt.Sprintf("inProcess=%v", inProcess), func(t *testing.T) {
 			opts := DefaultOptions()
 			opts.InProcess = inProcess
+			db, err := testOpen(t, filepath.Join(t.TempDir(), "test.db"), opts)
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = db.Close() })

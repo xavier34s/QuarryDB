@@ -43,3 +43,5 @@ func TestCollection_Stats(t *testing.T) {
 		assert.Greater(t, st.CompressionRatio, 1.0)
 
 		// Physical sizes are non-zero and the total is internally consistent.
+		assert.Greater(t, st.DocsSizeBytes, 0)
+		assert.Greater(t, st.IndexesSizeBytes, 0)
