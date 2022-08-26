@@ -22,3 +22,6 @@ Generated (`*.gen.json`, gitignored — never edit):
 
 ## Regenerate
 
+```sh
+go run ./docs/btree/mappings/scripts/extract_funcs          # rescan Go + C func names
+go run ./docs/btree/mappings/scripts/extract_codec_blocks   # rescan SQLCipher codec blocks

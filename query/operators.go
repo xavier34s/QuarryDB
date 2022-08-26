@@ -38,3 +38,6 @@ var operators = map[string]Operator{
 // every '$'-prefixed key ParseCondition recognizes, top-level and field-level
 // alike, sorted and with the leading '$'. The slice is a fresh copy: callers
 // may keep or mutate it. Use it to advertise the grammar (docs, error
+// payloads) instead of hand-copying the list.
+func Operators() []string {
+	res := make([]string, 0, len(operators))

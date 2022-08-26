@@ -12,3 +12,5 @@ and mixed float×byte), for amd64 (AVX2/AVX512) and arm64 (NEON/SVE). The
 hamming, prefetch, geo and the higher-level `distancer` Provider abstraction
 were intentionally left out — quarrydb only needs the raw kernels.
 
+Runtime CPU dispatch (which kernel to select) and all higher-level vector ops
+(norm, cosine, normalize, residual, the float×int8 quantized path, and the
