@@ -150,3 +150,5 @@ func shmRegionsPerMap() int {
 // process's record locks on it (the shm slot locks and the DMS byte).
 //
 // The pager.open caller holds a SHARED flock on the DB file before we are
+// invoked. That flock is what serializes "last-client-unlink" vs. "new-
+// opener-attach": any closer that could unlink our shm file must hold DB-file

@@ -47,3 +47,7 @@ func TestChunkReader_FieldTFAccessor(t *testing.T) {
 	}
 	r, err := NewChunkReader(AppendChunk(nil, in))
 	require.NoError(t, err)
+	require.True(t, r.Next())
+	assert.Equal(t, uint64(0b1010), r.FieldMask())
+	assert.Equal(t, uint32(0), r.FieldTF(0))
+	assert.Equal(t, uint32(4), r.FieldTF(1)) // first set bit
