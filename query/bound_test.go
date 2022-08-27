@@ -80,3 +80,6 @@ type boundTestCase struct {
 var boundTestData = []boundTestCase{
 	{
 		unmerged: Bounds{
+			{Start: nil, End: newBoundKey(10)},
+			{Start: newBoundKey(5), End: newBoundKey(15)},
+		},

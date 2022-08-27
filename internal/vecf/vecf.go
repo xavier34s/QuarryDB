@@ -43,3 +43,4 @@ const Int8Bias = 128
 // component bytes. A zero vector appends bias bytes (0x80, decode yields 0)
 // with scale 0.
 //
+// QuantizeInt8Norm is the same loop additionally returning Σqᵢ² over the

@@ -364,3 +364,6 @@ func TestCollQuery_Explain(t *testing.T) {
 
 		explain, err := coll.Find(result).Explain(ctx)
 		require.NoError(t, err)
+		assert.NotEmpty(t, explain.Sql)
+	})
+	t.Run("simple index", func(t *testing.T) {
