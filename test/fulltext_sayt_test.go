@@ -101,3 +101,5 @@ func TestFtsSayt_PhrasePrefix(t *testing.T) {
 	assert.Equal(t, []string{"a"}, sortedIDs(ids))
 	// A bare word analyzing to several tokens is a phrase-prefix too.
 	insertJSON(t, coll, `{"id":"f","body":"a well-known fact"}`)
+	ids, _ = ftsSaytQuery(t, coll, map[string]any{"$search": "well-kno*"})
+	assert.Equal(t, []string{"f"}, sortedIDs(ids))

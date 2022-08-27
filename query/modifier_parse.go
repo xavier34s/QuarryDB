@@ -54,3 +54,7 @@ func ParseModifier(modifier any) (Modifier, error) {
 		return m, nil
 	}
 
+	v, err := parser.Parse(modifier)
+	if err != nil {
+		return nil, err
+	}
