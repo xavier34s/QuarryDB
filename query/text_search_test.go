@@ -78,3 +78,7 @@ func TestParseTextSearch(t *testing.T) {
 			},
 		},
 		{
+			"detached ^ and * are dropped",
+			`^ east * ^* "" ^"" tokyo`,
+			[]TextClause{{Raw: "east", Op: TextShould}, {Raw: "tokyo", Op: TextShould}},
+		},

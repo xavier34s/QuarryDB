@@ -544,3 +544,5 @@ func testSavepointOverflowConcurrent(t *testing.T, seed int64) {
 	maxDocs := 30
 
 	var stop atomic.Bool
+	var wg sync.WaitGroup
+	for r := 0; r < 4; r++ {

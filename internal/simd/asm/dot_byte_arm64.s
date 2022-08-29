@@ -42,3 +42,5 @@ LBB0_3:
 	WORD $0x2e24c214 // umull	v20.8h, v16.8b, v4.8b
 	WORD $0x2e25c236 // umull	v22.8h, v17.8b, v5.8b
 	WORD $0x2e26c258 // umull	v24.8h, v18.8b, v6.8b
+	WORD $0x2e27c27a // umull	v26.8h, v19.8b, v7.8b
+	WORD $0x6e24c215 // umull2	v21.8h, v16.16b, v4.16b
