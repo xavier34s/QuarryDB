@@ -152,3 +152,4 @@ func newFtsIndex(c *collection, collName string, info IndexInfo) (*ftsIndex, err
 		for field, w := range p.Weights {
 			if !slices.Contains(info.Fields, field) {
 				return nil, errors.New("fts: Fulltext.Weights references unknown field: " + field)
+			}

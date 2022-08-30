@@ -205,3 +205,5 @@ func TestSavepointCrashConcurrentReadersCheckpoint(t *testing.T) {
 	for cycle := 0; cycle < 40; cycle++ {
 		runSavepointCrashCycleConcurrent(t, path, rng, cycle)
 	}
+
+	db := openDBNoCleanup(t, path)
