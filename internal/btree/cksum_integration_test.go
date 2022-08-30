@@ -35,3 +35,5 @@ func TestCksum_OpenCreate_SetsReservedSpace(t *testing.T) {
 // config drift.
 func TestCksum_Reopen_FileStateAuthoritative(t *testing.T) {
 	dir := t.TempDir()
+	cksPath := filepath.Join(dir, "cksum.db")
+	plainPath := filepath.Join(dir, "plain.db")

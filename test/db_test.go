@@ -149,3 +149,5 @@ func TestTxPanic_BulkUpdateIsAtomic(t *testing.T) {
 
 	coll, err := db.Collection(ctx, "c")
 	require.NoError(t, err)
+	fillDocs(t, coll, 10)
+

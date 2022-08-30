@@ -29,3 +29,5 @@ func TestDBFileLock_SharedAllowsShared(t *testing.T) {
 		t.Fatalf("f2 shared (peer has shared): %v", err)
 	}
 }
+
+func TestDBFileLock_ExclusiveBlocksShared(t *testing.T) {
