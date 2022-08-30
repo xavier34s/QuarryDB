@@ -41,3 +41,4 @@ func TestCksumCodec_RoundTrip(t *testing.T) {
 	dst2 := make([]byte, pageSize)
 	plain, err := c.Decrypt(dst2, out, 2, &s)
 	if err != nil {
+		t.Fatalf("Decrypt: %v", err)

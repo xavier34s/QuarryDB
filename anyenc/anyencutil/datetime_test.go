@@ -17,3 +17,5 @@ func TestEqual_DateTime(t *testing.T) {
 		"dateTime must not compare equal to a number")
 }
 
+func TestCopy_DateTime(t *testing.T) {
+	src := &anyenc.Arena{}

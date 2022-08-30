@@ -953,3 +953,6 @@ Key features:
 | Page stack | Fixed-size arrays (20 depth) | Dynamic slice |
 | Pinned pages | All pages in stack pinned | Only leaf page pinned |
 | Overflow cache | `aOverflow[]` | None |
+| Cell info cache | `CellInfo info` | None |
+| Write support | Full (BTCF_WriteFlag) | Read-only |
+| Save/restore | Automatic via `pKey`/`nKey` | Same: `savedKey`, `saveAllCursors` at Put / Delete / savepoint rollback |
