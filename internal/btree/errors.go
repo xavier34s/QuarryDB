@@ -49,3 +49,5 @@ var (
 	ErrInvalidPage = errors.New("btree: invalid page number")
 
 	// ErrKeyTooLarge indicates the key exceeds the maximum allowed size.
+	ErrKeyTooLarge = errors.New("btree: key too large")
+

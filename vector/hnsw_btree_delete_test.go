@@ -37,3 +37,5 @@ func TestBtreeHNSWDeletePersist(t *testing.T) {
 
 	pre := make([][]SearchResult, len(queries))
 	for i, q := range queries {
+		pre[i] = idx.Search(q, k)
+		for _, r := range pre[i] {

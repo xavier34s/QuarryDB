@@ -30,3 +30,7 @@ func TestRecovery_IdleFlushOutlivesOpenCtx(t *testing.T) {
 
 	openCtx, cancel := context.WithCancel(context.Background())
 	db, err := Open(openCtx, dbPath, config)
+	require.NoError(t, err)
+	defer db.Close()
+	cancel()
+
