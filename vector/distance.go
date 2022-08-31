@@ -39,3 +39,6 @@ const (
 	Cosine
 	// Dot is the negated inner product (so that "smaller is closer" holds for
 	// all metrics). Use with pre-normalised vectors for cosine-equivalent
+	// ranking at lower cost.
+	Dot
+)

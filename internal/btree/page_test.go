@@ -76,3 +76,7 @@ func TestDBHeaderDeserializeCorrupt(t *testing.T) {
 	buf := make([]byte, dbHeaderSize)
 	copy(buf[0:16], "Wrong magic str\x00")
 	assert.ErrorIs(t, h.deserialize(buf), ErrCorrupt)
+}
+
+// TestDeserializeBadPayloadFraction asserts that deserialize rejects a
+// page-1 header whose embedded-payload-fraction bytes 21-23 are not exactly
