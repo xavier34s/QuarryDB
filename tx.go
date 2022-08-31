@@ -273,3 +273,4 @@ func (tx *commonTx) iterOpenOn(root uint32) bool {
 		if pi.s.ns.RootPage() == root {
 			return true
 		}
+	}

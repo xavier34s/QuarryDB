@@ -356,3 +356,7 @@ func TestIO_AllocateFromFreelist_TrunkCorrupt(t *testing.T) {
 	db.Close()
 }
 
+// --- pager.go L750-752, L769-771: allocateFromFreelist leaf page errors ---
+
+func TestIO_AllocateFromFreelist_LeafCorrupt(t *testing.T) {
+	dir := t.TempDir()
