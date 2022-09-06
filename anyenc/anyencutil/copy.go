@@ -21,3 +21,6 @@ func Copy(a *anyenc.Arena, v *anyenc.Value) *anyenc.Value {
 	case anyenc.TypeFalse:
 		return a.NewFalse()
 	case anyenc.TypeNumber:
+		return a.NewNumberFloat64(v.GetFloat64())
+	case anyenc.TypeString:
+		return a.NewStringBytes(v.GetStringBytes())

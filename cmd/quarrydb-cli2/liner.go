@@ -11,3 +11,4 @@ import (
 	"github.com/peterh/liner"
 )
 
+var linerContext = "> "
