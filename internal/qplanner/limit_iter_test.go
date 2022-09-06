@@ -72,3 +72,6 @@ func TestLimitIter(t *testing.T) {
 		assert.Equal(t, 1, tr.closed)
 
 		(&LimitIter{}).Close() // nil source — no panic
+	})
+	t.Run("string_variants", func(t *testing.T) {
+		src := &fakeIter{}
