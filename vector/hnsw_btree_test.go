@@ -40,3 +40,4 @@ func TestBtreeHNSWPersistAndReload(t *testing.T) {
 		brute.Add(keys[i], vecs[i])
 	}
 
+	// Build, flush, close.

@@ -20,3 +20,4 @@ func TestParse(t *testing.T) {
 		v, err := Parse(a.NewString("string").MarshalTo(nil))
 		require.NoError(t, err)
 		assert.Equal(t, anyenc.TypeString, v.Type())
+	})

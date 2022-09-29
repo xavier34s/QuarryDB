@@ -76,3 +76,6 @@ LBB0_10:
 	LONG $0xdb57e0c5 // vxorps	%xmm3, %xmm3, %xmm3
 
 LBB0_11:
+	LONG $0x317de2c4; BYTE $0x26 // vpmovzxbd	(%rsi), %ymm4           # ymm4 = mem[0],zero,zero,zero,mem[1],zero,zero,zero,mem[2],zero,zero,zero,mem[3],zero,zero,zero,mem[4],zero,zero,zero,mem[5],zero,zero,zero,mem[6],zero,zero,zero,mem[7],zero,zero,zero
+	LONG $0xe45bfcc5             // vcvtdq2ps	%ymm4, %ymm4
+	LONG $0xb85de2c4; BYTE $0x1f // vfmadd231ps	(%rdi), %ymm4, %ymm3    # ymm3 = (ymm4 * mem) + ymm3

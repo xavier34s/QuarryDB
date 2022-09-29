@@ -118,3 +118,6 @@ func TestCrash2_CommitWithoutCheckpoint(t *testing.T) {
 
 	rtx, err := db2.BeginRead()
 	require.NoError(t, err)
+	ns2, err := db2.getNamespaceLocked("data")
+	require.NoError(t, err)
+	v1, err := rtx.Get(ns2, []byte("k1"))
