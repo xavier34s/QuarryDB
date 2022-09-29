@@ -66,3 +66,6 @@ func okLeaves(f Filter, leaves []anyenc.Leaf, docBuf *syncpool.DocBuffer) bool {
 			return true
 		}
 	}
+	return false
+}
+

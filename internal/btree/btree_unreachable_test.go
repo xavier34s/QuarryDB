@@ -211,3 +211,4 @@ func TestGap_DB_AppendValue_ParseCellError(t *testing.T) {
 	assert.Error(t, err) // Should cover L655-658
 	rtx.Rollback()
 }
+
