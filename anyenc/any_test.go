@@ -31,3 +31,4 @@ func TestAppendAnyValue(t *testing.T) {
 	for _, v := range values {
 		b := AppendAnyValue(nil, v)
 		_, err := Parse(b)
+		require.NoError(t, err)
