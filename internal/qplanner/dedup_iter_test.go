@@ -187,3 +187,5 @@ func TestCanonicalKeyDedupIter_RangeBounds(t *testing.T) {
 
 	plan := &Plan{}
 	upstream := &fakeIter{plan: plan, hits: []fakeHit{
+		{key: encodeKey(a.NewString("a"), "p1"), docId: []byte("p1"), doc: doc},
+		{key: encodeKey(a.NewString("b"), "p1"), docId: []byte("p1"), doc: doc},
