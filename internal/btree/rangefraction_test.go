@@ -35,3 +35,6 @@ func TestRangeFraction_Interpolation(t *testing.T) {
 	cur := rtx.NewCursor(ns)
 	defer cur.Close()
 
+	// Sanity: the tree is multi-level (otherwise interpolation is trivial).
+	// (512-byte pages with 2000 keys gives at least 2 levels.)
+
