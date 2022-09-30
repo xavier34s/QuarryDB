@@ -60,3 +60,6 @@ func TestFacetStage(t *testing.T) {
 	})
 	t.Run("abandoned undo stays facet-local", func(t *testing.T) {
 		// $limit finishes "mut" before $addFields' overlay of row 1 is undone;
+		// the pollution must stay in mut's private row copy.
+		got := runPipeline(t, newSliceSource(rows...), `[{"$facet": {
+			"mut": [{"$addFields": {"z": 1}}, {"$limit": 1}],

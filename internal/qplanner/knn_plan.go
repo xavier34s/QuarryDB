@@ -157,3 +157,5 @@ func buildKnnPlan(params *PlanParams) *Plan {
 			switch {
 			case c.idx != nil:
 				hintName = c.idx.Info.Name
+			case c.kind == knnPlanProbeIds:
+				hintName = pk
