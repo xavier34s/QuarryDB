@@ -30,3 +30,6 @@ func TestSentinelTracker_OnOpen(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, dirty, "should be dirty when sentinel exists")
 
+	os.Remove(sentinelPath)
+}
+
