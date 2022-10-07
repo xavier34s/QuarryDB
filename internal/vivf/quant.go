@@ -37,3 +37,7 @@ func int8RecordSize(dim int, l2 bool) int {
 	}
 	return 4 + dim
 }
+
+// encodeVecInt8 appends v's offset-binary int8 record to dst (reusing it) and
+// returns it. When l2 is set the per-vector squared norm ‖x‖² is stored too.
+func encodeVecInt8(dst []byte, v []float32, l2 bool) []byte {

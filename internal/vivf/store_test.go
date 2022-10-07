@@ -61,3 +61,7 @@ func buildStore(t testing.TB, db *btree.DB, p StoreParams, vecs [][]float32) {
 	require.NoError(t, err)
 	require.NoError(t, wtx.Commit())
 }
+
+// TestStoreSmall exercises build -> search -> insert -> delete on a real
+// in-memory btree with clustered synthetic data.
+func TestStoreSmall(t *testing.T) {

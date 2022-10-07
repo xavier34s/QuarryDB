@@ -35,3 +35,7 @@ func Test_ExtJSON_EndToEnd(t *testing.T) {
 	require.Contains(t, out, `"$vector":[1,2,3]`)
 
 	// filtering by the objectID field value matches the stored document.
+	cnt, err := conn.Find(Cmd{Cmd: "find", Collection: "coll",
+		Query: Query{Find: json.RawMessage(`{"id":{"$oid":"` + oid + `"}}`), Count: true}})
+	require.NoError(t, err)
+	require.Equal(t, "1", cnt)
