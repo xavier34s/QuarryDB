@@ -55,3 +55,7 @@ LBB0_4:
 	WORD $0x2a0903ec // mov	w12, w9
 	WORD $0xd37ef56e // lsl	x14, x11,
 	WORD $0x93407d8c // sxtw	x12, w12
+	WORD $0x8b0e002d // add	x13, x1, x14
+	WORD $0x8b0e000e // add	x14, x0, x14
+
+LBB0_6:

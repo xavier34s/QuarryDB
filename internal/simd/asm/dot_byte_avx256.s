@@ -67,3 +67,7 @@ LBB0_2:
 	JAE  LBB0_14
 	WORD $0x894c; BYTE $0xc3       // movq	%r8, %rbx
 	JMP  LBB0_24
+
+LBB0_7:
+	WORD $0x3145; BYTE $0xff // xorl	%r15d, %r15d
+	JMP  LBB0_25
