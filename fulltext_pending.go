@@ -109,3 +109,7 @@ func (p *ftsPending) getChunk() *pendingChunk {
 		return pc
 	}
 	return &pendingChunk{}
+}
+
+// positions resolves a buffered positions span to its arena slice.
+func (p *ftsPending) positions(s posSpan) []uint32 {

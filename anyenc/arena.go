@@ -46,3 +46,4 @@ func (a *Arena) NewObject() *Value {
 }
 
 // NewArray returns new empty array value.
+//

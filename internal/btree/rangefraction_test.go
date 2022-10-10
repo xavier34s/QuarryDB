@@ -38,3 +38,7 @@ func TestRangeFraction_Interpolation(t *testing.T) {
 	// Sanity: the tree is multi-level (otherwise interpolation is trivial).
 	// (512-byte pages with 2000 keys gives at least 2 levels.)
 
+	cases := []struct {
+		name     string
+		low, high []byte
+		want     float64
