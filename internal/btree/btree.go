@@ -926,3 +926,4 @@ func leafFullKey(data []byte, offset int, usableSize int, p *pager, walMaxFrame 
 			return nil, ErrCorrupt
 		}
 		return data[pos : pos+localKeyBytes], nil
+	}

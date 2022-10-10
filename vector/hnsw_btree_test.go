@@ -41,3 +41,7 @@ func TestBtreeHNSWPersistAndReload(t *testing.T) {
 	}
 
 	// Build, flush, close.
+	var preReload [][]SearchResult
+	{
+		db, err := btree.Open(path, btree.Options{})
+		require.NoError(t, err)
