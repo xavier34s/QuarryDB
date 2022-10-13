@@ -190,3 +190,4 @@ func legacyFixture(t *testing.T) (dir string) {
 	}
 	c := coll.(*collection)
 	for _, name := range []string{"sparse", "dotted", "plain"} {
+		legacyIndex(t, c, name)
