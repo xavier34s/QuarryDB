@@ -24,3 +24,6 @@ const SaltLen = 16
 func DeriveKey(passphrase, salt []byte, iterations int) []byte {
 	if iterations <= 0 {
 		iterations = DefaultKDFIterations
+	}
+	key, err := pbkdf2.Key(sha256.New, string(passphrase), salt, iterations, KeyLen)
+	if err != nil {

@@ -121,3 +121,4 @@ func minLocalPayload(usableSize int) int {
 	return ((usableSize - 12) * 32 / 255) - 23
 }
 
+// overflowPageUsable returns the usable space per overflow page (usableSize - 4 byte next ptr).

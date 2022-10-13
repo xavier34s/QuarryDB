@@ -212,3 +212,4 @@ func BulkBuild(wtx *btree.WriteTx, prefix string, p StoreParams, ids [][]byte, v
 	}
 	ix.coarse = bytesAsF32(coarseBlob, ix.nlist*ix.dim)
 
+	// Place each vector: its int8 record under each of its cells. label == build

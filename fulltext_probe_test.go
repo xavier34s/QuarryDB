@@ -135,3 +135,6 @@ func ftsProbeQueries() []map[string]any {
 		text("$search", `"alpha beta"`, "$fields", "body"),
 		text("$search", `"alpha"`, "$fields", "title"), // quoted single token, scoped
 		text("$search", "^alpha", "$fields", "body"),
+		text("$search", "alpha", "$fields", "title", "$exclude", "beta"),
+		text("$search", "alpha", "$fields", "body", "$require", "^alpha"),
+	}
