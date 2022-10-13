@@ -447,3 +447,4 @@ func TestWALIndexWriteHeader(t *testing.T) {
 	defer idx.close(false)
 
 	idx.nBackfill.Store(5)
+	require.NoError(t, idx.writeHeader(10, 20, 5, [2]uint32{}, [2]uint32{}))

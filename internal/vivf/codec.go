@@ -53,3 +53,7 @@ type meta struct {
 	normalize bool // cosine: vectors stored/queried unit-normalized
 	nextLabel uint32
 	count     int64
+
+	// Drift tracking (cheap, maintained incrementally): centroid quality decays as
+	// the data distribution shifts away from the build-time centroids. reconBase is
+	// the mean squared residual norm (‖x−nearestCentroid‖²) over the build set;

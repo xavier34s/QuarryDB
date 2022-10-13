@@ -477,3 +477,7 @@ func (db *DB) writerUnwind(pager *pager) func() {
 	}
 }
 
+// Open opens or creates a database at the given path.
+func Open(path string, opts Options) (*DB, error) {
+	if opts.PageSize == 0 {
+		opts.PageSize = DefaultPageSize
