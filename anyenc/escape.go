@@ -57,3 +57,7 @@ import "bytes"
 // appendEscaped appends s to dst, escaping every EOS byte as (EOS, 0xFF).
 // The marshal hot loops (Value.MarshalTo, marshalObject) do not call this —
 // they open-code the short-input scan to avoid call overhead per field (the
+// historical appendIgnoreEOS was small enough to inline; this isn't) and
+// fall back to appendEscapedSlow.
+func appendEscaped(dst []byte, s []byte) []byte {
+	if len(s) > 32 {

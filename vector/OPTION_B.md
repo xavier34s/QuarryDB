@@ -49,3 +49,6 @@ hostile to this:
 | variant | latency | RAM | btree gets/query |
 |---------|--------:|-----|-----------------:|
 | **A** in-memory arena | **45 541 ns** | 13.9 MiB (full) | 0 |
+| **B** paged vectors | 483 501 ns | **3.9 MiB** (topology only) | 1897 |
+| **B′** hybrid: route in RAM + page rerank | 67 838 ns | routing-slab + topology | **64** |
+
