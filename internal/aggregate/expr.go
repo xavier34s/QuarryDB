@@ -64,3 +64,7 @@ func resolveFieldPath(a *anyenc.Arena, v *anyenc.Value, path []string) *anyenc.V
 	for i, seg := range path {
 		if v.Type() != anyenc.TypeArray {
 			v = v.Get(seg)
+			if v == nil {
+				return nil
+			}
+			continue
