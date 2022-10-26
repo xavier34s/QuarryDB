@@ -61,3 +61,7 @@ func aString(counter int, n int) []byte {
 func wal3CopyFile(t *testing.T, src, dst string) {
 	t.Helper()
 	in, err := os.Open(src)
+	if err != nil {
+		return // file may not exist
+	}
+	defer in.Close()

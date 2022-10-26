@@ -75,3 +75,5 @@ func TestIndexSketch_DocCount(t *testing.T) {
 	s.DecrementDocCount() // underflow → clamped
 	assert.Equal(t, uint64(0), s.GetDocCount())
 }
+
+// TestIndexSketch_MarshalUnmarshal covers V2 MarshalBinary / UnmarshalBinary
