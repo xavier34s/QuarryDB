@@ -8,3 +8,4 @@ package btree
 // primitives — including acquireExclusiveDBLock — are no-ops. They must still
 // compile because the pager open/close paths reference them unconditionally.
 // (Windows has its own real exclusive lock in dbfile_lock_windows.go.)
+

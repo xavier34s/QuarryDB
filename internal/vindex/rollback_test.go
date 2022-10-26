@@ -51,3 +51,5 @@ func TestSearchInsideWriteTxSeesOwnInsert(t *testing.T) {
 	require.NotEmpty(t, cands)
 	require.Equal(t, rbID(999), cands[0].DocID, "in-tx search must see the tx's own insert")
 }
+
+// Hybrid-mode regression: a search inside a write tx that later rolls back must
