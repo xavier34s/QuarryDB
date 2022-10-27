@@ -64,3 +64,5 @@ LBB0_14:
 	JAE  LBB0_9
 	JMP  LBB0_11
 
+LBB0_3:
+	WORD $0xb60f; BYTE $0x0e // movzbl	(%rsi), %ecx

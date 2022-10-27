@@ -823,3 +823,5 @@ func (wi *walIndex) get(pgno, maxFrame, minFrame uint32) (uint32, error) {
 // beyond a reader's snapshot. The caller compares the result against its
 // walMaxFrame (which is bounded by mxCommitFrame from beginRead) to decide
 // whether the cached page is still valid.
+//
+// In multi-process mode this consults SHM hash exclusively (the SQLite-

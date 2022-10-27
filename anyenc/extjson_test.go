@@ -39,3 +39,7 @@ func TestExtJSON_Binary_RoundTrip(t *testing.T) {
 	assert.Equal(t, `{"b":{"$binary":"AQID"}}`, v.String())
 	v2, err := ParseJson(v.String())
 	require.NoError(t, err)
+	assert.Equal(t, []byte{1, 2, 3}, v2.GetBytes("b"))
+}
+
+func TestExtJSON_Vector_RoundTrip(t *testing.T) {

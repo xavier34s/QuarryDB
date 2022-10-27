@@ -25,3 +25,7 @@ Generated (`*.gen.json`, gitignored — never edit):
 ```sh
 go run ./docs/btree/mappings/scripts/extract_funcs          # rescan Go + C func names
 go run ./docs/btree/mappings/scripts/extract_codec_blocks   # rescan SQLCipher codec blocks
+go run ./docs/btree/mappings/scripts/mappings_diff          # triage report (optional)
+go run ./docs/btree/mappings/scripts/build_mappings         # rebuild reverse map + unmapped list
+```
+
