@@ -46,3 +46,4 @@ type LookupStage struct {
 	// resetArena: see ProjectStage.resetArena.
 	resetArena bool
 	// undoOverlay: restore the previous row's "as" slot before pulling the
+	// next one (upstream $unwind re-emits the same document).

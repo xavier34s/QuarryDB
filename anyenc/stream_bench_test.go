@@ -63,3 +63,6 @@ func BenchmarkReader(b *testing.B) {
 		b.Run(bc.name, func(b *testing.B) {
 			var src io.Reader = &repeatReader{data: enc, aligned: bc.aligned}
 			if bc.chunk > 0 {
+				src = &chunkReader{r: src, n: bc.chunk}
+			}
+			r := NewReader(src)

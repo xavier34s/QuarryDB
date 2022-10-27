@@ -100,3 +100,5 @@ type modifierRename struct {
 	fieldPath []string
 	val       []string
 }
+
+func (m modifierRename) Modify(a *anyenc.Arena, v *anyenc.Value) (result *anyenc.Value, modified bool, err error) {
