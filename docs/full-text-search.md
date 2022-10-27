@@ -139,3 +139,4 @@ the bigram phrase-prefix `"東京 京都"*`. `"`, `*` and `^` are the only inlin
 operators; an application builds `$search` from `FtsAnalyzeTerms` as the
 search-as-you-type section does, so that typed punctuation never acts as one.
 
+**A prefix is one term.** `tok*` is scored as a single term whose postings are

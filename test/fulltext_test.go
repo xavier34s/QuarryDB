@@ -147,3 +147,4 @@ func TestFtsOps_CJKSingleBigramOR(t *testing.T) {
 	fx, coll := ftsCJKColl(t)
 	defer fx.finish()
 	// A single bigram "東京" is a plain term → both j and k contain it.
+	ids, _ := collectIter(t, coll.Find(`{"$text":{"$search":"東京"}}`))

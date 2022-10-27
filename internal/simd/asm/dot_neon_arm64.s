@@ -50,3 +50,7 @@ LBB0_3:
 
 LBB0_4:
 	WORD $0x6b0a017f // cmp	w11, w10
+	WORD $0x540001ca // b.ge	.LBB0_7
+	WORD $0x2a0b03ec // mov	w12, w11
+	WORD $0x93407d4a // sxtw	x10, w10
+	WORD $0x2a0b03eb // mov	w11, w11
