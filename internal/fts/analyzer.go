@@ -55,3 +55,7 @@ type Analyzer struct {
 
 // NewAnalyzer returns a ready-to-use Analyzer.
 func NewAnalyzer() *Analyzer {
+	return &Analyzer{
+		fold:      cases.Fold(),
+		normalize: norm.NFKC,
+	}

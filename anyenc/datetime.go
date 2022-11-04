@@ -42,3 +42,4 @@ func (v *Value) DateTimeMillis() (int64, error) {
 		return 0, fmt.Errorf("value doesn't contain dateTime; it contains %s", v.Type())
 	}
 	// The parser and Arena.NewDateTimeMillis both guarantee len(v.v) == dateTimeLen.
+	return dateTimeMillisFromBytes(v.v), nil
