@@ -451,3 +451,7 @@
       {
         "file": "pager.c",
         "func": "sqlite3PagerClearCache"
+      },
+      {
+        "file": "pager.c",
+        "func": "sqlite3PagerDirectReadOk"
