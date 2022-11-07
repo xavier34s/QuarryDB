@@ -42,3 +42,5 @@ func TestAnalyze_Cyrillic(t *testing.T) {
 	assert.Equal(t, []string{"привет", "мир"}, terms(got))
 }
 
+func TestAnalyze_CaseFold(t *testing.T) {
+	// Full case folding, not ToLower: ß -> ss, full-width -> ascii via NFKC.

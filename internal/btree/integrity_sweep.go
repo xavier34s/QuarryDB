@@ -62,3 +62,4 @@ func (db *DB) CksumCodec() *cksumCodec {
 	}
 	return nil
 }
+
