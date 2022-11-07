@@ -23,3 +23,7 @@ func testAEADOnError(t *testing.T, mk func() (Codec, error)) {
 	})
 	pageSize := 4096
 	src := make([]byte, pageSize)
+	for i := range src {
+		src[i] = byte(i)
+	}
+	dst := make([]byte, pageSize)
