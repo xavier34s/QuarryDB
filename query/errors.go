@@ -23,3 +23,7 @@ type ParseError struct {
 	Source string
 	// Path locates the failure inside the input document as a dotted key
 	// path whose leaf is the offending key, e.g. "tags.$sizee",
+	// "$and.1.price.$gt", or — pipeline errors, where the leading segment is
+	// the stage index — "1.$match.a.$gt". Array positions appear as indexes.
+	// Empty when the failure concerns the top-level document itself.
+	Path string
