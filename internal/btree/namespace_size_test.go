@@ -35,3 +35,6 @@ func TestReadTx_NamespaceSize(t *testing.T) {
 		for i := 0; i < n; i++ {
 			key := []byte(fmt.Sprintf("key-%05d", i))
 			val := []byte(fmt.Sprintf("value-%05d", i))
+			require.NoError(t, tx.Put(ns, key, val))
+			wantPayload += len(key) + len(val)
+		}

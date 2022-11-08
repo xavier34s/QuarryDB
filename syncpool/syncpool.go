@@ -36,3 +36,4 @@ type DocBuffer struct {
 	Parser *anyenc.Parser
 }
 
+func (sp *SyncPool) GetDocBuf() *DocBuffer {
