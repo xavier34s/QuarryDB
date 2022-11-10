@@ -189,3 +189,6 @@ func TestModifierUnset_Modify(t *testing.T) {
 			true,
 		},
 		{
+			`{"$unset":{"key.sKey":""}}`,
+			`{"key":{"sKey":"value","a":"b"}}`,
+			`{"key":{"a":"b"}}`,

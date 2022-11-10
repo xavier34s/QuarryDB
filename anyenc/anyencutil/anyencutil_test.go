@@ -27,3 +27,6 @@ func TestEqual(t *testing.T) {
 	t.Run("not equal", func(t *testing.T) {
 		var equalList = [][2]string{
 			{`0`, `"0"`},
+			{`1`, `2`},
+			{`true`, `false`},
+			{`[0]`, `[0,1]`},

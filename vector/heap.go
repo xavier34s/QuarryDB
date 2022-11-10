@@ -45,3 +45,4 @@ func (h *cheap) push(c candidate) {
 		i = parent
 	}
 }
+

@@ -19,3 +19,5 @@ type DocResult struct {
 type DocFlatHNSW struct {
 	dict *IDDict
 	g    *FlatHNSW
+}
+
