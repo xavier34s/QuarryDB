@@ -40,3 +40,5 @@ type VectorQuerySpec struct {
 	// NeedDistances gates ONLY the Plan.Distances sidecar (Iterator.Distance()
 	// on the read verb). injectDistance is unconditional: the residual filter
 	// reads _distance from Plan.DocParsed on every verb, so gating the
+	// injection would turn a {"_distance":{"$lt":x}} residual into match-all
+	// (Comp.Ok(nil) is true for $lt against null) on Count/Update/Delete.

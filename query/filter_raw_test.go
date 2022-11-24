@@ -57,3 +57,6 @@ func TestFilterOkRawParity(t *testing.T) {
 		v, err := anyenc.ParseJson(docJSON)
 		if err != nil {
 			t.Fatalf("parse doc %s: %v", docJSON, err)
+		}
+		plain := v.MarshalTo(nil)
+		compressed, _ := v.MarshalCompressed(nil, nil)

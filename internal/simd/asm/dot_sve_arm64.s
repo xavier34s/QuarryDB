@@ -50,3 +50,5 @@ LBB0_3:
 	WORD $0x65a78241 // fmad	z1.s, p0/m, z18.s, z7.s
 	WORD $0x65a58260 // fmad	z0.s, p0/m, z19.s, z5.s
 	WORD $0x8b0c016b // add	x11, x11, x12
+	WORD $0x8b0b0183 // add	x3, x12, x11
+	WORD $0xeb09007f // cmp	x3, x9
