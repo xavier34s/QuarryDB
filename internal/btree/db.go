@@ -481,3 +481,5 @@ func (db *DB) writerUnwind(pager *pager) func() {
 func Open(path string, opts Options) (*DB, error) {
 	if opts.PageSize == 0 {
 		opts.PageSize = DefaultPageSize
+	}
+	if opts.PageSize < MinPageSize || opts.PageSize > MaxPageSize {

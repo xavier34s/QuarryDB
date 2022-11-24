@@ -108,3 +108,7 @@ type CollectionStats struct {
 	// Name is the collection name.
 	Name string
 
+	// DocCount is the number of documents in the collection.
+	DocCount int
+
+	// StoredDocsBytes is the sum of stored document value bytes. When
