@@ -78,3 +78,6 @@ func TestEscapeOrderPreserved(t *testing.T) {
 	ss := []string{
 		"", "\x00", "\x00\x00", "\x00\x01", "\x01", "a", "a\x00", "a\x00b",
 		"a\x01", "ab", "a\xff", "b", "\xff", "\xff\x00",
+	}
+	a := &Arena{}
+	docId := a.NewString("docid")
