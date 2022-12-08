@@ -19,3 +19,6 @@ var (
 	dotImpl     = dotScalar
 	l2Impl      = l2Scalar
 	dotFBImpl   = dotFloatByteScalar
+	accelerated bool
+	// acceleratedFB reports whether a SIMD float×byte kernel (not the fallback)
+	// is active. Separate from accelerated because not every arch that has a

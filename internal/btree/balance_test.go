@@ -84,3 +84,5 @@ func TestBalanceNonroot_FillFactor(t *testing.T) {
 				k := make([]byte, 4)
 				var v uint32
 				if i%2 == 0 {
+					v = uint32(i / 2)
+				} else {
