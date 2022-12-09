@@ -24,3 +24,4 @@ type queryBuilder struct {
 	filterId int
 	sortId   int
 	limit    int
+	offset   int

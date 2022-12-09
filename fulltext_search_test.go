@@ -142,3 +142,7 @@ type ftoDoc struct {
 	json string
 	toks []ftoTok // document order
 }
+
+func ftoBuildDoc(id string, vals map[string]any) ftoDoc {
+	m := map[string]any{"id": id}
+	var toks []ftoTok
