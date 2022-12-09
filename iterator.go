@@ -96,3 +96,7 @@ type planIterator struct {
 	buf        *syncpool.DocBuffer
 	qb         *queryBuilder
 	data       qplanner.CursorSource
+	dataCursor *btree.Cursor
+	docId      []byte
+	dedup      qplanner.DocDedup // lazy-allocated when upstream emits multiKey=true
+	distArena  anyenc.Arena      // _distance re-injection on the post-sort re-fetch path
