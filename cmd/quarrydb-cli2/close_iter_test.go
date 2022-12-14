@@ -37,3 +37,6 @@ func Test_CloseWithOpenIter(t *testing.T) {
 	require.NoError(t, err)
 
 	// Precondition: the paged result left an iterator (and its read tx) open.
+	require.NotNil(t, conn.lastIter, "find of >30 docs must leave a paged iterator open")
+
+	// Mimic lineClose()'s teardown order. The fix is that closeLastIter() runs
