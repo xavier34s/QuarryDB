@@ -27,3 +27,6 @@ func TestNewItem(t *testing.T) {
 // newItem is a TEST-ONLY helper that wraps a value as an item keyed by the
 // default "id" field (the pre-configurable-primary-key contract). It lets
 // low-level index/iterator tests build items without a collection. Production
+// derives keys via collection.newItem / collection.appendId, which honor the
+// per-collection primary key.
+func newItem(val *anyenc.Value) (item, error) {

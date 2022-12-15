@@ -63,3 +63,7 @@ func TestComp_VectorIsNotOrdered(t *testing.T) {
 		{"not gt on vector field", `{"v":{"$not":{"$gt":1}}}`, true},
 		{"not lt on vector field", `{"v":{"$not":{"$lt":1}}}`, true},
 		{"not gt on a scalar field is unchanged", `{"n":{"$not":{"$gt":1}}}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, err := ParseCondition(tc.cond)
+			require.NoError(t, err)

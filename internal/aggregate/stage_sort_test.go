@@ -54,3 +54,5 @@ func TestSortStage(t *testing.T) {
 			require.NoError(t, err)
 			if k == lastK {
 				assert.Greater(t, id, lastId, "stable order violated in %s", j)
+			}
+			lastK, lastId = k, id
