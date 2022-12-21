@@ -43,3 +43,4 @@ func TestPagedMatchesMemory(t *testing.T) {
 	}
 }
 
+func TestPersistReloadParity(t *testing.T) {

@@ -28,3 +28,4 @@ func (f *failingWAL) WriteAt(b []byte, off int64) (int, error) {
 	}
 	return f.File.WriteAt(b, off)
 }
+

@@ -144,3 +144,4 @@ func (q *aggQuery) checkReadOnly() error {
 }
 
 // prefixQuery compiles the pushable pipeline prefix into a regular collection
+// query and returns the remaining in-pipeline stages.
