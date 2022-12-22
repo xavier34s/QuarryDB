@@ -122,3 +122,6 @@ func (b *BtreeHNSW) load() error {
 
 	metaBytes, err := rtx.Get(b.metaNS, []byte(btreeMetaKey))
 	if errors.Is(err, btree.ErrKeyNotFound) {
+		// fresh index
+		b.flat = NewFlatHNSW(b.dim, b.metric, 0)
+		return nil

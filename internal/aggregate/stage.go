@@ -44,3 +44,6 @@ type Ctx struct {
 	RowArena *anyenc.Arena
 	Buf      *syncpool.DocBuffer
 	Mem      *MemAccount
+}
+
+// MemAccount is a coarse retained-bytes budget shared by the blocking stages
