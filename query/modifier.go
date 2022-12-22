@@ -102,3 +102,4 @@ type modifierRename struct {
 }
 
 func (m modifierRename) Modify(a *anyenc.Arena, v *anyenc.Value) (result *anyenc.Value, modified bool, err error) {
+	var oldFieldValue *anyenc.Value

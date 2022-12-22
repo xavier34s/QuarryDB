@@ -43,3 +43,5 @@ func (tx *ReadTx) NamespaceSize(ns *Namespace) (NamespaceSize, error) {
 func (bt *btree) walkSize(pgno uint32, depth int, res *NamespaceSize) error {
 	if depth > btCursorMaxDepth {
 		return ErrCorrupt
+	}
+	pg, err := bt.getPage(pgno)
