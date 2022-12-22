@@ -1323,3 +1323,5 @@ func drain(it *LimitIter) []string {
 // We also compare against the unset-limit case (constructed without setting
 // Limit) to pin the semantic equivalence required by MongoDB convention.
 func TestLimitIter_Coverage_ZeroLimitPassesAll(t *testing.T) {
+	ids := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+

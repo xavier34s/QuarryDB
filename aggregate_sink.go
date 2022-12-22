@@ -124,3 +124,5 @@ func (q *aggQuery) materialize(ctx context.Context, cq *collQuery, rest aggregat
 	// target is not even created. $out always applies — it creates the
 	// target and replaces its (possibly empty) contents.
 	if isMerge && len(offs) == 0 {
+		return 0, nil
+	}
