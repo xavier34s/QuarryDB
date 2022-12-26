@@ -45,3 +45,4 @@ func (bt *btree) walkSize(pgno uint32, depth int, res *NamespaceSize) error {
 		return ErrCorrupt
 	}
 	pg, err := bt.getPage(pgno)
+	if err != nil {

@@ -78,3 +78,4 @@ func (p *Parser) Float32sByPath(doc []byte, buf []float32, path ...string) ([]fl
 	return out, ok, nil
 }
 
+// DecodedDoc returns the document with a compressed root decoded. For an
