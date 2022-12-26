@@ -60,3 +60,5 @@ func TestFilterOkRawParity(t *testing.T) {
 		}
 		plain := v.MarshalTo(nil)
 		compressed, _ := v.MarshalCompressed(nil, nil)
+		for _, cond := range conds {
+			f := MustParseCondition(cond)

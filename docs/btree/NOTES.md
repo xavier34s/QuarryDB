@@ -956,3 +956,5 @@ Key features:
 | Cell info cache | `CellInfo info` | None |
 | Write support | Full (BTCF_WriteFlag) | Read-only |
 | Save/restore | Automatic via `pKey`/`nKey` | Same: `savedKey`, `saveAllCursors` at Put / Delete / savepoint rollback |
+| Delete during iterate | `SKIPNEXT` mechanism | Same (`cursorSkipNext`) |
+| Cursor list | `BtShared.pCursor`, every cursor | `pager.cursors`, the writer's cursors only: a reader's cursor reads a snapshot no write touches |

@@ -36,3 +36,6 @@ func newVecTier(stride int) *vecTier { return &vecTier{stride: stride} }
 
 // ensure makes the tier cover labels [0, upto), reading any missing records from
 // the :vec namespace at rtx's snapshot, and returns the backing slab. The
+// returned slice is safe to use without the lock for the duration of one search:
+// the slab only grows (it may be reallocated by a later ensure, but this slice
+// keeps pointing at a valid, immutable copy of every label it already covers).
