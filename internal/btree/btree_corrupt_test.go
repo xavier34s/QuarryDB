@@ -78,3 +78,7 @@ func TestCorruptCov_SearchInteriorPageCellCountOverflow(t *testing.T) {
 // ---- searchInteriorPage interiorCellKey error (L698-700, L710-712) ----
 // When lo==0 or lo<n, the cell data parsing fails
 
+func TestCorruptCov_SearchInteriorCellKeyError(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "test.db")
+	db, err := testOpen(t, path, Options{PageSize: 4096})

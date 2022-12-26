@@ -41,3 +41,7 @@ func (e Key) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
 	// Values alias the decoded doc and are consumed immediately by Ok.
 	fv, perr := buf.Parser.ParseOwned(raw)
 	if perr != nil {
+		return false, false
+	}
+	return e.Filter.Ok(fv, buf), true
+}
