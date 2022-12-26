@@ -33,3 +33,6 @@ func TestSentinelTracker_OnOpen(t *testing.T) {
 	os.Remove(sentinelPath)
 }
 
+func TestSentinelTracker_MarkDirty(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "test.db")

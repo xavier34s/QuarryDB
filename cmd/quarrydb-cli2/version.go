@@ -23,3 +23,6 @@ func printVersion() {
 				if dep.Replace.Version != "" {
 					quarrydbVersion = dep.Replace.Version
 				} else {
+					quarrydbVersion = "(devel)"
+				}
+			}

@@ -25,3 +25,5 @@ type queryBuilder struct {
 	sortId   int
 	limit    int
 	offset   int
+}
+
