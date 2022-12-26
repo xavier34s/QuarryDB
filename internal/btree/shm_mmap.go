@@ -153,3 +153,7 @@ func shmRegionsPerMap() int {
 // invoked. That flock is what serializes "last-client-unlink" vs. "new-
 // opener-attach": any closer that could unlink our shm file must hold DB-file
 // EXCLUSIVE, which means our pager's SHARED acquisition must have completed
+// before that closer ever unlinked — so by the time we are here, the shm
+// path→inode mapping is either fresh (closer already unlinked and we/peer
+// created a new one) or stably attached. Either way the old inode-verify
+// retry loop is obsolete — see docs/btree/NOTES.md §SHM open/

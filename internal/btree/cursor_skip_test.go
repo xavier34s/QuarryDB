@@ -45,3 +45,7 @@ func TestCursorSkip(t *testing.T) {
 		cur := newCursor(t)
 		require.NoError(t, cur.First())
 		require.True(t, cur.Valid())
+		require.NoError(t, cur.Skip(3))
+		require.True(t, cur.Valid())
+		require.Equal(t, uint32(3), keyVal(t, cur))
+	})
