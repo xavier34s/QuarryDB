@@ -47,3 +47,6 @@ func TestIDDictRoundTrip(t *testing.T) {
 }
 
 func TestDocFlatHNSWEndToEnd(t *testing.T) {
+	const (
+		dim = 32
+		n   = 1000

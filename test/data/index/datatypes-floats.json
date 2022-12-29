@@ -23,3 +23,5 @@
     {
       "name": "sort desc first",
       "sort": ["-score"],
+      "limit": 1,
+      "expectedIds": [5]

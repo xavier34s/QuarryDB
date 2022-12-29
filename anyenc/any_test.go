@@ -32,3 +32,4 @@ func TestAppendAnyValue(t *testing.T) {
 		b := AppendAnyValue(nil, v)
 		_, err := Parse(b)
 		require.NoError(t, err)
+	}
