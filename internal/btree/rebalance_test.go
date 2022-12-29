@@ -43,3 +43,5 @@ func TestRebalanceEmptyPageRemoval(t *testing.T) {
 
 	// Freed pages should be in freelist
 	assert.True(t, db.pager.header.TotalFreelistPgs > 0)
+	_ = ns
+}
