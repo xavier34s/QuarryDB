@@ -45,3 +45,7 @@ func BenchmarkObjectID_Accessor(b *testing.B) {
 // then parse via a pooled parser — the amortized-zero-alloc steady state.
 func BenchmarkObjectID_RoundTrip(b *testing.B) {
 	a := &Arena{}
+	p := &Parser{}
+	id := NewObjectID()
+	dst := make([]byte, 0, 1+objectIDLen)
+	b.ReportAllocs()

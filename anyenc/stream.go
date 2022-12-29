@@ -94,3 +94,7 @@ func (w *Writer) Write(v *Value) error {
 	}
 	if n > streamBufSize {
 		w.sinceBig = 0
+	} else {
+		w.sinceBig++
+	}
+	if len(w.buf) >= streamBufSize {
