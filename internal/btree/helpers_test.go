@@ -43,3 +43,6 @@ func putN(t *testing.T, db *DB, nsName string, n int, valSize int) {
 }
 
 // updateAll overwrites all n rows (keys 1..n) with a new value of valSize.
+func updateAll(t *testing.T, db *DB, nsName string, n int, valSize int) {
+	t.Helper()
+	tx, err := db.BeginWrite()

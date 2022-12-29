@@ -43,3 +43,4 @@ func TestCreateNamespaceLongNameOverflowCell(t *testing.T) {
 		rtx, err := db.BeginRead()
 		require.NoError(t, err)
 		v, err := rtx.Get(ns, []byte("k"))
+		require.NoError(t, err)
