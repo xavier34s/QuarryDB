@@ -44,3 +44,6 @@ const Int8Bias = 128
 // with scale 0.
 //
 // QuantizeInt8Norm is the same loop additionally returning Σqᵢ² over the
+// clamped components — callers storing ‖x‖² multiply it by scale². Two
+// concrete variants (not a flag) so the norm-free encode path pays no
+// per-component accumulation.
