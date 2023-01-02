@@ -65,3 +65,5 @@ func wal3CopyFile(t *testing.T, src, dst string) {
 		return // file may not exist
 	}
 	defer in.Close()
+	out, err := os.Create(dst)
+	require.NoError(t, err)
