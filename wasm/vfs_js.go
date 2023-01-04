@@ -37,3 +37,6 @@ func awaitIDBRequest(req js.Value) (js.Value, error) {
 	ch := make(chan struct{})
 	var result js.Value
 	var reqErr error
+
+	onSuccess := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		result = args[0].Get("target").Get("result")

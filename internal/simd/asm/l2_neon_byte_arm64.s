@@ -68,3 +68,4 @@ LBB0_4:
 	WORD $0x93407d4a // sxtw	x10, w10
 	WORD $0x2a0b03eb // mov	w11, w11
 
+LBB0_6:

@@ -68,3 +68,7 @@ type sumAcc struct {
 
 func (a *sumAcc) Step(val *anyenc.Value) error {
 	if val != nil && val.Type() == anyenc.TypeNumber {
+		a.sum += val.GetFloat64()
+	}
+	return nil
+}

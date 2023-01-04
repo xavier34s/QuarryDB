@@ -34,3 +34,4 @@ func SetVFS(vfs VFS) {
 func ResetVFS() {
 	osOpenFile = defaultOpenFile
 	osRemove = defaultRemove
+	fdatasync = defaultFdatasync
