@@ -64,3 +64,5 @@ func (o *OPFSFS) getParentAndBase(name string, createParent bool) (js.Value, str
 	if err != nil {
 		return js.Value{}, "", err
 	}
+	return parent, base, nil
+}

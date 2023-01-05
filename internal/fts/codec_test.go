@@ -51,3 +51,6 @@ func TestChunkReader_FieldTFAccessor(t *testing.T) {
 	assert.Equal(t, uint64(0b1010), r.FieldMask())
 	assert.Equal(t, uint32(0), r.FieldTF(0))
 	assert.Equal(t, uint32(4), r.FieldTF(1)) // first set bit
+	assert.Equal(t, uint32(0), r.FieldTF(2))
+	assert.Equal(t, uint32(9), r.FieldTF(3)) // second set bit
+	assert.Equal(t, uint32(13), r.TF())      // total
