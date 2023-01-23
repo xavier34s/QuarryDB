@@ -10,3 +10,4 @@ import "syscall"
 // os_unix.c:1553-1576).
 func platformEmptyFileInodeUnstable(f fileHandle) bool {
 	var st syscall.Statfs_t
+	if err := syscall.Fstatfs(int(f.Fd()), &st); err != nil {

@@ -57,3 +57,4 @@ func TestFreelistTrunkOverflow(t *testing.T) {
 		pages[i] = pg.pgno
 		p.releasePage(pg)
 	}
+
