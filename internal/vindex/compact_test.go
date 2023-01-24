@@ -52,3 +52,6 @@ func TestVindexCompact(t *testing.T) {
 	require.Equal(t, len(live), liveCnt)
 	require.Greater(t, delCnt, 0, "expected tombstones before compaction")
 	require.Greater(t, total, liveCnt, "tombstones should inflate the label space")
+
+	// Compact (its own tx). Use the returned index — the old one's handles point
+	// at the now-recreated namespaces.

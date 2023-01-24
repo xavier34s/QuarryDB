@@ -33,3 +33,7 @@ func TestDeleteNamespaceMasterRootCollapse(t *testing.T) {
 				names[i] = fmt.Sprintf(tc.pattern, i)
 			}
 			for _, name := range names {
+				tx, err := db.BeginWrite()
+				require.NoError(t, err)
+				_, err = tx.CreateNamespace(name)
+				require.NoError(t, err)

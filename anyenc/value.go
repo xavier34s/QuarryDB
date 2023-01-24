@@ -147,3 +147,5 @@ func (v *Value) AppendBytes(b []byte) ([]byte, error) {
 	} else {
 		return append(b, r...), nil
 	}
+}
+
