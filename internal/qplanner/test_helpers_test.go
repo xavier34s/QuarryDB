@@ -34,3 +34,4 @@ func openIsolatedBtree(t *testing.T, ids []string) (*btree.DB, *btree.Namespace)
 	path := filepath.Join(t.TempDir(), "isolated.db")
 	db, err := btree.Open(path, btree.Options{PageSize: 4096, CacheSize: 128, InMemory: true})
 	require.NoError(t, err)
+

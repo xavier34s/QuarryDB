@@ -35,3 +35,5 @@ func DetectVFS() string {
 	}
 
 	if hasOPFS() {
+		opfs, err := InitOPFS()
+		if err == nil {
