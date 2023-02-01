@@ -138,3 +138,7 @@ func (f *IDBFS) OpenFile(name string, flag int, perm fs.FileMode) (quarrydb.File
 	if err != nil {
 		return nil, &os.PathError{Op: "open", Path: name, Err: err}
 	}
+
+	exists := !result.IsUndefined() && !result.IsNull()
+
+	if !exists {
