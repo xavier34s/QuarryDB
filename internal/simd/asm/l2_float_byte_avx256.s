@@ -66,3 +66,6 @@ LBB0_14:
 
 LBB0_3:
 	WORD $0xb60f; BYTE $0x0e // movzbl	(%rsi), %ecx
+	LONG $0xc12afac5         // vcvtsi2ss	%ecx, %xmm0, %xmm0
+	LONG $0x0f10fac5         // vmovss	(%rdi), %xmm1                   # xmm1 = mem[0],zero,zero,zero
+	LONG $0xc05cf2c5         // vsubss	%xmm0, %xmm1, %xmm0

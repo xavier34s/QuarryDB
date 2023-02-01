@@ -44,3 +44,4 @@ func recallAtEf(t *testing.T, db interface { /*unused*/
 			if truth[id] {
 				hit++
 			}
+		}
