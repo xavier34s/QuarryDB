@@ -66,3 +66,7 @@ func (o *OPFSFS) getParentAndBase(name string, createParent bool) (js.Value, str
 	}
 	return parent, base, nil
 }
+
+// OpenFile opens (or creates) a file in OPFS and returns a sync access handle
+// wrapped as an quarrydb.File.
+func (o *OPFSFS) OpenFile(name string, flag int, perm fs.FileMode) (quarrydb.File, error) {

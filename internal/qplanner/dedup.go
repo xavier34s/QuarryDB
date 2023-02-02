@@ -41,3 +41,7 @@ func (d *DocDedup) Accept(docId []byte, multiKey bool) bool {
 	if _, dup := d.seen[string(docId)]; dup {
 		return false
 	}
+	d.seen[string(docId)] = struct{}{}
+	return true
+}
+
