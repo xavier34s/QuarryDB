@@ -226,3 +226,6 @@ func (e *ftsExec) postingTF(it fts.ChunkIterator) (tf float64, ok bool) {
 			return 0, false
 		}
 	}
+	if !e.weighted {
+		if !e.scoped {
+			return float64(it.TF()), true

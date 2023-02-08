@@ -27,3 +27,4 @@ func testAEADOnError(t *testing.T, mk func() (Codec, error)) {
 		src[i] = byte(i)
 	}
 	dst := make([]byte, pageSize)
+	var s aeadScratch
