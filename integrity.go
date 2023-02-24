@@ -31,3 +31,7 @@ const (
 	// or ChaCha20-Poly1305 mode).
 	IntegrityAEADAuthFail IntegrityErrorKind = IntegrityErrorKind(btree.IntegrityAEADAuthFail)
 )
+
+// IntegrityError describes a single per-page verification failure.
+type IntegrityError struct {
+	PageNo uint32

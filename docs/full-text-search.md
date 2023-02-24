@@ -140,3 +140,5 @@ operators; an application builds `$search` from `FtsAnalyzeTerms` as the
 search-as-you-type section does, so that typed punctuation never acts as one.
 
 **A prefix is one term.** `tok*` is scored as a single term whose postings are
+the merged postings of every vocabulary term starting with `tok`: per document
+the completions' frequencies add up, and the IDF comes from the number of

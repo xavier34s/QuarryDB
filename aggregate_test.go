@@ -198,3 +198,7 @@ func TestCollection_Aggregate_ExprMatch(t *testing.T) {
 	}
 	require.NoError(t, coll.Insert(ctx, docs...))
 
+	t.Run("filter pushed, $expr residual", func(t *testing.T) {
+		q := coll.Aggregate(`[
+			{"$match": {"cat": "c1", "$expr": {"$gt": ["$allocated", "$capacity"]}}}
+		]`)
