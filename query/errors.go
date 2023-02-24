@@ -27,3 +27,7 @@ type ParseError struct {
 	// the stage index — "1.$match.a.$gt". Array positions appear as indexes.
 	// Empty when the failure concerns the top-level document itself.
 	Path string
+	// Op is the operator whose grammar was violated, including the leading
+	// '$' (for an unknown operator: the unrecognized token itself). Empty
+	// when the failure is not tied to an operator.
+	Op string

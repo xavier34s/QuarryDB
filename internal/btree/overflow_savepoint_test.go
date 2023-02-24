@@ -119,3 +119,5 @@ func testOverflowDeepNesting(t *testing.T, seed int64) {
 		// Unwind from deepest to shallowest
 		if rng.Float64() < 0.4 {
 			require.NoError(t, tx.RollbackToSavepoint(sp2))
+			expected = expectedAtSp2
+		} else {
