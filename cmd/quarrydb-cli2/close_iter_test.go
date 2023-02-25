@@ -40,3 +40,6 @@ func Test_CloseWithOpenIter(t *testing.T) {
 	require.NotNil(t, conn.lastIter, "find of >30 docs must leave a paged iterator open")
 
 	// Mimic lineClose()'s teardown order. The fix is that closeLastIter() runs
+	// before db.Close(); without it, db.Close() never returns.
+	done := make(chan error, 1)
+	go func() {

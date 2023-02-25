@@ -51,3 +51,7 @@ func TestDocDedup_Accept_DeduplicatesMultiKeyByDocId(t *testing.T) {
 //
 // Important invariant: a scalar entry asserts "this docId will not
 // reappear in the rest of the stream". So the helper does NOT need to
+// add scalar docIds to the seen map — they're trusted to be unique by
+// the iterator that emitted them.
+func TestDocDedup_Accept_MixedStream(t *testing.T) {
+	var d DocDedup
