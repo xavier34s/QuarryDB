@@ -551,3 +551,4 @@ func TestRemaining_SeekNearFastPathFallbackNext(t *testing.T) {
 	}
 	require.NoError(t, tx.Commit())
 
+	rtx, err := db.BeginRead()
