@@ -147,3 +147,5 @@ func TestMergeCursor_TryMergeLeafLeftDirectionSmallPage(t *testing.T) {
 	bt.pager.releasePage(pg)
 
 	err = bt.tryMergeLeaf(leafPgno, path)
+	require.NoError(t, err)
+

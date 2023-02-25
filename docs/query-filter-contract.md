@@ -73,3 +73,5 @@ build per query and carry no such guarantee.
    (`$gt`/`$gte`/`$lt`/`$lte`) evaluates to `false` whenever either side is a
    packed vector — including vector-vs-vector, which is stricter than item 13's
    bracketing. `$eq` is byte equality, `$ne` its negation. The parser
+   additionally rejects an ordering op whose OPERAND is a `$vector` literal
+   (`ErrVectorNotOrderable`), which also keeps it out of `$not`. Consequence

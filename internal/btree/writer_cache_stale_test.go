@@ -39,3 +39,5 @@ func TestWriterCacheStaleAfterWALReset(t *testing.T) {
 			dbPath := filepath.Join(dir, "test.db")
 			db, err := testOpen(t, dbPath, Options{PageSize: 4096, InProcess: true})
 			require.NoError(t, err)
+			defer db.Close()
+			db.pager.wal.busyHandler = DefaultBusyTimeout(200 * time.Millisecond)
