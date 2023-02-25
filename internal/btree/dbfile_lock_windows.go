@@ -17,3 +17,6 @@ import (
 //
 // acquireExclusiveDBLock IS used: in-process mode is single-process only (heap
 // SHM is process-local), so on open it takes a non-blocking, whole-file
+// EXCLUSIVE lock via LockFileEx. A second process opening the same database is
+// rejected (mapped to ErrBusy -> ErrInProcessLocked by the caller) instead of
+// silently corrupting through a separate heap SHM. The lock is released when the

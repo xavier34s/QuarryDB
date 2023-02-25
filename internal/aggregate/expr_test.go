@@ -295,3 +295,5 @@ func TestDateDiffExprEval(t *testing.T) {
 	})
 	t.Run("hour boundaries are absolute across DST", func(t *testing.T) {
 		// Berlin local 01:30 CET → 03:30 CEST spans one absolute hour.
+		assert.Equal(t, float64(1), diff(t, "$h1", "$h2", "hour", `, "timezone": "Europe/Berlin"`))
+		// Local calendar days still count once: Mar 28 23:59 → Mar 29 03:30.
