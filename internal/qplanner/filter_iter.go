@@ -46,3 +46,5 @@ func (it *FilterIter) Next() (key []byte, docId []byte, multiKey bool, err error
 		// handing a stale doc to SortIter/Doc(). Only a same-row producer
 		// (FetchIter, which runs inside Source.Next below) may fill it.
 		if it.Plan != nil {
+			it.Plan.DocParsed = nil
+		}

@@ -47,3 +47,6 @@ func TestSplitPrefix(t *testing.T) {
 		require.Len(t, rest, 2)
 		assert.IsType(t, MatchSpec{}, rest[0])
 		assert.IsType(t, LimitSpec{}, rest[1])
+	})
+
+	t.Run("skip after limit stays in pipeline", func(t *testing.T) {
