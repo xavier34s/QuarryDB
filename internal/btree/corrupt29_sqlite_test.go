@@ -392,3 +392,6 @@ func TestSqlite_Corrupt7_2_1(t *testing.T) {
 		// Root is interior -- get right child as leaf
 		rightChild := binary.BigEndian.Uint32(data[hdrOff+8 : hdrOff+12])
 		leafStart = int(rightChild-1) * pageSize
+		leafHdrOff = leafStart
+	} else {
+		t.Fatalf("unexpected page type %d for root", pt)

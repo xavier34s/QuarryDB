@@ -91,3 +91,5 @@ func main() {
 		for _, c := range r.SQLite {
 			cCited[c] = true
 		}
+	}
+
