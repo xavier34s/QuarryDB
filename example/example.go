@@ -50,3 +50,6 @@ func main() {
 	if err = coll.Insert(ctx,
 		anyenc.MustParseJson(`{"id":3, "name": "Alex"}`),
 		anyenc.MustParseJson(`{"id":4, "name": "rob"}`),
+		anyenc.MustParseJson(`{"id":5, "name": "Paul"}`),
+	); err != nil {
+		log.Fatalf("unable to insert document: %v", err)
