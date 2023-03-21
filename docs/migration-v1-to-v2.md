@@ -108,3 +108,5 @@ func Migrate(ctx context.Context, srcPath, dstPath string) (Report, error) {
 	if err = os.Rename(tmpPath, dstPath); err != nil {
 		removeDB(tmpPath)
 		return rep, err
+	}
+	removeDB(tmpPath)

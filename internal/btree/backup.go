@@ -88,3 +88,5 @@ func (dst *DB) BackupInit(src *DB) (*Backup, error) {
 	// ~ backup.c:166–170.
 	if dst == src {
 		return nil, ErrBackupSameDB
+	}
+

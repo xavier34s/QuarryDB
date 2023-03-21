@@ -79,3 +79,6 @@ func (s *SortStage) collectAndSort(ctx *Ctx) error {
 	for rows := 1; ; rows++ {
 		v, err := s.Src.Next(ctx)
 		if err != nil {
+			return err
+		}
+		if v == nil {

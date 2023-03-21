@@ -72,3 +72,4 @@ func (a *sumAcc) Step(val *anyenc.Value) error {
 	}
 	return nil
 }
+
