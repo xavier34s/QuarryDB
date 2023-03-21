@@ -20,3 +20,7 @@ func captureStdout(t *testing.T, fn func()) string {
 	os.Stdout = w
 	done := make(chan string)
 	go func() {
+		b, _ := io.ReadAll(r)
+		done <- string(b)
+	}()
+	fn()

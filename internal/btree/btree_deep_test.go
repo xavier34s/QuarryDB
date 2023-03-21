@@ -528,3 +528,6 @@ func TestDeep_OverflowKeySearchPrefixComparison(t *testing.T) {
 	ns2, err := db.getNamespaceLocked("data")
 	require.NoError(t, err)
 
+	// Insert overflow keys with distinct prefixes so prefix comparison
+	// can determine ordering without reading overflow.
+	// Key format: "A" + padding (200 bytes), "B" + padding, etc.

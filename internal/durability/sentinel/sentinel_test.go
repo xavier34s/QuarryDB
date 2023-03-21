@@ -36,3 +36,4 @@ func TestSentinelTracker_OnOpen(t *testing.T) {
 func TestSentinelTracker_MarkDirty(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "test.db")
+	sentinelPath := dbPath + lockFileSuffix

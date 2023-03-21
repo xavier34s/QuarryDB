@@ -75,3 +75,4 @@ func newTestIndex(t testing.TB, dim int, metric Metric) (*btree.DB, *Index) {
 
 func insertAll(t testing.TB, db *btree.DB, ix *Index, vecs [][]float32) {
 	t.Helper()
+	wtx, err := db.BeginWrite()
