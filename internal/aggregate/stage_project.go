@@ -54,3 +54,7 @@ func (s *ProjectStage) String() string { return projectFieldsString("$project", 
 // consecutive rows (undoOverlay, set by Build), the original value of every
 // overlaid field is captured and rolled back before the next row is pulled:
 // otherwise a later row of the same document would evaluate its expressions
+// against the previous row's overlays instead of the stored fields.
+type AddFieldsStage struct {
+	Src    Stage
+	Fields []ProjectField

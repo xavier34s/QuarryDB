@@ -48,3 +48,7 @@ func TestQueries(t *testing.T) {
 		if !strings.HasSuffix(path, ".json") {
 			return nil
 		}
+		// Compute relative path from dataDir and strip .json extension
+		rel, err := filepath.Rel(dataDir, path)
+		if err != nil {
+			return err

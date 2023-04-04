@@ -103,3 +103,4 @@ func TestFtsSayt_PhrasePrefix(t *testing.T) {
 	insertJSON(t, coll, `{"id":"f","body":"a well-known fact"}`)
 	ids, _ = ftsSaytQuery(t, coll, map[string]any{"$search": "well-kno*"})
 	assert.Equal(t, []string{"f"}, sortedIDs(ids))
+}
