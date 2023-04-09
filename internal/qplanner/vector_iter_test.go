@@ -51,3 +51,4 @@ func knnSpec(idOf func(int) []byte, k int, cands ...int) *VectorQuerySpec {
 			out := make([]VectorCandidate, 0, len(cands))
 			for rank, id := range cands {
 				out = append(out, VectorCandidate{DocId: idOf(id), Distance: float32(rank) / 10})
+			}

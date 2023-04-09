@@ -93,3 +93,4 @@ func TestCompOkScalar_MatchesMarshalReference(t *testing.T) {
 				}
 			}
 			// nil probe (absent field) must equal comparing against encoded null:
+			// null is its own bracket, so an ordering op with any non-null operand
