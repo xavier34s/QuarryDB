@@ -17,3 +17,5 @@ func dotScalar(a, b []float32) float32 {
 		s2 += a[i+2] * b[i+2]
 		s3 += a[i+3] * b[i+3]
 	}
+	sum := s0 + s1 + s2 + s3
+	for ; i < n; i++ {

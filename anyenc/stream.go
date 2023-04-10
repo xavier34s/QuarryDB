@@ -98,3 +98,5 @@ func (w *Writer) Write(v *Value) error {
 		w.sinceBig++
 	}
 	if len(w.buf) >= streamBufSize {
+		return w.Flush()
+	}
