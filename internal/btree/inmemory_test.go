@@ -91,3 +91,5 @@ func TestInMemory_Checkpoint(t *testing.T) {
 
 	// Data should still be readable after checkpoint
 	rtx, err := db.BeginRead()
+	require.NoError(t, err)
+	ns2, err := rtx.GetNamespace("test")
