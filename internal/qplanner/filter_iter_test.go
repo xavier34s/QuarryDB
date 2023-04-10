@@ -53,3 +53,4 @@ func TestFilterIter_RejectsNonMatching(t *testing.T) {
 		require.NoError(t, err)
 		if docId == nil {
 			break
+		}

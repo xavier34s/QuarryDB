@@ -455,3 +455,7 @@
       {
         "file": "pager.c",
         "func": "sqlite3PagerDirectReadOk"
+      },
+      {
+        "file": "pager.c",
+        "func": "sqlite3PagerMaxPageCount"
