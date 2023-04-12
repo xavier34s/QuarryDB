@@ -60,3 +60,5 @@ func TestObjectID_Accessors_WrongType(t *testing.T) {
 	v := a.NewString("not an id")
 
 	_, err := v.ObjectID()
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "objectID")
