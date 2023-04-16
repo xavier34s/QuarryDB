@@ -114,3 +114,5 @@ func buildTextPlan(params *PlanParams) *Plan {
 	// by it). Count and unbounded writes are set-invariant and stream.
 	rankMode := params.Sorter == nil && !params.CountOnly &&
 		(params.Limit > 0 || params.Offset > 0 || spec.NeedScores)
+
+	probeDocCost := CostFtsProbeDoc + stats.ProbeTerms*CostFtsProbeTerm

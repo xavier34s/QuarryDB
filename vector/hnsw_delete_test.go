@@ -37,3 +37,4 @@ func TestDeleteExcludesFromResults(t *testing.T) {
 	}
 }
 
+func TestDeleteRecallHoldsThenCompact(t *testing.T) {
