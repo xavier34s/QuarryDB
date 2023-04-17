@@ -28,3 +28,5 @@ var qpPerf struct {
 	indexYields    atomic.Uint64
 	indexNextNs    atomic.Uint64
 
+	fetchNextCalls atomic.Uint64
+	fetchYields    atomic.Uint64

@@ -29,3 +29,4 @@ import (
 // PENDING exist in SQLite to support rollback-journal mode and don't apply
 // here.
 
+// acquireSharedDBLock takes a non-blocking shared flock on fd. Returns
