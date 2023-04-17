@@ -24,3 +24,7 @@ func captureStdout(t *testing.T, fn func()) string {
 		done <- string(b)
 	}()
 	fn()
+	os.Stdout = orig
+	require.NoError(t, w.Close())
+	return <-done
+}

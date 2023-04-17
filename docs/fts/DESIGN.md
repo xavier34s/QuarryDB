@@ -85,3 +85,6 @@ We use **bounded chunks**: group a term's postings into fixed blocks of
 ```
 key   = anyenc.Tuple(term, IntDocID / 128)
 value = [ version, <per-doc records...> ]
+        per-doc record = DocIdDelta(varint), TF(varint), PosDelta1(varint), ...
+```
+
