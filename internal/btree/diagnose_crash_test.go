@@ -77,3 +77,6 @@ func TestDiagnoseCrashCorruption(t *testing.T) {
 
 	// Create a read-only btree for the docs namespace
 	bt := &btree{
+		pager:       db.pager,
+		rootPage:    docsNs.RootPage(),
+		walMaxFrame: maxFrame,

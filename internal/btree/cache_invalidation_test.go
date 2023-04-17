@@ -117,3 +117,5 @@ func TestCacheInvalidation_SchemaCookie(t *testing.T) {
 	require.NoError(t, err)
 	_, err = wtx.CreateNamespace("newcollection")
 	require.NoError(t, err)
+	wtx.MarkSchemaChanged()
+	wtx.MarkDataChanged()
