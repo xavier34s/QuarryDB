@@ -54,3 +54,7 @@ bytes of page 1 (the SQLite-format DB header) as a plaintext prefix
 and only passes `src[100:]` to the codec. So:
 
 - Pages 2+: hash range is `[0..pageSize-16]`.
+- Page 1:   hash range is `[100..pageSize-16]`.
+
+**The first 100 bytes of page 1 are NOT covered by the per-page
+checksum.** SQLite-format invariants there (magic bytes, page-size

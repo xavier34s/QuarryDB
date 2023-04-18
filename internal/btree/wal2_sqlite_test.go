@@ -62,3 +62,4 @@ func TestSqlite_WAL2_7(t *testing.T) {
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "test.db")
 	walPath := dbPath + "-wal"
+
