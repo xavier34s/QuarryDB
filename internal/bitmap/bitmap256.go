@@ -17,3 +17,5 @@ func (v Bitmap256) Clear(pos uint8) Bitmap256 {
 	return v
 }
 
+// Get returns the bit value at position pos.
+func (v Bitmap256) Get(pos uint8) bool {

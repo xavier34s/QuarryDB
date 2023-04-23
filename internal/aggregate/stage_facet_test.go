@@ -63,3 +63,5 @@ func TestFacetStage(t *testing.T) {
 		// the pollution must stay in mut's private row copy.
 		got := runPipeline(t, newSliceSource(rows...), `[{"$facet": {
 			"mut": [{"$addFields": {"z": 1}}, {"$limit": 1}],
+			"raw": [{"$project": {"id": 1, "z": {"$ifNull": ["$z", "none"]}}}]
+		}}]`, Limits{})
