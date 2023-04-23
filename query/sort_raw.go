@@ -29,3 +29,6 @@ func (s *SortField) AppendKeyRaw(k anyenc.Tuple, doc []byte, buf *syncpool.DocBu
 	raw, exact, err := buf.Parser.RawByPathChecked(doc, s.Path...)
 	if err != nil || !exact {
 		return k, false
+	}
+	// An absent path appends TypeNull via the nil Value, exactly like
+	// v.Get(...) returning nil on the parsed-document path. A leaf ARRAY is

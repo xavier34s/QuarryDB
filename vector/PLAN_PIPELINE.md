@@ -65,3 +65,4 @@ index; it only exists for vector queries.
 ## A. Detection (CBO stage, in `query.go` where vindexes are known)
 
 Vector indexes live in `collection.vindexes` (not in qplanner). `Find().Iter()`
+(`query.go:116`) already loads indexes and builds `PlanParams`. Add a pre-plan
