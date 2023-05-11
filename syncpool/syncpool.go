@@ -37,3 +37,4 @@ type DocBuffer struct {
 }
 
 func (sp *SyncPool) GetDocBuf() *DocBuffer {
+	buf := sp.pool.Get().(*DocBuffer)
