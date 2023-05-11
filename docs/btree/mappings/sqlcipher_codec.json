@@ -57,3 +57,6 @@
     "code": [],
     "note": "pager_playback_one_page — re-encrypt sub-journal page before writing to DB file (only when jrnlEnc==0, i.e. in-memory sub-journal). No port: quarrydb has no sub-journal. See pager.c:2368-2372."
   },
+  "pager.c:2522-2528": {
+    "code": [],
+    "note": "pager_playback_one_page — backup hand-off during journal playback: decrypt-then-re-encrypt around sqlite3BackupUpdate when journal data was already encrypted. No port: quarrydb has no rollback-journal playback path. Backup is implemented separately (backup.go) and uses the writer's own page cache, where pages are already plaintext."
