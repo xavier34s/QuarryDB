@@ -99,3 +99,6 @@ type Config struct {
 	// this flag (disabling AEAD verification would return attacker-
 	// controlled plaintext, defeating the cipher).
 	ContinueOnIntegrityError bool
+
+	// MmapSize enables mmap-backed reads of the database file up to the
+	// given byte limit. Zero (default) disables mmap — reads use pread

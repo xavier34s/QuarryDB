@@ -87,3 +87,5 @@ func TestEncryption_MissingPassphraseFails(t *testing.T) {
 			KDFIterations: 1000,
 		},
 	}
+	db, err := Open(context.Background(), path, cfg)
+	require.NoError(t, err)
