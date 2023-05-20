@@ -312,3 +312,6 @@ func TestCollection_EnsureIndex(t *testing.T) {
 		require.NoError(t, coll.EnsureIndex(ctx, idx))
 		require.NoError(t, coll.EnsureIndex(ctx, idx))
 	})
+}
+
+func TestCollection_DropIndex(t *testing.T) {

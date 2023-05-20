@@ -67,3 +67,4 @@ func wal3CopyFile(t *testing.T, src, dst string) {
 	defer in.Close()
 	out, err := os.Create(dst)
 	require.NoError(t, err)
+	defer out.Close()

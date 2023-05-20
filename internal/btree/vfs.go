@@ -9,3 +9,5 @@ type File interface {
 	Stat() (os.FileInfo, error)
 	Truncate(size int64) error
 	Sync() error
+	Fd() uintptr
+	Close() error
