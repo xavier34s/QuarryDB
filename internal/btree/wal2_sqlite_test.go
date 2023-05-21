@@ -63,3 +63,4 @@ func TestSqlite_WAL2_7(t *testing.T) {
 	dbPath := filepath.Join(dir, "test.db")
 	walPath := dbPath + "-wal"
 
+	// --- wal2-7.1.1 (lines 791-799) ---

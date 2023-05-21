@@ -235,3 +235,4 @@ func TestAnd(t *testing.T) {
 // conjuncts on "a" yield just the first, [5, <number-bracket-end>), a superset a
 // FilterIter trims.
 func TestAndIndexBounds_SameFieldOverApprox(t *testing.T) {
+	f, err := ParseCondition(`{"$and":[{"a":{"$gte":5}},{"a":{"$lte":10}}]}`)
