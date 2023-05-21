@@ -27,3 +27,4 @@ quarrydb-tests `results/dist-runs/`, findings in PERF-1..3.
    degrades 3.7x, IVF-PQ 2x). Sort-by-other-field similar (~8.7 ms).
    TODO: investigate filtered over-fetch strategy for IVF-SQ (adaptive probe
    widening? push the residual predicate into the cell scan? brute-force
+   fallback below a selectivity threshold?). This is the main blocker for

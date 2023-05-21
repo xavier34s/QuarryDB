@@ -214,3 +214,6 @@ func TestResolve_ReaderBetweenCommitAndEpoch(t *testing.T) {
 		assert.NotZero(t, *loads, "the reader trusted a head of a generation it is not in")
 		assert.Equal(t, before.gen+1, dbi.epoch.Load().gen, "the cookie is another process's")
 		assert.Equal(t, after.known, dbi.epoch.Load().known)
+		assert.True(t, head == c.cur(), "the first reader of the generation confirmed the committed head")
+		assert.Equal(t, before.gen+1, c.cur().gen.Load())
+	})
