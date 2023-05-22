@@ -29,3 +29,7 @@ func (f *failingWAL) WriteAt(b []byte, off int64) (int, error) {
 	return f.File.WriteAt(b, off)
 }
 
+// A write transaction that ends in the pager's error state — its commit's
+// WAL write fails — ends its cursors and forgets them: the next write
+// transaction's writes save none of them.
+func TestCursorSave_FailedCommitForgetsCursors(t *testing.T) {

@@ -11,3 +11,5 @@ ifeq ($(CGO_ENABLED), 0)
 else
 	TAGS:=
 endif
+
+build:

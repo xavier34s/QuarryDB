@@ -28,3 +28,5 @@ func TestArena_Reset(t *testing.T) {
 	wg.Add(n)
 	for range n {
 		go func() {
+			defer wg.Done()
+			for range 100 {
