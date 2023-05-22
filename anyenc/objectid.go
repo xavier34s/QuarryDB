@@ -48,3 +48,4 @@ func NewObjectIDFromTimestamp(timestamp time.Time) ObjectID {
 	copy(b[4:9], processUnique[:])
 	putObjectIDUint24(b[9:12], atomic.AddUint32(&objectIDCounter, 1))
 	return b
+}
