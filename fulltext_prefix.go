@@ -85,3 +85,4 @@ func (e *ftsExec) scorePrefixUnion(stem string, reqBit uint64) error {
 	if n == 0 {
 		return nil
 	}
+	df := uint64(n)

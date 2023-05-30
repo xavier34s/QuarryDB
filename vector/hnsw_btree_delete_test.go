@@ -39,3 +39,4 @@ func TestBtreeHNSWDeletePersist(t *testing.T) {
 	for i, q := range queries {
 		pre[i] = idx.Search(q, k)
 		for _, r := range pre[i] {
+			require.False(t, del[r.Key], "deleted key in results before reload")
