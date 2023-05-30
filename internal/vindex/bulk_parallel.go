@@ -157,3 +157,4 @@ type pBuilder struct {
 
 	repairEf int
 
+	entryMu sync.Mutex

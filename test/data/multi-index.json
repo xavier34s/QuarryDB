@@ -25,3 +25,6 @@
       "cond": {"score": 10},
       "expectedIds": [1, 3, 5, 8]
     },
+    {
+      "cond": {"score": 10, "age": {"$gt": 30}},
+      "expectedIds": [5, 8]

@@ -159,3 +159,5 @@ func buildKnnPlan(params *PlanParams) *Plan {
 				hintName = c.idx.Info.Name
 			case c.kind == knnPlanProbeIds:
 				hintName = pk
+			}
+			for _, h := range params.IndexHints {
