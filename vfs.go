@@ -15,3 +15,4 @@ var (
 type File = btree.File
 type VFS = btree.VFS
 
+// SetVFS replaces OS-level operations. Panics unless built with -tags vfs

@@ -26,3 +26,7 @@ func TestDeriveKey_DifferentSaltDifferentKey(t *testing.T) {
 		t.Fatalf("different salts produced same key")
 	}
 }
+
+func TestDeriveKey_IterationMatters(t *testing.T) {
+	pass := []byte("pw")
+	salt := bytes.Repeat([]byte{1}, 16)
