@@ -58,3 +58,4 @@ func TestFreelistTrunkOverflow(t *testing.T) {
 		p.releasePage(pg)
 	}
 
+	// Free all

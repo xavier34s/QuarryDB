@@ -344,3 +344,6 @@ func TestPcacheFetchMovesFromLRU(t *testing.T) {
 	assert.Equal(t, 1, pc.nRecyclable)
 
 	// Fetching should remove from LRU
+	pg2 := pc.fetch(1)
+	assert.NotNil(t, pg2)
+	assert.Equal(t, 0, pc.nRecyclable)
