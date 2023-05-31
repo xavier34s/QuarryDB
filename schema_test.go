@@ -217,3 +217,6 @@ func TestResolve_ReaderBetweenCommitAndEpoch(t *testing.T) {
 		assert.True(t, head == c.cur(), "the first reader of the generation confirmed the committed head")
 		assert.Equal(t, before.gen+1, c.cur().gen.Load())
 	})
+}
+
+// A version is not trusted between two cookies at which it merely checks out
