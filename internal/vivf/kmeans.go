@@ -48,3 +48,5 @@ func kmeans(data [][]float32, k, iters int, seed int64, kpp bool) (cents [][]flo
 			for d, v := range x {
 				s[d] += float64(v)
 			}
+		}
+		for c := 0; c < k; c++ {

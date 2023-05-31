@@ -25,3 +25,6 @@ func newJs() (*js, error) {
 
 type js struct {
 	otto *otto.Otto
+}
+
+func (j *js) init() (err error) {
