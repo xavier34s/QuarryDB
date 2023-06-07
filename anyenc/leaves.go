@@ -64,3 +64,7 @@ func (v *Value) GetLeaf(path ...string) (leaf *Value, single bool) {
 			if !ok {
 				return nil, false
 			}
+			if n < 0 || n >= len(v.a) {
+				return nil, true
+			}
+			if i == len(path)-1 {

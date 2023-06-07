@@ -142,3 +142,6 @@ search-as-you-type section does, so that typed punctuation never acts as one.
 **A prefix is one term.** `tok*` is scored as a single term whose postings are
 the merged postings of every vocabulary term starting with `tok`: per document
 the completions' frequencies add up, and the IDF comes from the number of
+documents holding *any* completion. A rare completion therefore never outweighs
+a common one (`mario ka*` ranks "Mario Kart 64" with "Mario Kart", not behind a
+document with the rare word "kanzenban"), and a document is scored once per

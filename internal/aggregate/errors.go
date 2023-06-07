@@ -12,3 +12,4 @@ import (
 // ParseError is freshly allocated at its failure site, other error types pass
 // through unchanged.
 func atPath(err error, seg string) error {
+	var pe *query.ParseError
