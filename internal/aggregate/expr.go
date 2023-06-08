@@ -68,3 +68,7 @@ func resolveFieldPath(a *anyenc.Arena, v *anyenc.Value, path []string) *anyenc.V
 				return nil
 			}
 			continue
+		}
+		if n, numeric := anyenc.ParseIndexSegment(seg); numeric {
+			arr, _ := v.Array()
+			if n < 0 || n >= len(arr) {
