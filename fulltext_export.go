@@ -11,3 +11,4 @@ import "github.com/xavier34s/QuarryDB/v2/internal/fts"
 // terms in token order — the terms a $text clause over the same text would
 // match. An application builds search-as-you-type queries with it: split the
 // typed string, quote the terms as one phrase and put a * after the closing
+// quote (the last word is a prefix stem), with ^ in front for "starts with".
