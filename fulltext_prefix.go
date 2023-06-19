@@ -86,3 +86,6 @@ func (e *ftsExec) scorePrefixUnion(stem string, reqBit uint64) error {
 		return nil
 	}
 	df := uint64(n)
+	if seen != nil {
+		df = seen.count()
+	}

@@ -4,3 +4,4 @@
 # ralphex progress logs
 .ralphex/progress/
 
+# generated mapping artifacts — produced by scripts/extract_funcs and scripts/build_mappings
