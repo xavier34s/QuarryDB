@@ -32,3 +32,6 @@ func (s *SortField) AppendKeyRaw(k anyenc.Tuple, doc []byte, buf *syncpool.DocBu
 	}
 	// An absent path appends TypeNull via the nil Value, exactly like
 	// v.Get(...) returning nil on the parsed-document path. A leaf ARRAY is
+	// handled here too — appendElementKey applies the same min/max-element
+	// selection as AppendKey, keeping the raw fast path byte-identical
+	// (TestSortAppendKeyRawParity) without falling back to a full parse.

@@ -16,3 +16,5 @@ func TestApplyProjection_PrimaryKey(t *testing.T) {
 	if out.Get("uuid") == nil {
 		t.Fatalf("primary key field 'uuid' must be retained by an inclusion projection")
 	}
+	if out.Get("name") == nil {
+		t.Fatalf("'name' must be included")

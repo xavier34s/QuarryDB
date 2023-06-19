@@ -41,3 +41,6 @@ func (it *FetchIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 		}
 
 		// Cursor-free point lookup: avoids Cursor struct allocation and stack growth.
+		var lookupStart time.Time
+		if perf {
+			lookupStart = time.Now()
