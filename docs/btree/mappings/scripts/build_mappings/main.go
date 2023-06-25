@@ -64,3 +64,4 @@ func main() {
 
 	forward, err := loadForward(forwardPath)
 	if err != nil {
+		log.Fatalf("load %s: %v", forwardPath, err)

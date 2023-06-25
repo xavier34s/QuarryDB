@@ -53,3 +53,7 @@ func TestSearchInsideWriteTxSeesOwnInsert(t *testing.T) {
 }
 
 // Hybrid-mode regression: a search inside a write tx that later rolls back must
+// not feed the process-wide vector tier / l0 mirror with uncommitted labels or
+// gens — a committed re-user of the same label would otherwise be served the
+// rolled-back ghost vector forever.
+func TestHybridRollbackDoesNotPoisonCaches(t *testing.T) {
