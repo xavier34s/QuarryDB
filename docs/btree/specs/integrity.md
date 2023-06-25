@@ -58,3 +58,4 @@ and only passes `src[100:]` to the codec. So:
 
 **The first 100 bytes of page 1 are NOT covered by the per-page
 checksum.** SQLite-format invariants there (magic bytes, page-size
+sanity, salt, etc.) are validated separately by `dbHeader.deserialize`

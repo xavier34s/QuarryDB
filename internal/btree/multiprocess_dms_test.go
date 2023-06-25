@@ -54,3 +54,4 @@ func TestMultiProcessDMSLiveAttachDoesNotTruncate(t *testing.T) {
 		require.NoError(t, err)
 		ns, err := wtx.GetNamespace("t1")
 		require.NoError(t, err)
+		require.NoError(t, wtx.Put(ns, []byte("child-row"), []byte("from-child")))
