@@ -45,3 +45,6 @@ func TestMDDataset(t *testing.T) {
 	for i := 0; i < qRecall; i++ {
 		truth[i] = brute.Search(queries[i], k)
 	}
+	for _, ef := range []int{64, 128, 256} {
+		g.EfSearch = ef
+		var recall float64

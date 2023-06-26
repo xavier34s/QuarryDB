@@ -13,3 +13,6 @@ package asm
 
 // Experiment with inlining and flattening the L2Squared distancer.
 // Theoretically, this should be faster than the loop version for small vectors
+// - it avoids the loop overhead
+// - it eliminates the bounds check by reversing the iteration
+// - it allows dot2, dot4 and dot6 to be inlined (the other ones are too large)

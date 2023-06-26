@@ -16,3 +16,6 @@ type File = btree.File
 type VFS = btree.VFS
 
 // SetVFS replaces OS-level operations. Panics unless built with -tags vfs
+// or GOOS=js GOARCH=wasm.
+func SetVFS(vfs VFS) { btree.SetVFS(vfs) }
+

@@ -18,3 +18,5 @@ var (
 var longFlagNames = map[string]bool{
 	"exec":    true,
 	"version": true,
+	"help":    true,
+}
