@@ -44,3 +44,4 @@ func TestAESCodec_RoundTrip(t *testing.T) {
 	if len(ct) != pageSize {
 		t.Fatalf("ciphertext length = %d, want %d", len(ct), pageSize)
 	}
+	// Plaintext must not equal ciphertext (sanity).

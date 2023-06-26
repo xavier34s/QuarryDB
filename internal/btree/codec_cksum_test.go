@@ -44,3 +44,4 @@ func TestCksumCodec_RoundTrip(t *testing.T) {
 		t.Fatalf("Decrypt: %v", err)
 	}
 	if !bytes.Equal(plain[:pageSize-16], src[:pageSize-16]) {
+		t.Fatal("Decrypt body mismatch")

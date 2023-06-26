@@ -71,3 +71,6 @@ func TestController_StartStop(t *testing.T) {
 			flushCalled.Store(true)
 			return nil
 		},
+	})
+
+	err := controller.Start()
