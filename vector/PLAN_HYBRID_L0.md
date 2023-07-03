@@ -76,3 +76,7 @@ hazards the sketch never has:
 1. **Mirror ahead of the snapshot.** Labels are allocated monotonically; `:vec` records are
    written when a node is inserted. If a reader at btree snapshot `V` consults a mirror that
    already contains an edge to a label inserted at `V+1`, then `vecOf(thatLabel)` does a
+   `:vec` read **that misses in snapshot `V`** → error / wrong result. A long-lived read tx
+   in a process that is also writing is the canonical trigger.
+2. **Mirror behind the snapshot.** Missing recent edges → silent recall loss (no error, just
+   worse results). Less dangerous than (1) but still a correctness-of-quality bug.
