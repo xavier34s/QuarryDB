@@ -19,3 +19,5 @@ func TestBuildIdentity(t *testing.T) {
 	vecs := randVecs(20, dim, 7)
 	ids := make([][]byte, len(vecs))
 	for i := range ids {
+		ids[i] = docID(i)
+	}

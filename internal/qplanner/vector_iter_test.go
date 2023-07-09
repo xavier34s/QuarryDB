@@ -53,3 +53,5 @@ func knnSpec(idOf func(int) []byte, k int, cands ...int) *VectorQuerySpec {
 				out = append(out, VectorCandidate{DocId: idOf(id), Distance: float32(rank) / 10})
 			}
 			return out, nil
+		},
+	}
