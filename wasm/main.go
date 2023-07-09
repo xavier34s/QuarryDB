@@ -30,3 +30,7 @@ func main() {
 
 	if err := runSmoke(); err != nil {
 		errf(fmt.Sprintf("quarrydb wasm smoke FAILED (backend=%s): %v", backend, err))
+	} else {
+		logf(fmt.Sprintf("quarrydb wasm smoke ok, backend=%s", backend))
+	}
+

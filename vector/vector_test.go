@@ -39,3 +39,4 @@ func recallAt(approx, truth []SearchResult) float64 {
 		if want[r.Key] {
 			hit++
 		}
+	}
