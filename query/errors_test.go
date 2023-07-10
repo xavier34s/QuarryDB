@@ -86,3 +86,6 @@ func TestParseError(t *testing.T) {
 			json: `{"$eq":1}`,
 			wantPath: "$eq", wantOp: "$eq",
 			wantReason: "operator $eq is not valid at the top level",
+		},
+		{
+			name: "top-level operator in field position",

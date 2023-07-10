@@ -1058,3 +1058,5 @@ func TestAudit09_EnsureIndexBackfill_MultiKeyOnly(t *testing.T) {
 		assert.NotZerof(t, e.Value[0]&qplanner.IndexEntryFlagMultiKey,
 			"entry %d: multi-key flag bit must be SET for array-doc entry", i)
 	}
+}
+
