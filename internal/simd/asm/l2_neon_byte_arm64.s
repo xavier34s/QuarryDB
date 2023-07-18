@@ -69,3 +69,5 @@ LBB0_4:
 	WORD $0x2a0b03eb // mov	w11, w11
 
 LBB0_6:
+	WORD $0x3ceb6804 // ldr	q4, [x0, x11]
+	WORD $0x3ceb6825 // ldr	q5, [x1, x11]

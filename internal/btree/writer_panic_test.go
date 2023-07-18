@@ -70,3 +70,4 @@ func testWriterPanicReleasesLocks(t *testing.T, finish func(tx *WriteTx) error) 
 	case <-time.After(10 * time.Second):
 		t.Fatal("DEADLOCK: the writer locks leaked through the panic")
 	}
+
