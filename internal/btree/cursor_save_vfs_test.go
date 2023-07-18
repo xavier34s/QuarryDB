@@ -33,3 +33,4 @@ func (f *failingWAL) WriteAt(b []byte, off int64) (int, error) {
 // WAL write fails — ends its cursors and forgets them: the next write
 // transaction's writes save none of them.
 func TestCursorSave_FailedCommitForgetsCursors(t *testing.T) {
+	var wal *failingWAL

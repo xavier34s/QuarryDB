@@ -101,3 +101,6 @@ func TestSortIter_FallbackFetch(t *testing.T) {
 	sort, err := query.ParseSort("id")
 	require.NoError(t, err)
 
+	it := &SortIter{
+		Source: source,
+		Data:   &CursorSource{Tx: rtx, Ns: ns},

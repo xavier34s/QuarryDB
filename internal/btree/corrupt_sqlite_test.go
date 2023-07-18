@@ -200,3 +200,5 @@ func TestSqlite_Corrupt_2_GarbageOverwrite(t *testing.T) {
 			if panicked != nil {
 				_ = db.Close()
 				t.Fatalf("panic during IntegrityCheck at offset %d: %v", i, panicked)
+			}
+
