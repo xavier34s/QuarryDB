@@ -41,3 +41,5 @@ func TestCopy(t *testing.T) {
 		a := &anyenc.Arena{}
 		cp := Copy(a, orig)
 		assert.True(t, Equal(orig, cp))
+	})
+
