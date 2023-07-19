@@ -51,3 +51,5 @@ func TightIndexBounds(f Filter, fieldName string) (bounds Bounds, empty bool) {
 		if cond, sub, ok := t.elemMatchSubField(fieldName); ok {
 			return TightIndexBounds(cond, sub)
 		}
+		return nil, false
+	case And:

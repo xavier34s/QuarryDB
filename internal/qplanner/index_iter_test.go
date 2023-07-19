@@ -275,3 +275,4 @@ func TestIndexIter_Reverse_EndPastLastKey(t *testing.T) {
 	}
 	defer it.Close()
 	var got []string
+	for {

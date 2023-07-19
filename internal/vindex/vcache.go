@@ -43,3 +43,5 @@ type vecCache struct {
 // mask instead of integer division/modulo (it runs on every cache hit).
 const (
 	vecCacheBlockVecs  = 256 // vectors per arena block (1 << shift)
+	vecCacheBlockShift = 8
+	vecCacheBlockMask  = vecCacheBlockVecs - 1
