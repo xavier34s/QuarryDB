@@ -145,3 +145,6 @@ func (q *aggQuery) checkReadOnly() error {
 
 // prefixQuery compiles the pushable pipeline prefix into a regular collection
 // query and returns the remaining in-pipeline stages.
+func (q *aggQuery) prefixQuery(ctx context.Context) (*collQuery, aggregate.Pipeline, error) {
+	prefix, rest := aggregate.SplitPrefix(q.pipeline)
+	if err := q.validateInPipelineStages(ctx, rest); err != nil {

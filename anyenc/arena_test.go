@@ -30,3 +30,6 @@ func TestArena_Reset(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for range 100 {
+				a := ap.Get()
+				a.Reset()
+				res := testObject(a)
