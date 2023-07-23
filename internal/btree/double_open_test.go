@@ -94,3 +94,5 @@ func TestMmap_RefusedSameProcessOpenLeavesLiveShmIntact(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "live.db")
 	db, err := testOpen(t, path, Options{DisableAutoCheckpoint: true})
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	shmPath := path + "-wal-shm"

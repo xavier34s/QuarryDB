@@ -50,3 +50,7 @@ func TestMultiProcessWALCorruption(t *testing.T) {
 	require.NoError(t, err)
 
 	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns, err := tx.CreateNamespace("test")
+	require.NoError(t, err)
+	require.NoError(t, tx.Put(ns, []byte("parent-1"), []byte("value-parent-1")))
