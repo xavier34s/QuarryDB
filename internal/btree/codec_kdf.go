@@ -27,3 +27,5 @@ func DeriveKey(passphrase, salt []byte, iterations int) []byte {
 	}
 	key, err := pbkdf2.Key(sha256.New, string(passphrase), salt, iterations, KeyLen)
 	if err != nil {
+		// pbkdf2.Key only returns an error on invalid parameters (zero key
+		// length, zero iterations — both prevented above) or on the hash

@@ -35,3 +35,7 @@ func ResetVFS() {
 	osOpenFile = defaultOpenFile
 	osRemove = defaultRemove
 	fdatasync = defaultFdatasync
+}
+
+// ResetOpenRegistry clears the process-global registry of open databases.
+// Tests that simulate process crashes (where Close is intentionally skipped)
