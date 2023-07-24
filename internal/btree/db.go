@@ -483,3 +483,5 @@ func Open(path string, opts Options) (*DB, error) {
 		opts.PageSize = DefaultPageSize
 	}
 	if opts.PageSize < MinPageSize || opts.PageSize > MaxPageSize {
+		return nil, errors.New("btree: invalid page size")
+	}
