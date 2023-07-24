@@ -137,3 +137,6 @@ func TestSqlite_Savepoint7_3(t *testing.T) {
 				for j := 4; j < 804; j++ {
 					val[j] = '*'
 				}
+				require.NoError(t, tx.Put(ns, key, val))
+			}
+

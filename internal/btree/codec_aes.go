@@ -48,3 +48,5 @@ func NewAESCodec(key []byte) (Codec, error) {
 	if err != nil {
 		return nil, fmt.Errorf("btree: aes.NewCipher: %w", err)
 	}
+	aead, err := cipher.NewGCM(block)
+	if err != nil {
