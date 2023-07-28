@@ -21,3 +21,5 @@ type scratchPool[T any] struct {
 	clearOnPut bool
 }
 
+// take removes and returns a reusable slice (length 0) whose capacity is
+// >= minCap. Returns nil if none qualifies — the caller then allocates its

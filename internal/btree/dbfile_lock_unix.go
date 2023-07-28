@@ -30,3 +30,7 @@ import (
 // here.
 
 // acquireSharedDBLock takes a non-blocking shared flock on fd. Returns
+// ErrBusy if another process holds exclusive on the same file.
+func acquireSharedDBLock(fd fileHandle) error {
+	return flockNB(fd, syscall.LOCK_SH)
+}
