@@ -46,3 +46,5 @@ func (h *cheap) push(c candidate) {
 	}
 }
 
+func (h *cheap) peek() candidate { return h.s[0] }
+
