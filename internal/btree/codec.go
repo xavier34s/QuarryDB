@@ -70,3 +70,7 @@ type aeadScratch struct {
 //
 // The wrapped inner detail distinguishes the failure mode:
 //
+//	"checksum mismatch"            — cksumCodec (XXH3-128 trailer)
+//	"AEAD authentication failed"   — aesCodec / chachaCodec (Poly1305 / GCM tag)
+//
+// Callers that need to switch on the kind without parsing strings can use
