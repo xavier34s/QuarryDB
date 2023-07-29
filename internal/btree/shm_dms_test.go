@@ -96,3 +96,6 @@ func TestDMSNonFirstAttacherDoesNotTruncate(t *testing.T) {
 		return 0, false // real F_SETLK (no in-process conflict → succeeds)
 	})
 
+	s, err := newPlatformShm(path)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.close(false) })

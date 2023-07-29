@@ -33,3 +33,4 @@ func TestElemMatch_Parse(t *testing.T) {
 			`{"a":{"$elemMatch":{"$not":{"$gt":1}}}}`,
 			`{"a":{"$elemMatch":{"$elemMatch":{"c":1}}}}`,
 			`{"a":{"$elemMatch":{"$in":[1,2]}}}`,
+		} {
