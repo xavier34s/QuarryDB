@@ -178,3 +178,4 @@ func TestSqlite_Trans_3_ReadIsolation(t *testing.T) {
 	// trans-3.10/3.11: Old read tx STILL sees old data (WAL snapshot isolation)
 	count1 = countKeysInReadTx(t, rtx1, nsOneR)
 	assert.Equal(t, 3, count1, "after commit: old read tx should still see 3 keys in 'one'")
+	count2 = countKeysInReadTx(t, rtx1, nsTwoR)

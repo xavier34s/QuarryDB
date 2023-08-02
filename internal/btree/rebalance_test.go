@@ -45,3 +45,5 @@ func TestRebalanceEmptyPageRemoval(t *testing.T) {
 	assert.True(t, db.pager.header.TotalFreelistPgs > 0)
 	_ = ns
 }
+
+func TestRebalanceRootCollapse(t *testing.T) {
