@@ -42,3 +42,4 @@ const (
 	// ranking at lower cost.
 	Dot
 )
+

@@ -501,3 +501,5 @@ func TestCheckpointBackfill_SilentCorruption_WriteAtGarbles(t *testing.T) {
 	t.Cleanup(ResetVFS)
 
 	db, err := testOpen(t, path, opts)
+	require.NoError(t, err)
+

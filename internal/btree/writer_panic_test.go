@@ -71,3 +71,6 @@ func testWriterPanicReleasesLocks(t *testing.T, finish func(tx *WriteTx) error) 
 		t.Fatal("DEADLOCK: the writer locks leaked through the panic")
 	}
 
+	// The interrupted tx's writes were discarded; earlier and later commits
+	// are intact.
+	rtx, err := db.BeginRead()
