@@ -86,3 +86,7 @@ func TestBalanceNonroot_FillFactor(t *testing.T) {
 				if i%2 == 0 {
 					v = uint32(i / 2)
 				} else {
+					v = uint32(nRows - i/2)
+				}
+				binary.BigEndian.PutUint32(k, v)
+				return k
