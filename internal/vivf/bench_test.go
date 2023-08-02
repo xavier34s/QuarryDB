@@ -32,3 +32,4 @@ func benchIndex(b *testing.B, n, dim int, normalize bool) (*btree.DB, *btree.Rea
 	require.NoError(b, err)
 	return db, rtx, ix, vecs
 }
+
