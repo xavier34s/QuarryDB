@@ -110,3 +110,7 @@ func TestWALReadFrameErrorPropagates_TempPage(t *testing.T) {
 	t.Cleanup(func() { setWalReadFrameFaultHook(nil) })
 
 	dir := t.TempDir()
+	db, err := testOpen(t, filepath.Join(dir, "test.db"), Options{PageSize: 4096, DisableAutoCheckpoint: true})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+

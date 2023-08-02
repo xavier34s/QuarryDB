@@ -28,3 +28,6 @@ type js struct {
 }
 
 func (j *js) init() (err error) {
+	_, err = j.otto.Run(commandsJS)
+	return
+}
