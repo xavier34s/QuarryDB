@@ -84,3 +84,5 @@ func (fx *fixture) finish() {
 // directly. For the planner's count see assertCollCountInTx or assertQueryCount.
 func assertCollCount(t interface {
 	Helper()
+	Errorf(format string, args ...any)
+}, coll quarrydb.Collection, expected int) {

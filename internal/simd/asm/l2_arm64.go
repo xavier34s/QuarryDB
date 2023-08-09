@@ -58,3 +58,6 @@ func L2_Neon(x []float32, y []float32) float32 {
 		sum += diff * diff
 
 		return l24[float32, float32](x, y) + sum
+	case 10:
+		return l210[float32, float32](x, y)
+	case 12:
