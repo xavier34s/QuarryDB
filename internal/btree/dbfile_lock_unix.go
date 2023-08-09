@@ -34,3 +34,6 @@ import (
 func acquireSharedDBLock(fd fileHandle) error {
 	return flockNB(fd, syscall.LOCK_SH)
 }
+
+// acquireExclusiveDBLock takes a non-blocking EXCLUSIVE flock on fd, held for
+// the pager's lifetime (released when the fd is closed). Returns ErrBusy if any

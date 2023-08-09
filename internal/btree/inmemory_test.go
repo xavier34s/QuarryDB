@@ -93,3 +93,7 @@ func TestInMemory_Checkpoint(t *testing.T) {
 	rtx, err := db.BeginRead()
 	require.NoError(t, err)
 	ns2, err := rtx.GetNamespace("test")
+	require.NoError(t, err)
+	count, err := rtx.Count(ns2)
+	require.NoError(t, err)
+	assert.Equal(t, 100, count)
