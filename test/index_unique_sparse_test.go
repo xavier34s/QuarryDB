@@ -301,3 +301,4 @@ func TestIndex_UniqueSparse_SparseCompoundBothMissing(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a", "b"}, Sparse: true}))
 
+	// Only "a" present — not indexed (b missing)
