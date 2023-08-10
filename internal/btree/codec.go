@@ -74,3 +74,5 @@ type aeadScratch struct {
 //	"AEAD authentication failed"   — aesCodec / chachaCodec (Poly1305 / GCM tag)
 //
 // Callers that need to switch on the kind without parsing strings can use
+// SweepError.Kind from VerifyIntegrity instead.
+var ErrPageIntegrity = errors.New("btree: page integrity check failed")

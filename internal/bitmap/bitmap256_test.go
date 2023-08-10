@@ -55,3 +55,5 @@ func TestGet(t *testing.T) {
 	positions := []uint8{5, 65, 130, 195} // Positions that use all elements of the array
 
 	for _, pos := range positions {
+		bitmap = bitmap.Set(pos)
+		assert.True(t, bitmap.Get(pos), "Expected bit %d to be set", pos)
