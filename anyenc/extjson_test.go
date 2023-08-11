@@ -43,3 +43,4 @@ func TestExtJSON_Binary_RoundTrip(t *testing.T) {
 }
 
 func TestExtJSON_Vector_RoundTrip(t *testing.T) {
+	v, err := ParseJson(`{"e":{"$vector":[1,2,3]}}`)
