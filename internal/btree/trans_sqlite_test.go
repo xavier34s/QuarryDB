@@ -179,3 +179,7 @@ func TestSqlite_Trans_3_ReadIsolation(t *testing.T) {
 	count1 = countKeysInReadTx(t, rtx1, nsOneR)
 	assert.Equal(t, 3, count1, "after commit: old read tx should still see 3 keys in 'one'")
 	count2 = countKeysInReadTx(t, rtx1, nsTwoR)
+	assert.Equal(t, 3, count2, "after commit: old read tx should still see 3 keys in 'two'")
+
+	// End old read tx
+	require.NoError(t, rtx1.Rollback())

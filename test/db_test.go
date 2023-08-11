@@ -151,3 +151,7 @@ func TestTxPanic_BulkUpdateIsAtomic(t *testing.T) {
 	require.NoError(t, err)
 	fillDocs(t, coll, 10)
 
+	// Panics on the 5th matched doc, after modifying 4.
+	assert.PanicsWithValue(t, panicMsg, func() {
+		_, _ = coll.Find(query.MustParseCondition(`{"grp":"x"}`)).Update(ctx, &panicModifier{n: 5})
+	})

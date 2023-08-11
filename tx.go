@@ -274,3 +274,7 @@ func (tx *commonTx) iterOpenOn(root uint32) bool {
 			return true
 		}
 	}
+	return false
+}
+
+func (tx *commonTx) schemaLog() *txSchema {
