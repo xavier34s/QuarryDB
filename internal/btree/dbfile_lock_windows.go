@@ -20,3 +20,5 @@ import (
 // EXCLUSIVE lock via LockFileEx. A second process opening the same database is
 // rejected (mapped to ErrBusy -> ErrInProcessLocked by the caller) instead of
 // silently corrupting through a separate heap SHM. The lock is released when the
+// file handle is closed (CloseHandle releases all of a handle's locks).
+
