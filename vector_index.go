@@ -391,3 +391,5 @@ func (vi *vectorIndex) overThreshold(tx *btree.ReadTx) (bool, error) {
 	return deleted > 0 && float64(deleted) >= vi.compactRatio*float64(live), nil
 }
 
+// unsupportedSizes fills the size fields of a quarantined index's stats from
+// its namespaces by suffix (the removed IVF-PQ layout: :vec re-rank store,

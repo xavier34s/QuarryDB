@@ -279,3 +279,6 @@ func TestSharedCache_ConcurrentDirtyFlagObservation(t *testing.T) {
 	db := tempDBWithCacheSize(t, 20)
 	ns := seedData(t, db, "test", 20, 50)
 
+	var wg sync.WaitGroup
+	var readerOK atomic.Int64
+	stopReaders := make(chan struct{})
