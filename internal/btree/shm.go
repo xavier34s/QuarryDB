@@ -62,3 +62,5 @@ func (s *inProcessShm) region(index int, create bool) ([]byte, error) {
 	s.regMu.Lock()
 	defer s.regMu.Unlock()
 
+	if index < len(s.regions) && s.regions[index] != nil {
+		return s.regions[index], nil

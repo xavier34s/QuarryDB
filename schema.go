@@ -159,3 +159,4 @@ type schemaEpoch struct {
 // announcement once it returns (writeTx.Commit, on every exit), and the
 // wait ends with the withdrawal: the cookie is another process's after
 // all. The wait yields after a few spins, for a committer that was
+// descheduled.
