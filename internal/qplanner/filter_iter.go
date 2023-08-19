@@ -48,3 +48,7 @@ func (it *FilterIter) Next() (key []byte, docId []byte, multiKey bool, err error
 		if it.Plan != nil {
 			it.Plan.DocParsed = nil
 		}
+		key, docId, multiKey, err = it.Source.Next()
+		if err != nil || docId == nil {
+			return nil, nil, false, err
+		}
