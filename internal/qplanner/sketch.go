@@ -108,3 +108,6 @@ func (s *IndexSketch) NeedsRebuild() bool { return s.needsRebuild.Load() }
 // shallow levels.
 func (s *IndexSketch) MarkRebuilt() { s.needsRebuild.Store(false) }
 
+func (s *IndexSketch) validLevel(level int) bool {
+	return level >= 0 && level < s.Levels
+}

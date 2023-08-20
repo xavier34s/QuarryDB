@@ -65,3 +65,6 @@ func buildStore(t testing.TB, db *btree.DB, p StoreParams, vecs [][]float32) {
 // TestStoreSmall exercises build -> search -> insert -> delete on a real
 // in-memory btree with clustered synthetic data.
 func TestStoreSmall(t *testing.T) {
+	const (
+		n   = 4000
+		dim = 64

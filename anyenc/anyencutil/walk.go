@@ -31,3 +31,7 @@ func Walk(a *anyenc.Arena, v *anyenc.Value, fieldPath []string, create bool, fin
 				}
 				prevField.SetArrayItem(idx, newVal)
 			} else {
+				prevField.Set(path, newVal)
+			}
+			return
+		} else {

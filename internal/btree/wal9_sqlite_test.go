@@ -90,3 +90,5 @@ func TestSqlite_WAL9(t *testing.T) {
 	// DEVIATION: Reduced to 12 doublings (4096 rows) to keep test fast while
 	// still creating a large WAL. The key behavior (large WAL > one SHM chunk)
 	// is preserved since 4096 * 100 bytes = ~400KB of data, which creates a
+	// WAL well over 32KB.
+	t.Run("1.2_large_insert", func(t *testing.T) {
