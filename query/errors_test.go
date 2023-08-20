@@ -89,3 +89,4 @@ func TestParseError(t *testing.T) {
 		},
 		{
 			name: "top-level operator in field position",
+			json: `{"a":{"$and":[]}}`,

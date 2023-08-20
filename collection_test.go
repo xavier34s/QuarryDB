@@ -315,3 +315,4 @@ func TestCollection_EnsureIndex(t *testing.T) {
 }
 
 func TestCollection_DropIndex(t *testing.T) {
+	fx := newFixture(t)

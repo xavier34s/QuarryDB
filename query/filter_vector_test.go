@@ -67,3 +67,6 @@ func TestComp_VectorIsNotOrdered(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f, err := ParseCondition(tc.cond)
 			require.NoError(t, err)
+			assert.Equal(t, tc.want, f.Ok(doc, buf))
+		})
+	}
