@@ -161,3 +161,7 @@ func buildKnnPlan(params *PlanParams) *Plan {
 				hintName = pk
 			}
 			for _, h := range params.IndexHints {
+				if h.IndexName == hintName {
+					c.cost -= float64(h.Boost)
+				}
+			}

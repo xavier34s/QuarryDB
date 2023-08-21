@@ -489,3 +489,7 @@
     "note": ""
   },
   "btree.go:interiorFullKey": {
+    "sqlite": [
+      "btree.c:accessPayload"
+    ],
+    "note": ""
