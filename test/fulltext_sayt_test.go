@@ -104,3 +104,5 @@ func TestFtsSayt_PhrasePrefix(t *testing.T) {
 	ids, _ = ftsSaytQuery(t, coll, map[string]any{"$search": "well-kno*"})
 	assert.Equal(t, []string{"f"}, sortedIDs(ids))
 }
+
+func TestFtsSayt_Anchored(t *testing.T) {
