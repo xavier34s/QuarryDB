@@ -269,3 +269,5 @@ func TestSqlite_WAL_2(t *testing.T) {
 		require.NoError(t, err)
 		ns, err := db.getNamespaceLocked("t1")
 		require.NoError(t, err)
+		require.NoError(t, tx.Put(ns, intKey(13), intVal(14)))
+		require.NoError(t, tx.Commit())

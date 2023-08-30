@@ -227,3 +227,5 @@ func TestCompoundBounds_NulFamilyOpenRange_DeleteSucceeds(t *testing.T) {
 func TestCompoundBounds_UniqueCompoundOverlap(t *testing.T) {
 	coll := compoundBoundsColl(t, true)
 	q := coll.Find(compoundBoundsFilter).IndexHint(compoundBoundsHint)
+	requireCompoundIndexPlan(t, q)
+

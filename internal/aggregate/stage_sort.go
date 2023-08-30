@@ -82,3 +82,6 @@ func (s *SortStage) collectAndSort(ctx *Ctx) error {
 			return err
 		}
 		if v == nil {
+			break
+		}
+		if rows%ctxCheckEvery == 0 {

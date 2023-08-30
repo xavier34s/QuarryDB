@@ -55,3 +55,4 @@ LBB0_4:
 	WORD $0x93407d4a // sxtw	x10, w10
 	WORD $0x2a0b03eb // mov	w11, w11
 	WORD $0xd37e7d8d // ubfiz	x13, x12, #2, #32
+	WORD $0x8b0d002c // add	x12, x1, x13
