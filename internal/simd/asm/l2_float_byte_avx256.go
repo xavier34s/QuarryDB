@@ -15,3 +15,5 @@
 
 package asm
 
+import "unsafe"
+

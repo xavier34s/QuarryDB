@@ -462,3 +462,7 @@
       },
       {
         "file": "pager.c",
+        "func": "sqlite3PagerMemUsed"
+      },
+      {
+        "file": "pager.c",

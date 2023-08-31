@@ -122,3 +122,7 @@ func minLocalPayload(usableSize int) int {
 }
 
 // overflowPageUsable returns the usable space per overflow page (usableSize - 4 byte next ptr).
+// In SQLite, overflow pages also respect reserved space: ovflPageSize = usableSize - 4.
+// Callers must pass usableSize (pageSize - reservedSpace), NOT raw pageSize.
+func overflowPageUsable(usableSize int) int {
+	return usableSize - 4
