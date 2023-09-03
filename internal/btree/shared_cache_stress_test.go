@@ -282,3 +282,5 @@ func TestSharedCache_ConcurrentDirtyFlagObservation(t *testing.T) {
 	var wg sync.WaitGroup
 	var readerOK atomic.Int64
 	stopReaders := make(chan struct{})
+
+	// Reader goroutines that repeatedly fetch pages via readPageMVCC

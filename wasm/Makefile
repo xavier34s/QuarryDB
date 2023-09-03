@@ -6,3 +6,4 @@ build:
 	mkdir -p $(DIST)
 	GOOS=js GOARCH=wasm go build -o $(DIST)/anystore.wasm .
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(DIST)/
+	cp js/loader.js $(DIST)/
