@@ -62,3 +62,7 @@ func TestBulkBuildTiming(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, wtx.Commit())
 	bulkDur := time.Since(tBulk)
+	_ = db2.Close()
+
+	t.Logf("per-insert: %s (%.0f/s)   bulk: %s (%.0f/s)   speedup %.1fx",
+		insDur.Round(time.Millisecond), float64(n)/insDur.Seconds(),

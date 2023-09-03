@@ -86,3 +86,5 @@ func assertCollCount(t interface {
 	Helper()
 	Errorf(format string, args ...any)
 }, coll quarrydb.Collection, expected int) {
+	t.Helper()
+	count, err := coll.Count(context.Background())
