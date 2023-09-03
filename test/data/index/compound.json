@@ -41,3 +41,6 @@
     {
       "name": "filter a=1 sort b",
       "cond": {"a": 1},
+      "sort": ["b"],
+      "expectedIds": [10, 1, 22, 13, 4, 25, 16, 7, 28, 19]
+    },
