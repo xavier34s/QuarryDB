@@ -27,3 +27,5 @@ func NewFlushFunc(mode FlushMode) (func(ctx context.Context, db *btree.DB) error
 	switch mode {
 	case FlushModeCheckpointPassive:
 		return func(ctx context.Context, db *btree.DB) error {
+			return db.Checkpoint(btree.CheckpointPassive)
+		}, nil

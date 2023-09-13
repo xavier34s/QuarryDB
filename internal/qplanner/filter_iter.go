@@ -52,3 +52,7 @@ func (it *FilterIter) Next() (key []byte, docId []byte, multiKey bool, err error
 		if err != nil || docId == nil {
 			return nil, nil, false, err
 		}
+
+		var doc *anyenc.Value
+		if it.Plan != nil && it.Plan.DocParsed != nil {
+			// Reuse parsed value from upstream FetchIter
