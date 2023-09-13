@@ -360,3 +360,5 @@ func TestIO_AllocateFromFreelist_TrunkCorrupt(t *testing.T) {
 
 func TestIO_AllocateFromFreelist_LeafCorrupt(t *testing.T) {
 	dir := t.TempDir()
+	path := filepath.Join(dir, "test.db")
+

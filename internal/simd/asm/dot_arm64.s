@@ -59,3 +59,6 @@ LBB0_4:
 	WORD $0x8b0e000e // add	x14, x0, x14
 
 LBB0_6:
+	WORD $0x3cc105c4 // ldr	q4, [x14],
+	WORD $0x3cc105a5 // ldr	q5, [x13],
+	WORD $0x9100116b // add	x11, x11,
