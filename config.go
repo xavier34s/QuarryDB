@@ -102,3 +102,4 @@ type Config struct {
 
 	// MmapSize enables mmap-backed reads of the database file up to the
 	// given byte limit. Zero (default) disables mmap — reads use pread
+	// via ReadAt, same behavior as before this feature existed.

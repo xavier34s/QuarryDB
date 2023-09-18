@@ -158,3 +158,5 @@ for _, listID := range nprobeNearestCells(q) {        // few; from the in-RAM co
 cells to scan are known up front from the coarse centroids, so the pager can prefetch and every code
 in a leaf page is consumed before moving on. This is the access pattern the pager was built for, and
 it is *exactly* what HNSW cannot offer.
+
+**Hot RAM set collapses too.** HNSW wants the whole graph adjacency resident for speed (the Hybrid-L0

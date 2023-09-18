@@ -114,3 +114,7 @@ func TestWALReadFrameErrorPropagates_TempPage(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 
+	commitRows(t, db, "t1", 64, 200)
+
+	rtx, err := db.BeginRead()
+	require.NoError(t, err)

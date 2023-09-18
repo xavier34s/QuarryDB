@@ -20,3 +20,6 @@ var longFlagNames = map[string]bool{
 	"version": true,
 	"help":    true,
 }
+
+// normalizeArgs rewrites single-dash long flags to their double-dash form so
+// pflag doesn't misparse them as shorthand clusters.
