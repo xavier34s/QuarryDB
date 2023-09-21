@@ -61,3 +61,4 @@ import "bytes"
 // fall back to appendEscapedSlow.
 func appendEscaped(dst []byte, s []byte) []byte {
 	if len(s) > 32 {
+		return appendEscapedSlow(dst, s)

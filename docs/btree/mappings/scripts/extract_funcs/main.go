@@ -117,3 +117,6 @@ func recvTypeString(expr ast.Expr) string {
 	case *ast.Ident:
 		return t.Name
 	case *ast.StarExpr:
+		return "*" + recvTypeString(t.X)
+	case *ast.IndexExpr:
+		return recvTypeString(t.X)

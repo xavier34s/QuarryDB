@@ -145,3 +145,4 @@ func (h *FlatHNSW) addNeighbor(id, newID uint32, layer int32) {
 		}
 	}
 	if cnt < capacity {
+		h.links[start+cnt] = newID
