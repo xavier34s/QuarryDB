@@ -49,3 +49,6 @@ func NewObjectIDFromTimestamp(timestamp time.Time) ObjectID {
 	putObjectIDUint24(b[9:12], atomic.AddUint32(&objectIDCounter, 1))
 	return b
 }
+
+// ObjectIDFromHex creates a new ObjectID from a 24-character hex string. It
+// returns ErrInvalidHex if the string is not a valid ObjectID.

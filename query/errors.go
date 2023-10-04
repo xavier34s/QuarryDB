@@ -31,3 +31,4 @@ type ParseError struct {
 	// '$' (for an unknown operator: the unrecognized token itself). Empty
 	// when the failure is not tied to an operator.
 	Op string
+	// Reason is the human-readable description of the rejection. It is

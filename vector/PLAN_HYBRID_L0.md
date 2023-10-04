@@ -80,3 +80,6 @@ hazards the sketch never has:
    in a process that is also writing is the canonical trigger.
 2. **Mirror behind the snapshot.** Missing recent edges → silent recall loss (no error, just
    worse results). Less dangerous than (1) but still a correctness-of-quality bug.
+
+So we keep the sketch's *trigger and publish* mechanics, but add a **strict snapshot-alignment
+contract**: a transaction may only use a mirror whose logical version equals (or is replayable
