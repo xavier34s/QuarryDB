@@ -87,3 +87,6 @@ ids) or **Rebuild** (full re-insertion).
 | `DeleteHardRepair` (full-arena scan) | 250 612 |
 
 **~2530× slower**, and the gap *grows with index size* (the scan is O(N·degree)).
+This is the empirical reason production HNSW never hard-deletes inline.
+
+### Measured: search cost vs deleted fraction — `TestTombstoneLatencyReport` (20 000 × 64d, ef=64)

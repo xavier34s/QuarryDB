@@ -220,3 +220,6 @@ func TestResolve_ReaderBetweenCommitAndEpoch(t *testing.T) {
 }
 
 // A version is not trusted between two cookies at which it merely checks out
+// the same. Another process drops an index and recreates it, and the new
+// tree lands on the freed root page: the head looks identical before and
+// after. A reader whose snapshot lies between the two commits has no such
