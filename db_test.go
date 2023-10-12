@@ -547,3 +547,6 @@ func testSavepointOverflowConcurrent(t *testing.T, seed int64) {
 	var wg sync.WaitGroup
 	for r := 0; r < 4; r++ {
 		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			for !stop.Load() {

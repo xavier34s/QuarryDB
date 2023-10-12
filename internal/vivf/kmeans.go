@@ -53,3 +53,6 @@ func kmeans(data [][]float32, k, iters int, seed int64, kpp bool) (cents [][]flo
 			if counts[c] == 0 {
 				// Empty cluster: reseed to a random point to keep k live centroids.
 				copy(cents[c], data[rng.Intn(n)])
+				continue
+			}
+			inv := 1.0 / float64(counts[c])

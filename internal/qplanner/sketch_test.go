@@ -77,3 +77,7 @@ func TestIndexSketch_DocCount(t *testing.T) {
 }
 
 // TestIndexSketch_MarshalUnmarshal covers V2 MarshalBinary / UnmarshalBinary
+// round-trip across multiple levels, including levelTotals and docCount.
+func TestIndexSketch_MarshalUnmarshal(t *testing.T) {
+	s := NewIndexSketch(4, 3)
+	s.Increment(0, []byte("a"))
