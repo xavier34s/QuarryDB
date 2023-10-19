@@ -22,3 +22,5 @@ import (
 // silently corrupting through a separate heap SHM. The lock is released when the
 // file handle is closed (CloseHandle releases all of a handle's locks).
 
+func acquireSharedDBLock(_ fileHandle) error               { return nil }
+func tryUpgradeDBLockExclusive(_ fileHandle) (bool, error) { return true, nil }
