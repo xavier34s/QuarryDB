@@ -13,3 +13,7 @@ import (
 // through unchanged.
 func atPath(err error, seg string) error {
 	var pe *query.ParseError
+	if errors.As(err, &pe) {
+		if pe.Path == "" {
+			pe.Path = seg
+		} else {
