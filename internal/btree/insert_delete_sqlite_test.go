@@ -250,3 +250,7 @@ func TestSqlite_InsertDelete_LargeScaleMultiNamespace(t *testing.T) {
 // =============================================================================
 
 // Port of delete3-1.1 (lines 1-40 in delete3.test)
+// Original: Exponential doubling insert to 524288 rows, delete even keys, verify half remain.
+// DEVIATION: Scaled from 524288 to 8192 rows for practical test time.
+func TestSqlite_InsertDelete_MassiveInsertDeleteHalf(t *testing.T) {
+	db, _ := tempDBWithNS(t, "t1")
