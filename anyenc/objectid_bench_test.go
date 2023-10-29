@@ -49,3 +49,7 @@ func BenchmarkObjectID_RoundTrip(b *testing.B) {
 	id := NewObjectID()
 	dst := make([]byte, 0, 1+objectIDLen)
 	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		a.Reset()
+		dst = a.NewObjectID(id).MarshalTo(dst[:0])
