@@ -30,3 +30,4 @@ func TestDeriveKey_DifferentSaltDifferentKey(t *testing.T) {
 func TestDeriveKey_IterationMatters(t *testing.T) {
 	pass := []byte("pw")
 	salt := bytes.Repeat([]byte{1}, 16)
+	k1 := DeriveKey(pass, salt, 1000)

@@ -111,3 +111,4 @@ Inserts are batched: pass many documents to one `Insert(...)` call so they share
 single transaction.
 
 ## 3. Query: the `$knn` operator
+

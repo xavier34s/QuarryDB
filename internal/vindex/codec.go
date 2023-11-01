@@ -89,3 +89,6 @@ func decodeMeta(data []byte) (*meta, error) {
 	get32 := func() uint32 { v := binary.LittleEndian.Uint32(data[off:]); off += 4; return v }
 	get64 := func() uint64 { v := binary.LittleEndian.Uint64(data[off:]); off += 8; return v }
 	if v := get32(); v != metaVersion {
+		return nil, errors.New("vindex: unsupported meta version")
+	}
+	mt := &meta{}
