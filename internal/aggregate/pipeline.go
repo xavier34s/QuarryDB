@@ -65,3 +65,7 @@ loop:
 			pre.Skip = sp.N
 			phase = 2
 		case LimitSpec:
+			if phase >= 3 || len(exprs) > 0 {
+				break loop
+			}
+			pre.Limit = sp.N

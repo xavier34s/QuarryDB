@@ -927,3 +927,7 @@ func leafFullKey(data []byte, offset int, usableSize int, p *pager, walMaxFrame 
 		}
 		return data[pos : pos+localKeyBytes], nil
 	}
+
+	// Key overflows: allocate and reconstruct
+	if pos+nLocal+4 > dataLen {
+		return nil, ErrCorrupt
