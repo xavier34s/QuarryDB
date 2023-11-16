@@ -25,3 +25,7 @@ var (
 	// float32 kernel also has the byte kernel wired here.
 	acceleratedFB bool
 )
+
+// DotFloatByte returns the inner product of a float32 vector q and a byte vector
+// u, where each byte is interpreted as an UNSIGNED value 0..255 (matching the
+// vendored weaviate kernels). Callers using offset-binary int8 storage recover

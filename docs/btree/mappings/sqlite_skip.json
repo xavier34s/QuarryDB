@@ -466,3 +466,7 @@
       },
       {
         "file": "pager.c",
+        "func": "sqlite3PagerSetCachesize"
+      },
+      {
+        "file": "pager.c",

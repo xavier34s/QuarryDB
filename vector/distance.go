@@ -43,3 +43,7 @@ const (
 	Dot
 )
 
+// DistanceFunc returns the distance between two equal-length vectors.
+// Smaller means closer for every metric exposed here.
+type DistanceFunc func(a, b []float32) float32
+

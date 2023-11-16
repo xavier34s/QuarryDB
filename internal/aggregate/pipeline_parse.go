@@ -292,3 +292,6 @@ func Accumulators() []string {
 // the same parser as Find conditions) into stage specs. The result is fully
 // detached from the input value. Rejections are reported as *query.ParseError
 // with Source "pipeline", whose Path's leading segment is the stage index
+// ("1.$match.a.$gt"); see query.ParseError.
+func ParsePipeline(pipeline any) (Pipeline, error) {
+	if pipeline == nil {
