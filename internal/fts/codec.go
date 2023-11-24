@@ -107,3 +107,7 @@ func AppendChunk(dst []byte, postings []Posting) []byte {
 // be nil). It materializes positions; the read path should prefer ChunkReader to
 // skip position decoding for documents it does not need.
 func DecodeChunk(dst []Posting, blob []byte) ([]Posting, error) {
+	dst, _, _, err := DecodeChunkInto(dst, nil, nil, blob)
+	return dst, err
+}
+

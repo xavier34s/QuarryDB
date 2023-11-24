@@ -45,3 +45,4 @@ func TestBtreeHNSWPersistAndReload(t *testing.T) {
 	{
 		db, err := btree.Open(path, btree.Options{})
 		require.NoError(t, err)
+		idx, err := OpenBtreeHNSW(db, "emb", dim, L2)
