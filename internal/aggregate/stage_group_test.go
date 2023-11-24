@@ -59,3 +59,6 @@ func TestGroupStage(t *testing.T) {
 		// (compared marshaled, so equal collections group together).
 		src := newSliceSource(
 			`{"id":1,"a":[{"b":1},{"b":2}]}`,
+			`{"id":2,"a":[{"b":1},{"x":0},{"b":2}]}`,
+			`{"id":3,"a":[{"b":9}]}`,
+			`{"id":4,"a":[]}`,
