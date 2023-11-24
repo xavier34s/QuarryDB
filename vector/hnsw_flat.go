@@ -146,3 +146,7 @@ func (h *FlatHNSW) addNeighbor(id, newID uint32, layer int32) {
 	}
 	if cnt < capacity {
 		h.links[start+cnt] = newID
+		h.counts[cntIdx] = int32(cnt + 1)
+		return
+	}
+	// full: replace the farthest existing neighbour if newID is closer.

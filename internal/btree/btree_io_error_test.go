@@ -362,3 +362,4 @@ func TestIO_AllocateFromFreelist_LeafCorrupt(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "test.db")
 
+	db, err := testOpen(t, path, Options{PageSize: 4096})
