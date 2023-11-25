@@ -54,3 +54,4 @@ func TestFilterIter_RejectsNonMatching(t *testing.T) {
 		if docId == nil {
 			break
 		}
+		matched++

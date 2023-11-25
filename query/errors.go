@@ -32,3 +32,5 @@ type ParseError struct {
 	// when the failure is not tied to an operator.
 	Op string
 	// Reason is the human-readable description of the rejection. It is
+	// self-contained: rendering it without Path/Op loses location, not
+	// meaning.
