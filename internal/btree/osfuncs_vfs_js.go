@@ -14,3 +14,6 @@ import "os"
 // filename order, and "osfuncs_vfs.go" < "osfuncs_vfs_js.go"). It replaces
 // the defaults with panic stubs so a missing SetVFS call fails loudly at
 // the first OS operation.
+//
+// quarrydb.SetVFS(vfs) installs the caller's implementation over these
+// stubs. quarrydb.ResetVFS reinstalls the stubs — the correct "unset"

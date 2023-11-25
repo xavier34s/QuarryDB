@@ -28,3 +28,6 @@ quarrydb-tests `results/dist-runs/`, findings in PERF-1..3.
    TODO: investigate filtered over-fetch strategy for IVF-SQ (adaptive probe
    widening? push the residual predicate into the cell scan? brute-force
    fallback below a selectivity threshold?). This is the main blocker for
+   filter-heavy query shapes.
+
+2. **Recall trade is real but tunable.** recall@10 = 0.944 vs 0.990 (HNSW-i8)
