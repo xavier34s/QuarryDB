@@ -144,3 +144,7 @@ func TestSqlite_CorruptI_4(t *testing.T) {
 // and VALUES(2,zeroblob(600)). Corrupt 6 bytes at offset 616 with 0x8FFFFFFF7F02.
 // DELETE FROM t1 WHERE rowid=2 -> succeeds in SQLite.
 // DEVIATION: We use zero-filled byte slices as values. The corruption modifies
+// a cell payload varint to represent a very large value (~2^32).
+func TestSqlite_CorruptI_6(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "test.db")

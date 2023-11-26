@@ -17,3 +17,7 @@ const (
 	// sequential page walk plus decompressing and decoding the document far
 	// enough to reject it. The work grows with document size, so it sits far
 	// above CostSeqRead: measured against the index path on the same data, a
+	// random fetch costs about 3× a scanned document at ~700 B, 1.8× at 1 KB
+	// with twenty fields and about 1× at 4 KB, so the index keeps winning up to
+	// 35–100% selectivity. The value puts the break-even at 50%
+	// (CostScanDoc + CostFilter = (CostDocFetch + CostFilter) / 2) and errs

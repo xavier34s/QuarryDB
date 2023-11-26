@@ -47,3 +47,6 @@ func (s *heapShm) region(index int, create bool) ([]byte, error) {
 	}
 
 	for len(s.regions) <= index {
+		s.regions = append(s.regions, nil)
+	}
+	s.regions[index] = make([]byte, shmRegionSize)
