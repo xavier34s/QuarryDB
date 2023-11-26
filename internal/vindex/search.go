@@ -113,3 +113,7 @@ func (ix *Index) EfSearch() int { return ix.efS }
 // float32-backed scratch; adjacency into a reused byte buffer.
 type searcher struct {
 	ix    *Index
+	rtx   *btree.ReadTx
+	query []float32
+
+	// l0 is the RAM layer-0 mirror for hybrid-mode READ searches; when set,
