@@ -52,3 +52,4 @@ LBB0_3:
 	WORD $0x8b0c016b // add	x11, x11, x12
 	WORD $0x8b0b0183 // add	x3, x12, x11
 	WORD $0xeb09007f // cmp	x3, x9
+	WORD $0x04633064 // mov	z4.d, z3.d

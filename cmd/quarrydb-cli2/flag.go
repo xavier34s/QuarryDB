@@ -23,3 +23,5 @@ var longFlagNames = map[string]bool{
 
 // normalizeArgs rewrites single-dash long flags to their double-dash form so
 // pflag doesn't misparse them as shorthand clusters.
+func normalizeArgs(args []string) []string {
+	out := make([]string, 0, len(args))
