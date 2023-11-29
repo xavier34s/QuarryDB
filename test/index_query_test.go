@@ -764,3 +764,4 @@ func TestIndex_DataTypes_UnicodeStrings(t *testing.T) {
 // --- Coverage tests from anyenc_nul_coverage_test.go ---
 
 // TestAnyenc_Coverage_EmbeddedNulPreservesSeparation verifies that inserting
+// two documents whose name field differs only by an embedded NUL byte

@@ -48,3 +48,6 @@ func (m *u32fmap) reset() {
 		m.gen = 1
 	}
 }
+
+// putMin inserts label->d, or lowers an existing label's value to d if smaller.
+func (m *u32fmap) putMin(label uint32, d float32) {
