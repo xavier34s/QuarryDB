@@ -67,3 +67,7 @@ func BenchmarkSeekKey(b *testing.B) {
 	missingKeys := make([][]byte, N)
 	for i := range missingKeys {
 		missingKeys[i] = binary.BigEndian.AppendUint32(nil, uint32(N+1+i))
+	}
+
+	b.Run("Cursor/Random", func(b *testing.B) {
+		rtx, err := db.BeginRead()

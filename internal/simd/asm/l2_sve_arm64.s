@@ -29,3 +29,4 @@ LBB0_2:
 	WORD $0x8b0c0032 // add	x18, x1, x12
 	WORD $0x04613023 // mov	z3.d, z1.d
 	WORD $0x04bf5051 // rdvl	x17, #2
+	WORD $0x04613022 // mov	z2.d, z1.d
