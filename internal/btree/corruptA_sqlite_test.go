@@ -77,3 +77,5 @@ func TestSqlite_CorruptA_1_1(t *testing.T) {
 	require.NoError(t, err)
 	ns, err := tx.CreateNamespace("t1")
 	require.NoError(t, err)
+
+	// INSERT INTO t1(x) VALUES(1)

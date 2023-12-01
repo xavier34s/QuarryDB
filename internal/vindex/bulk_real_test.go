@@ -57,3 +57,5 @@ func TestBulkRealRecallDiag(t *testing.T) {
 	if dir == "" {
 		dir = "/tmp/vbench"
 	}
+	if _, err := os.Stat(filepath.Join(dir, "base.f32")); err != nil {
+		t.Skip("no exported dataset at " + dir)

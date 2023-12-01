@@ -148,3 +148,6 @@ func TestSqlite_CorruptI_4(t *testing.T) {
 func TestSqlite_CorruptI_6(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "test.db")
+
+	// Open with page_size=512
+	db, err := testOpen(t, path, Options{PageSize: 512})

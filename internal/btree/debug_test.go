@@ -46,3 +46,6 @@ func TestDebugMVCC(t *testing.T) {
 
 	// Open reader rtx2
 	rtx2, err := db.BeginRead()
+	require.NoError(t, err)
+	t.Logf("Reader walMaxFrame: %d", rtx2.walMaxFrame)
+
