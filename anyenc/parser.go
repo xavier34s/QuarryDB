@@ -142,3 +142,5 @@ func parseValue(b []byte, c *cache, depth int) (v *Value, tail []byte, err error
 	// index.go writeValues / anyenc.Tuple.AppendInverted). An inverted
 	// field's leading tag byte is ^Type(n) (e.g. iTypeNumber=0xFD), which
 	// the normal switch below treats as an unknown type. The readers that
+	// skip over such fields (Tuple.OffsetAfter/FieldBytes/ReadBytes, which
+	// call parseValue with c==nil) only need the correct field LENGTH, never

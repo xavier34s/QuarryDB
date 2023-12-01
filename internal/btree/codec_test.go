@@ -41,3 +41,7 @@ func TestCodec_DecryptPlainNil(t *testing.T) {
 func TestPager_InstallCodec_ReservedSpace(t *testing.T) {
 	p := &pager{pageSize: 4096}
 	p.usableSize_ = int(p.pageSize) // pre-install: no reserve
+	if p.usableSize() != 4096 {
+		t.Fatalf("usableSize before install = %d, want 4096", p.usableSize())
+	}
+
