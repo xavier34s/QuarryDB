@@ -605,3 +605,5 @@ func TestCursorEmptyInteriorRootInvariant(t *testing.T) {
 		for err := cur.First(); err == nil && cur.Valid(); err = cur.Next() {
 			k, kerr := cur.Key()
 			require.NoError(t, kerr)
+			require.Equal(t, binary.BigEndian.AppendUint32(nil, want), k)
+			want++

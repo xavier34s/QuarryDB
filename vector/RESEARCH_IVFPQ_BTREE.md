@@ -160,3 +160,6 @@ in a leaf page is consumed before moving on. This is the access pattern the page
 it is *exactly* what HNSW cannot offer.
 
 **Hot RAM set collapses too.** HNSW wants the whole graph adjacency resident for speed (the Hybrid-L0
+mirror). IVFPQ needs only the coarse centroids hot: `nlist·D·4` bytes — e.g. `nlist=4096, D=768` →
+~12 MB, **independent of N**. The PQ codes (96 B/vec) are small enough that even 10M vectors is ~960 MB
+on disk and streams through the page cache a leaf at a time. Optionally mirror the codes in RAM later
