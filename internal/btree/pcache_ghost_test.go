@@ -59,3 +59,5 @@ func TestPcacheGhostPage_ReleaseAfterRemovalWhilePinned(t *testing.T) {
 		ev := pc.evictOne()
 		require.NotNil(t, ev)
 		assert.Equal(t, uint32(1), ev.pgno)
+		assert.Equal(t, 0, pc.nPage)
+		assert.Equal(t, 0, pc.nRecyclable)
