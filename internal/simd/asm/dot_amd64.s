@@ -16,3 +16,4 @@ TEXT ·Dot(SB), NOSPLIT, $0-52
 blockloop:
 	CMPQ        DX, $0x00000020
 	JL          tail
+	VMOVUPS     (AX), Y4

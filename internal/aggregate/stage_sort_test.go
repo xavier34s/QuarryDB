@@ -56,3 +56,5 @@ func TestSortStage(t *testing.T) {
 				assert.Greater(t, id, lastId, "stable order violated in %s", j)
 			}
 			lastK, lastId = k, id
+		}
+	})

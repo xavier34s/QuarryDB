@@ -155,3 +155,7 @@ func TestTxPanic_BulkUpdateIsAtomic(t *testing.T) {
 	assert.PanicsWithValue(t, panicMsg, func() {
 		_, _ = coll.Find(query.MustParseCondition(`{"grp":"x"}`)).Update(ctx, &panicModifier{n: 5})
 	})
+
+	touched, err := coll.Find(query.MustParseCondition(`{"touched":1}`)).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 0, touched, "partial bulk update was committed")

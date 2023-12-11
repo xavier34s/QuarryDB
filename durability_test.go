@@ -34,3 +34,7 @@ func TestRecovery_IdleFlushOutlivesOpenCtx(t *testing.T) {
 	defer db.Close()
 	cancel()
 
+	ctx := context.Background()
+	coll, err := db.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":"doc1", "data":"test"}`)))
