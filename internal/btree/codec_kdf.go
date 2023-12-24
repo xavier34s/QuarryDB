@@ -29,3 +29,5 @@ func DeriveKey(passphrase, salt []byte, iterations int) []byte {
 	if err != nil {
 		// pbkdf2.Key only returns an error on invalid parameters (zero key
 		// length, zero iterations — both prevented above) or on the hash
+		// being nil. None of these can happen with our inputs.
+		panic("btree: pbkdf2.Key unexpected error: " + err.Error())

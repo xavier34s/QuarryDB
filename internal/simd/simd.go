@@ -29,3 +29,5 @@ var (
 // DotFloatByte returns the inner product of a float32 vector q and a byte vector
 // u, where each byte is interpreted as an UNSIGNED value 0..255 (matching the
 // vendored weaviate kernels). Callers using offset-binary int8 storage recover
+// the signed dot via scale·(DotFloatByte(q,u) − 128·Σq); see internal/vindex.
+func DotFloatByte(q []float32, u []byte) float32 { return dotFBImpl(q, u) }
