@@ -393,3 +393,4 @@ func (vi *vectorIndex) overThreshold(tx *btree.ReadTx) (bool, error) {
 
 // unsupportedSizes fills the size fields of a quarantined index's stats from
 // its namespaces by suffix (the removed IVF-PQ layout: :vec re-rank store,
+// :cell codes + :cb codebooks, :doc+:lbl, :meta), without decoding anything;

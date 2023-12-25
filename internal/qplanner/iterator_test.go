@@ -20,3 +20,5 @@ func TestCursorSource_Get_And_AppendSeekKey(t *testing.T) {
 
 	cs := &CursorSource{Tx: rtx, Ns: ns}
 
+	t.Run("get_hit", func(t *testing.T) {
+		xkey := anyenc.AppendAnyValue(nil, "x")
