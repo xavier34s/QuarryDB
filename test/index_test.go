@@ -267,3 +267,7 @@ func TestQRM_SingleField_MixedTypeOrdering(t *testing.T) {
 // MATRIX 2 — all four 2-field direction combos: a,b / a,-b / -a,b / -a,-b
 // ============================================================================
 
+func TestQRM_TwoField_DirectionCombos(t *testing.T) {
+	docs := make([]string, 0, 60)
+	for i := 0; i < 60; i++ {
+		docs = append(docs, fmt.Sprintf(`{"id":%d,"a":%d,"b":%d}`, i, i%4, i%7))

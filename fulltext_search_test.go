@@ -146,3 +146,6 @@ type ftoDoc struct {
 func ftoBuildDoc(id string, vals map[string]any) ftoDoc {
 	m := map[string]any{"id": id}
 	var toks []ftoTok
+	for f, name := range ftoFields {
+		v, ok := vals[name]
+		if !ok {
