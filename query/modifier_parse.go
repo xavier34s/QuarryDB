@@ -58,3 +58,7 @@ func ParseModifier(modifier any) (Modifier, error) {
 	if err != nil {
 		return nil, err
 	}
+	m, err := parseModRoot(v)
+	if err != nil {
+		return nil, withSource(err, "modifier")
+	}

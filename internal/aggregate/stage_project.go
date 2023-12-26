@@ -58,3 +58,5 @@ func (s *ProjectStage) String() string { return projectFieldsString("$project", 
 type AddFieldsStage struct {
 	Src    Stage
 	Fields []ProjectField
+
+	// resetArena: see ProjectStage.resetArena.

@@ -29,3 +29,4 @@ func main() {
 	if err := openConn(path); err != nil {
 		fmt.Fprintf(os.Stderr, "error while opening database: %v\n", err)
 		os.Exit(1)
+	}

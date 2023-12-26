@@ -24,3 +24,7 @@ func Copy(a *anyenc.Arena, v *anyenc.Value) *anyenc.Value {
 		return a.NewNumberFloat64(v.GetFloat64())
 	case anyenc.TypeString:
 		return a.NewStringBytes(v.GetStringBytes())
+	case anyenc.TypeBinary:
+		return a.NewBinary(v.GetBytes())
+	case anyenc.TypeVectorF32:
+		vec, _ := v.VectorF32()
