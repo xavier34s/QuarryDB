@@ -41,3 +41,7 @@ var (
 	// could match a pk filter yet sit outside the scanned key range. Files
 	// written before this ban that contain array pks must be recreated.
 	ErrArrayPrimaryKey = errors.New("quarrydb: array values are not allowed as primary key")
+
+	// ErrPrimaryKeyMismatch is returned by Collection when the requested
+	// PrimaryKey option conflicts with an existing collection's stored primary
+	// key. The primary key is immutable after creation.

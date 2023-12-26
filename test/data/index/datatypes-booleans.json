@@ -20,3 +20,5 @@
     },
     {
       "name": "equality false",
+      "cond": {"active": false},
+      "expectedCount": 4
