@@ -57,3 +57,5 @@ func TestMultiProcessCheckpointPreservesPeerReadMark(t *testing.T) {
 	dbPath := os.Getenv("TEST_MPREADMARK_DB_PATH")
 	if dbPath != "" {
 		mpMarkCheckpointerChild(t, dbPath)
+		return
+	}
