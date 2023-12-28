@@ -50,3 +50,5 @@ func TestSplitPrefix(t *testing.T) {
 	})
 
 	t.Run("skip after limit stays in pipeline", func(t *testing.T) {
+		pre, rest := SplitPrefix(MustParsePipeline(`[
+			{"$limit": 10},

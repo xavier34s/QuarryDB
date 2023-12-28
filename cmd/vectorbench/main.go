@@ -91,3 +91,5 @@ func main() {
 		fmt.Printf("\n[3/4] recall vs exact brute force (%d queries) ...\n", *queries)
 		brute := vector.NewBrute(*dim, m)
 		for i := range vecs {
+			brute.Add(ids[i], vecs[i])
+		}

@@ -57,3 +57,4 @@ func TestGet(t *testing.T) {
 	for _, pos := range positions {
 		bitmap = bitmap.Set(pos)
 		assert.True(t, bitmap.Get(pos), "Expected bit %d to be set", pos)
+		assert.False(t, bitmap.Get(pos+1), "Expected bit %d to be not set", pos+1)
