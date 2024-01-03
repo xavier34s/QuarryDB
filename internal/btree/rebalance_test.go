@@ -47,3 +47,5 @@ func TestRebalanceEmptyPageRemoval(t *testing.T) {
 }
 
 func TestRebalanceRootCollapse(t *testing.T) {
+	db, ns := tempDBWithNS(t, "data")
+
