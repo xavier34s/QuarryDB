@@ -127,3 +127,4 @@ func TestDeleteRebalance_FillFactor(t *testing.T) {
 			require.NoError(t, err)
 			for i := 0; i < nRows; i++ {
 				require.NoError(t, tx.Put(ns, keyOf(i), val))
+			}

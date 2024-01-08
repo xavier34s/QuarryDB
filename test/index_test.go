@@ -271,3 +271,7 @@ func TestQRM_TwoField_DirectionCombos(t *testing.T) {
 	docs := make([]string, 0, 60)
 	for i := 0; i < 60; i++ {
 		docs = append(docs, fmt.Sprintf(`{"id":%d,"a":%d,"b":%d}`, i, i%4, i%7))
+	}
+
+	// For each compound shape, the forward scan serves [dirA(a), dirB(b)] and the
+	// reverse scan serves the exact opposite. Any other order falls back to Sort.

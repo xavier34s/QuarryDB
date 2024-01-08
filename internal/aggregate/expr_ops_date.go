@@ -172,3 +172,4 @@ func fixedZoneOffset(s string) (seconds int, ok bool) {
 }
 
 func twoDigits(s string) (int, bool) {
+	if len(s) != 2 || s[0] < '0' || s[0] > '9' || s[1] < '0' || s[1] > '9' {

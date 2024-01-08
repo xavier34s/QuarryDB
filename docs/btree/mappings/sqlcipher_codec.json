@@ -60,3 +60,6 @@
   "pager.c:2522-2528": {
     "code": [],
     "note": "pager_playback_one_page — backup hand-off during journal playback: decrypt-then-re-encrypt around sqlite3BackupUpdate when journal data was already encrypted. No port: quarrydb has no rollback-journal playback path. Backup is implemented separately (backup.go) and uses the writer's own page cache, where pages are already plaintext."
+  },
+  "pager.c:2583-2585": {
+    "code": [],
