@@ -38,3 +38,6 @@ type DocBuffer struct {
 
 func (sp *SyncPool) GetDocBuf() *DocBuffer {
 	buf := sp.pool.Get().(*DocBuffer)
+	if buf == nil {
+		buf = &DocBuffer{
+			Arena:  &anyenc.Arena{},

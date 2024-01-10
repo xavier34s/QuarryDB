@@ -148,3 +148,4 @@ func TestBeginRead_InProcessFastPathRetriesAcrossRestart(t *testing.T) {
 					return
 				}
 				if _, err = w.CreateNamespace("b"); err != nil {
+					hookErr = err
