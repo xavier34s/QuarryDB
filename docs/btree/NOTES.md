@@ -958,3 +958,5 @@ Key features:
 | Save/restore | Automatic via `pKey`/`nKey` | Same: `savedKey`, `saveAllCursors` at Put / Delete / savepoint rollback |
 | Delete during iterate | `SKIPNEXT` mechanism | Same (`cursorSkipNext`) |
 | Cursor list | `BtShared.pCursor`, every cursor | `pager.cursors`, the writer's cursors only: a reader's cursor reads a snapshot no write touches |
+| Trip on tx rollback | `sqlite3BtreeTripAllCursors` | The layer above closes a transaction's iterators before the btree tx ends (tx.go tripIters); the list is reset with the write; a write ending in the pager's error state trips them |
+| Writer's payload | The VDBE's own; `pExcept` keeps the writing cursor's pages | Put / Delete copy key and value when a cursor let a page go |

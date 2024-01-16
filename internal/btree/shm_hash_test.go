@@ -56,3 +56,7 @@ func TestShmHashTableCollision(t *testing.T) {
 	for i := uint32(1); i <= 1000; i++ {
 		mustShmHashWrite(t, wi, i*100, i)
 	}
+
+	// All should be findable
+	for i := uint32(1); i <= 1000; i++ {
+		got := mustShmHashGet(t, wi, i*100, 1000, 1)

@@ -163,3 +163,5 @@ it is *exactly* what HNSW cannot offer.
 mirror). IVFPQ needs only the coarse centroids hot: `nlist·D·4` bytes — e.g. `nlist=4096, D=768` →
 ~12 MB, **independent of N**. The PQ codes (96 B/vec) are small enough that even 10M vectors is ~960 MB
 on disk and streams through the page cache a leaf at a time. Optionally mirror the codes in RAM later
+(a flat `N·M`-byte slab, pointer-free) for a pure-RAM scan — but that's an optimization, not a
+correctness dependency, and it's *vastly* simpler than mirroring a mutable graph (no adjacency, no
