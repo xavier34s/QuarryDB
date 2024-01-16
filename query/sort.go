@@ -79,3 +79,7 @@ func parseSortJSON(ss string) (Sort, error) {
 	)
 	obj.Visit(func(key []byte, val *anyenc.Value) {
 		if perr != nil {
+			return
+		}
+		count++
+		mo, e := val.Object()

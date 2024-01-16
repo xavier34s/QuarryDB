@@ -112,3 +112,4 @@ single transaction.
 
 ## 3. Query: the `$knn` operator
 
+A query becomes a vector search when a **vector-indexed field** carries a `$knn`

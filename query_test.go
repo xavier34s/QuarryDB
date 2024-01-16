@@ -367,3 +367,6 @@ func TestCollQuery_Explain(t *testing.T) {
 		assert.NotEmpty(t, explain.Sql)
 	})
 	t.Run("simple index", func(t *testing.T) {
+		coll, err := fx.CreateCollection(ctx, "test_simple_idx")
+		require.NoError(t, err)
+		require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Fields: []string{"a"}}))
