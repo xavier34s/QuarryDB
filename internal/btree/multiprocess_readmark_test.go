@@ -59,3 +59,4 @@ func TestMultiProcessCheckpointPreservesPeerReadMark(t *testing.T) {
 		mpMarkCheckpointerChild(t, dbPath)
 		return
 	}
+	if testing.Short() {

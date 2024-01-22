@@ -30,3 +30,5 @@ func (c *commitFrameCounter) LoadLocal() uint32 { return c.v.Load() }
 
 // Store sets the commit-frame cursor. Intended for writers that have
 // just advanced the WAL frame ceiling (commit path, recovery, reset).
+func (c *commitFrameCounter) Store(v uint32) { c.v.Store(v) }
+

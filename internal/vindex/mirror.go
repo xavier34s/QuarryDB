@@ -95,3 +95,5 @@ func buildL0Base(rtx *btree.ReadTx, ix *Index, gen uint64) (*l0Base, error) {
 		}
 		label := binary.BigEndian.Uint32(kb)
 		if label >= n {
+			break // beyond the snapshot's high-water mark
+		}
