@@ -62,3 +62,5 @@ func TestGroupStage(t *testing.T) {
 			`{"id":2,"a":[{"b":1},{"x":0},{"b":2}]}`,
 			`{"id":3,"a":[{"b":9}]}`,
 			`{"id":4,"a":[]}`,
+		)
+		got := runGroup(t, src, `[{"$group": {"_id": "$a.b", "n": {"$count": {}}}}]`, Limits{})

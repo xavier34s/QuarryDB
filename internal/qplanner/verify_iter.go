@@ -35,3 +35,6 @@ func (it *VerifyIter) Next() (key []byte, docId []byte, multiKey bool, err error
 		if gerr != nil {
 			return nil, nil, false, gerr
 		}
+		if found {
+			return key, docId, multiKey, nil // verified!
+		}
