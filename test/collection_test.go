@@ -452,3 +452,5 @@ func TestOpenThroughOlderReadTx_IndexCreatedSince(t *testing.T) {
 }
 
 // An index dropped after the snapshot is not written to: its root pages are
+// free, or another tree's by now.
+func TestOpenThroughOlderReadTx_IndexDroppedSince(t *testing.T) {

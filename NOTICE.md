@@ -36,3 +36,5 @@ QuarryDB's optional page-level encryption is an independent Go implementation
 following design conventions established by SQLCipher. **No SQLCipher source
 code is included, translated, or linked.**
 
+**Reused** — conventions, re-implemented from scratch:
+
