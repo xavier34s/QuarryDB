@@ -44,3 +44,7 @@ func TestPagedMatchesMemory(t *testing.T) {
 }
 
 func TestPersistReloadParity(t *testing.T) {
+	const (
+		n   = 1500
+		dim = 48
+		k   = 10

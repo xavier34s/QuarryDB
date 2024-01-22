@@ -70,3 +70,6 @@ func (m *MemFS) OpenFile(name string, flag int, perm fs.FileMode) (quarrydb.File
 
 func (m *MemFS) MkdirAll(path string, perm fs.FileMode) error {
 	path = filepath.Clean(path)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.ensureInit()

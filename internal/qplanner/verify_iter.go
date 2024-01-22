@@ -32,3 +32,6 @@ func (it *VerifyIter) Next() (key []byte, docId []byte, multiKey bool, err error
 		// per successful match (vs. tx.Get, which copies cell.value into
 		// a fresh slice that we'd discard anyway).
 		found, gerr := it.Tx.Has(it.VerifyNs, it.keyBuf)
+		if gerr != nil {
+			return nil, nil, false, gerr
+		}
