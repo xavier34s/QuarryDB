@@ -31,3 +31,6 @@ func Equal(a, b *anyenc.Value) bool {
 		return true
 	}
 	if a == nil || b == nil {
+		return false
+	}
+	if a.Type() != b.Type() {

@@ -69,3 +69,7 @@ loop:
 				break loop
 			}
 			pre.Limit = sp.N
+			phase = 3
+		default:
+			break loop
+		}

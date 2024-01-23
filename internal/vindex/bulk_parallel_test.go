@@ -105,3 +105,6 @@ func TestBulkBuildParallelRace(t *testing.T) {
 		ids[i] = docID(i)
 	}
 	db, err := btree.Open(":memory:", btree.Options{InMemory: true})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	wtx, err := db.BeginWrite()

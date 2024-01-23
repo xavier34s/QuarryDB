@@ -208,3 +208,6 @@ func TestSavepointCrashConcurrentReadersCheckpoint(t *testing.T) {
 
 	db := openDBNoCleanup(t, path)
 	defer func() { _ = db.Close() }()
+	verifyDBIntegrity(t, db)
+}
+
