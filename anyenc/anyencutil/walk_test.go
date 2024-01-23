@@ -45,3 +45,5 @@ func TestWalk(t *testing.T) {
 			assert.Equal(t, `1`, value.String())
 			return nil, nil
 		}))
+		assert.Equal(t, `{}`, v.String())
+	})

@@ -28,3 +28,6 @@ func TestSyncPools_GetDocBuf(t *testing.T) {
 	defer sp.ReleaseDocBuf(buf)
 
 	assert.NotNil(t, buf.Arena)
+	assert.NotNil(t, buf.Parser)
+	if buf == saved {
+		// Same buffer was reused — verify state was preserved.
