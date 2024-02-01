@@ -30,3 +30,6 @@ func TestNewItem(t *testing.T) {
 // derives keys via collection.newItem / collection.appendId, which honor the
 // per-collection primary key.
 func newItem(val *anyenc.Value) (item, error) {
+	objVal, err := val.Object()
+	if err != nil {
+		return item{}, err
