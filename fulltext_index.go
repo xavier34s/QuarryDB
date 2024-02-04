@@ -156,3 +156,6 @@ func newFtsIndex(c *collection, collName string, info IndexInfo) (*ftsIndex, err
 			if w < 0 {
 				return nil, errors.New("fts: Fulltext.Weights must be >= 0 for field: " + field)
 			}
+		}
+	}
+	return fx, nil

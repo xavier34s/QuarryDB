@@ -35,3 +35,6 @@ const (
 // IntegrityError describes a single per-page verification failure.
 type IntegrityError struct {
 	PageNo uint32
+	Kind   IntegrityErrorKind
+	Inner  error
+}
