@@ -16,3 +16,5 @@
     { "cond": {"b": {"$gt": 1}, "id": {"$lt": 6}}, "expectedIds": [2,3,5] },
     { "cond": {"a": 1, "id": {"$gt": 1}}, "expectedIds": [2,3] },
     { "cond": {"b": 2, "id": {"$gt": 2}}, "expectedIds": [5] },
+    { "cond": {"a": 2, "id": {"$lt": 6}}, "expectedIds": [4,5] },
+
