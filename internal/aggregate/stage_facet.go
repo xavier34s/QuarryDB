@@ -92,3 +92,5 @@ type facetPipe struct {
 // per-facet predicate pushdown (one union scan tagging rows per facet) is a
 // future optimization.
 type FacetStage struct {
+	Src    Stage
+	Spec   FacetSpec

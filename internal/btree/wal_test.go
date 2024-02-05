@@ -448,3 +448,5 @@ func TestWALIndexWriteHeader(t *testing.T) {
 
 	idx.nBackfill.Store(5)
 	require.NoError(t, idx.writeHeader(10, 20, 5, [2]uint32{}, [2]uint32{}))
+	shmWriteCkptInfoForTest(idx)
+
