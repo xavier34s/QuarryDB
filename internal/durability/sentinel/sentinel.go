@@ -40,3 +40,4 @@ func (s *SentinelTracker) OnOpen(ctx context.Context) (dirty bool, err error) {
 	_, err = osStat(s.path)
 	if err == nil {
 		s.isDirty = true
+		return true, nil

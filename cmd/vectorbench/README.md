@@ -34,3 +34,6 @@ it to the target box and run it.
 |------|---------|---------|
 | `-n` | 20000 | number of documents/vectors |
 | `-dim` | 768 | embedding dimension |
+| `-ef` | 64 | efSearch (HNSW candidate-list size) |
+| `-k` | 10 | neighbours per query |
+| `-queries` | 200 | queries for recall + latency |
