@@ -51,3 +51,4 @@ func TestCacheStressConcurrentReaderAndSpillingWriter(t *testing.T) {
 		wg.Add(1)
 		go func(id int) {
 			defer wg.Done()
+			for {

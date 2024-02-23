@@ -45,3 +45,7 @@ func (e Key) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
 	}
 	return e.Filter.Ok(fv, buf), true
 }
+
+func (e And) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
+	// A handled child that rejects decides the And regardless of the children
+	// we cannot evaluate lazily — so an unhandled child defers the fallback

@@ -254,3 +254,5 @@ func TestSqlite_InsertDelete_LargeScaleMultiNamespace(t *testing.T) {
 // DEVIATION: Scaled from 524288 to 8192 rows for practical test time.
 func TestSqlite_InsertDelete_MassiveInsertDeleteHalf(t *testing.T) {
 	db, _ := tempDBWithNS(t, "t1")
+
+	// Insert keys 1..8192

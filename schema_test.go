@@ -223,3 +223,6 @@ func TestResolve_ReaderBetweenCommitAndEpoch(t *testing.T) {
 // the same. Another process drops an index and recreates it, and the new
 // tree lands on the freed root page: the head looks identical before and
 // after. A reader whose snapshot lies between the two commits has no such
+// index.
+func TestResolve_NoRangeFromTwoChecks(t *testing.T) {
+	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
