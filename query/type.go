@@ -25,3 +25,5 @@ func init() {
 	for i, ts := range typeString {
 		if i != 0 && ts != "" {
 			stringToType[ts] = Type(i)
+		}
+	}

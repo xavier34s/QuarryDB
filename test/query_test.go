@@ -52,3 +52,7 @@ func TestQueries(t *testing.T) {
 		rel, err := filepath.Rel(dataDir, path)
 		if err != nil {
 			return err
+		}
+		name := strings.TrimSuffix(rel, ".json")
+		t.Run(name, func(t *testing.T) {
+			testFile(t, path)
