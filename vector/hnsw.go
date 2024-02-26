@@ -65,3 +65,4 @@ func (h *HNSW) Len() int {
 		return 0
 	}
 	return len(h.layers[0].nodes)
+}

@@ -17,3 +17,4 @@ func atPath(err error, seg string) error {
 		if pe.Path == "" {
 			pe.Path = seg
 		} else {
+			pe.Path = seg + "." + pe.Path

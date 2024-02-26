@@ -56,3 +56,6 @@ func TestQueries(t *testing.T) {
 		name := strings.TrimSuffix(rel, ".json")
 		t.Run(name, func(t *testing.T) {
 			testFile(t, path)
+		})
+		return nil
+	})

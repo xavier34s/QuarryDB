@@ -29,3 +29,6 @@ const (
 	extTagVector   = "$vector"
 	extTagDate     = "$date"
 )
+
+// dateTimeJsonLayout renders UTC millisecond precision ("2026-08-05T17:00:00.000Z");
+// decoding accepts any RFC3339(Nano) string, truncated to millis.
