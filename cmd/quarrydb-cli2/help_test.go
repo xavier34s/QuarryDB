@@ -25,3 +25,6 @@ var helpExampleData = []string{
 }
 
 func helpOutput(forAgent bool) string {
+	var b strings.Builder
+	printHelp(&b, "quarrydb-cli2", forAgent)
+	return b.String()

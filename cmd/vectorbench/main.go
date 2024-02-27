@@ -93,3 +93,5 @@ func main() {
 		for i := range vecs {
 			brute.Add(ids[i], vecs[i])
 		}
+		truth := make([][]vector.SearchResult, *queries)
+		for i := 0; i < *queries; i++ {
