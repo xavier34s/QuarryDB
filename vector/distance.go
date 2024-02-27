@@ -47,3 +47,5 @@ const (
 // Smaller means closer for every metric exposed here.
 type DistanceFunc func(a, b []float32) float32
 
+// SIMD reports whether a hand-written SIMD kernel was selected for this CPU.
+// When false, the simd package transparently uses a pure-Go fallback.

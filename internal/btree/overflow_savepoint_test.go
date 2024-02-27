@@ -121,3 +121,4 @@ func testOverflowDeepNesting(t *testing.T, seed int64) {
 			require.NoError(t, tx.RollbackToSavepoint(sp2))
 			expected = expectedAtSp2
 		} else {
+			require.NoError(t, tx.ReleaseSavepoint(sp2))
