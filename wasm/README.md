@@ -19,3 +19,5 @@ and a gzipped `dist/quarrydb.wasm.gz`.
 1. `make build`
 2. Create `dist/index.html` (not committed):
 
+   ```html
+   <!doctype html>

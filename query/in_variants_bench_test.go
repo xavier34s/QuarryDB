@@ -64,3 +64,5 @@ func newInV3(values ...*anyenc.Value) inV3 {
 	slices.Sort(sorted)
 	return inV3{sorted: slices.Compact(sorted)}
 }
+
+func (e inV3) ok(probe []byte) bool {
