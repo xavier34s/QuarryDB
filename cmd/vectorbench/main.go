@@ -95,3 +95,4 @@ func main() {
 		}
 		truth := make([][]vector.SearchResult, *queries)
 		for i := 0; i < *queries; i++ {
+			truth[i] = brute.Search(qVecs[i], *k)

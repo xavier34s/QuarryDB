@@ -58,3 +58,7 @@ func TestCoverIter_Next(t *testing.T) {
 // AppendSeekKey succeeds but the returned key does NOT have the requested
 // prefix (Seek lands on the next-greater key). Construction: db has "a"
 // and "z"; Start="b". Seek("b") returns "z" which lacks prefix "b".
+func TestCoverIter_Next_PrefixMismatch(t *testing.T) {
+	db, ns := coverageBtree(t, "cover_prefix_miss", []string{"a", "z"})
+	rtx, err := db.BeginRead()
+	require.NoError(t, err)

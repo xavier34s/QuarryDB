@@ -24,3 +24,6 @@ func TestVerifyIter_AllocFree_OnHotCache(t *testing.T) {
 	// hits — this is the path that previously allocated in tx.Get.
 	_, rtx, verifyNs := openBtreeForVerify(t, "verify_alloc", func(tx *btree.WriteTx, ns *btree.Namespace) {
 		for i := 0; i < 50; i++ {
+			require.NoError(t, tx.Put(ns, []byte(fmt.Sprintf("doc%02d", i)), []byte{}))
+		}
+	})

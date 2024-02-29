@@ -58,3 +58,6 @@ func TestKernelsMatchReference(t *testing.T) {
 			}
 			if got, want := float64(Norm(a)), math.Sqrt(refDot(a, a)); !closeTo(got, want) {
 				t.Errorf("Norm n=%d: got %v want %v", n, got, want)
+			}
+			da, db := refDot(a, a), refDot(b, b)
+			wantCos := refDot(a, b) / (math.Sqrt(da) * math.Sqrt(db))
