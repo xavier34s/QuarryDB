@@ -550,3 +550,4 @@ func TestIndex_Persistence_CreateIndexOnExistingDataAfterReopen(t *testing.T) {
 	assert.Equal(t, 5, count)
 
 	explain, err := coll2.Find(`{"a":3}`).Explain(ctx)
+	require.NoError(t, err)

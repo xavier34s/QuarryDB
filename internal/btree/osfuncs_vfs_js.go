@@ -17,3 +17,5 @@ import "os"
 //
 // quarrydb.SetVFS(vfs) installs the caller's implementation over these
 // stubs. quarrydb.ResetVFS reinstalls the stubs — the correct "unset"
+// state under wasm.
+func init() {

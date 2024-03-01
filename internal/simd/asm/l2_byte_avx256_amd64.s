@@ -59,3 +59,7 @@ LBB0_2:
 	JGE  LBB0_18
 	WORD $0x894d; BYTE $0xc2       // movq	%r8, %r10
 	WORD $0x2949; BYTE $0xda       // subq	%rbx, %r10
+	LONG $0x20fa8349               // cmpq	$32, %r10
+	JAE  LBB0_14
+	WORD $0x8948; BYTE $0xd8       // movq	%rbx, %rax
+	JMP  LBB0_17
