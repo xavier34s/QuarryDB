@@ -58,3 +58,7 @@ type stallingFile struct {
 	writeN       atomic.Int32
 }
 
+func (s *stallingFile) Stat() (os.FileInfo, error) {
+	info, err := s.emptyFileFakeIno.Stat()
+	if n := s.statN.Add(1); s.onStat != nil {
+		s.onStat(n)

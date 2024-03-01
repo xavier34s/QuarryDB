@@ -81,3 +81,7 @@ func TestEscapeOrderPreserved(t *testing.T) {
 	}
 	a := &Arena{}
 	docId := a.NewString("docid")
+	for _, s1 := range ss {
+		for _, s2s := range ss {
+			e1 := a.NewString(s1).MarshalTo(nil)
+			e2 := a.NewString(s2s).MarshalTo(nil)

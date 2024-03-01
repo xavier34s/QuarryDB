@@ -34,3 +34,7 @@ func main() {
 		logf(fmt.Sprintf("quarrydb wasm smoke ok, backend=%s", backend))
 	}
 
+	// Keep the wasm runtime alive so JS callers can inspect state.
+	<-make(chan struct{})
+}
+
