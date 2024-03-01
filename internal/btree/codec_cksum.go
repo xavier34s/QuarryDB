@@ -65,3 +65,6 @@ func (c *cksumCodec) VerifyOn() bool { return c.verify.Load() == 1 }
 // into the trailing 16 bytes of dst.
 func (c *cksumCodec) Encrypt(dst, src []byte, pgno uint32, _ *aeadScratch) ([]byte, error) {
 	if len(dst) < len(src) {
+		panic("btree: cksumCodec.Encrypt: dst too short")
+	}
+	if len(src) < cksumOverhead+8 {
