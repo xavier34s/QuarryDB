@@ -8,3 +8,4 @@ on:
 permissions: write-all
 
 jobs:
+  release-reusable:

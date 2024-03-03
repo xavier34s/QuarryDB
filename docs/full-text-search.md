@@ -145,3 +145,4 @@ the completions' frequencies add up, and the IDF comes from the number of
 documents holding *any* completion. A rare completion therefore never outweighs
 a common one (`mario ka*` ranks "Mario Kart 64" with "Mario Kart", not behind a
 document with the rare word "kanzenban"), and a document is scored once per
+clause however many completions it holds. There is no cap on the expansion: a

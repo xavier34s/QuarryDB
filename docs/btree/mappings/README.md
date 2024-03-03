@@ -29,3 +29,7 @@ go run ./docs/btree/mappings/scripts/mappings_diff          # triage report (opt
 go run ./docs/btree/mappings/scripts/build_mappings         # rebuild reverse map + unmapped list
 ```
 
+`mappings_diff` reports six buckets — new/orphan Go funcs (vs `go_to_sqlite.json`), new/orphan SQLite funcs (vs cites + `sqlite_skip.json`), and new/orphan SQLCipher codec blocks (vs `sqlcipher_codec.json`) — plus a count of untriaged stub rows. Always exits 0 (triage, not gating).
+
+`build_mappings` reformats `go_to_sqlite.json` in place (deterministic key order, sorted cites) and fails if any cite isn't in the SQLite allowlist or any Go func is missing a row.
+

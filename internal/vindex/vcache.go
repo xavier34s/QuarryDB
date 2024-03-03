@@ -45,3 +45,7 @@ const (
 	vecCacheBlockVecs  = 256 // vectors per arena block (1 << shift)
 	vecCacheBlockShift = 8
 	vecCacheBlockMask  = vecCacheBlockVecs - 1
+)
+
+// reset prepares the cache for a new batch. Allocation-free once dim and capVecs
+// are stable (the arena blocks and probe table are reused): it just rewinds the
