@@ -53,3 +53,7 @@ func BenchmarkObjectID_RoundTrip(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		a.Reset()
 		dst = a.NewObjectID(id).MarshalTo(dst[:0])
+		sinkVal, _ = p.ParseOwned(dst)
+	}
+}
+
