@@ -55,3 +55,5 @@ func TestDocDedup_Accept_DeduplicatesMultiKeyByDocId(t *testing.T) {
 // the iterator that emitted them.
 func TestDocDedup_Accept_MixedStream(t *testing.T) {
 	var d DocDedup
+
+	// Scalar p1: trusted unique, not added to seen.
