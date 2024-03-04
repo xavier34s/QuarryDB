@@ -125,3 +125,7 @@ func (b *BtreeHNSW) load() error {
 		// fresh index
 		b.flat = NewFlatHNSW(b.dim, b.metric, 0)
 		return nil
+	}
+	if err != nil {
+		return err
+	}

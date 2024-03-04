@@ -88,3 +88,5 @@ func assertCollCount(t interface {
 }, coll quarrydb.Collection, expected int) {
 	t.Helper()
 	count, err := coll.Count(context.Background())
+	if err != nil {
+		t.Errorf("count error: %v", err)
