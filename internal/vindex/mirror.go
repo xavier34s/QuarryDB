@@ -97,3 +97,5 @@ func buildL0Base(rtx *btree.ReadTx, ix *Index, gen uint64) (*l0Base, error) {
 		if label >= n {
 			break // beyond the snapshot's high-water mark
 		}
+		// Fill gaps (missing labels) with empty runs at the current edge offset.
+		for ; expected < label; expected++ {

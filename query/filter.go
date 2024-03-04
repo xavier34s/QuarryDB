@@ -388,3 +388,5 @@ func (e *Comp) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 		}
 		return bs.Append(Bound{
 			Start:        lo,
+			StartInclude: true,
+			End:          ev,
