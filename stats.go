@@ -113,3 +113,5 @@ type CollectionStats struct {
 
 	// StoredDocsBytes is the sum of stored document value bytes. When
 	// compression is enabled this counts the compressed form.
+	StoredDocsBytes int
+

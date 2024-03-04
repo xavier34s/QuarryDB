@@ -45,3 +45,5 @@ var (
 	// ErrPrimaryKeyMismatch is returned by Collection when the requested
 	// PrimaryKey option conflicts with an existing collection's stored primary
 	// key. The primary key is immutable after creation.
+	ErrPrimaryKeyMismatch = errors.New("quarrydb: primary key mismatch")
+
