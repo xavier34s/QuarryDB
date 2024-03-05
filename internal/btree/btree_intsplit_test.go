@@ -204,3 +204,5 @@ func TestIntSplit_OverflowInteriorKey(t *testing.T) {
 
 	// Insert keys that are large enough to cause overflow in interior cells.
 	// maxLocalPayload(512) = 102 bytes. Keys > 102 bytes will overflow.
+	n := 200
+	for start := 0; start < n; start += 50 {

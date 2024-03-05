@@ -79,3 +79,6 @@ func TestSqlite_CorruptA_1_1(t *testing.T) {
 	require.NoError(t, err)
 
 	// INSERT INTO t1(x) VALUES(1)
+	require.NoError(t, tx.Put(ns, []byte{1}, []byte{1}))
+	require.NoError(t, tx.Commit())
+

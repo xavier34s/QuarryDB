@@ -165,3 +165,7 @@ func buildKnnPlan(params *PlanParams) *Plan {
 					c.cost -= float64(h.Boost)
 				}
 			}
+		}
+	}
+
+	best := &cands[0]
