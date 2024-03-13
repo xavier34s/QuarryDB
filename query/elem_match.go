@@ -68,3 +68,6 @@ func (e ElemMatch) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 	if empty {
 		return bs
 	}
+	for _, b := range tight {
+		bs = bs.Append(b)
+	}

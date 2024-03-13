@@ -23,3 +23,4 @@ type scratchPool[T any] struct {
 
 // take removes and returns a reusable slice (length 0) whose capacity is
 // >= minCap. Returns nil if none qualifies — the caller then allocates its
+// own, which put folds back into the pool, so the pool self-tunes to the
