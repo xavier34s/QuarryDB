@@ -44,3 +44,7 @@ func (it *FetchIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 		var lookupStart time.Time
 		if perf {
 			lookupStart = time.Now()
+		}
+		it.Buf.DocBuf, err = it.Data.AppendValue(docId, it.Buf.DocBuf[:0])
+		if perf {
+			qpPerf.fetchLookupNs.Add(uint64(time.Since(lookupStart).Nanoseconds()))

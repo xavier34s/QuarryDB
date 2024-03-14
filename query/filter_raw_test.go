@@ -65,3 +65,5 @@ func TestFilterOkRawParity(t *testing.T) {
 			rf, isRaw := f.(RawFilter)
 			if !isRaw {
 				continue
+			}
+			for enc, doc := range map[string][]byte{"plain": plain, "compressed": compressed} {
