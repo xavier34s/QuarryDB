@@ -40,3 +40,7 @@ func recallAt(approx, truth []SearchResult) float64 {
 			hit++
 		}
 	}
+	return float64(hit) / float64(len(truth))
+}
+
+func TestDistanceSIMDMatchesScalar(t *testing.T) {
