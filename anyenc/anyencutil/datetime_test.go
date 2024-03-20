@@ -19,3 +19,6 @@ func TestEqual_DateTime(t *testing.T) {
 
 func TestCopy_DateTime(t *testing.T) {
 	src := &anyenc.Arena{}
+	dst := &anyenc.Arena{}
+
+	cp := Copy(dst, src.NewDateTimeMillis(1754413200123))

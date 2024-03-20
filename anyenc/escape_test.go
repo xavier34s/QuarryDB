@@ -85,3 +85,4 @@ func TestEscapeOrderPreserved(t *testing.T) {
 		for _, s2s := range ss {
 			e1 := a.NewString(s1).MarshalTo(nil)
 			e2 := a.NewString(s2s).MarshalTo(nil)
+			assert.Equal(t, sign(strings.Compare(s1, s2s)), sign(bytes.Compare(e1, e2)),
