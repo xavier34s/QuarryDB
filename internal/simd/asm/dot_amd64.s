@@ -17,3 +17,5 @@ blockloop:
 	CMPQ        DX, $0x00000020
 	JL          tail
 	VMOVUPS     (AX), Y4
+	VMOVUPS     32(AX), Y5
+	VMOVUPS     64(AX), Y6

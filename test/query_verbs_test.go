@@ -229,3 +229,7 @@ func TestCompoundBounds_UniqueCompoundOverlap(t *testing.T) {
 	q := coll.Find(compoundBoundsFilter).IndexHint(compoundBoundsHint)
 	requireCompoundIndexPlan(t, q)
 
+	ids := writeOrderIterIds(t, coll.Find(compoundBoundsFilter).IndexHint(compoundBoundsHint))
+	assert.ElementsMatch(t, []int{1, 2, 3}, ids)
+}
+
