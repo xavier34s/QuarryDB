@@ -96,3 +96,5 @@ func TestRenameNamespaceClosedTx(t *testing.T) {
 
 	tx2, err := db.BeginWrite()
 	require.NoError(t, err)
+	require.NoError(t, tx2.Rollback())
+	assert.ErrorIs(t, tx2.RenameNamespace("a", "b"), ErrTxClosed)

@@ -126,3 +126,4 @@ func (q *aggQuery) materialize(ctx context.Context, cq *collQuery, rest aggregat
 	if isMerge && len(offs) == 0 {
 		return 0, nil
 	}
+

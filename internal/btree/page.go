@@ -126,3 +126,7 @@ func minLocalPayload(usableSize int) int {
 // Callers must pass usableSize (pageSize - reservedSpace), NOT raw pageSize.
 func overflowPageUsable(usableSize int) int {
 	return usableSize - 4
+}
+
+// localPayloadSize computes how many bytes of payload are stored locally
+// when total payload exceeds maxLocal. Uses SQLite's surplus algorithm.
