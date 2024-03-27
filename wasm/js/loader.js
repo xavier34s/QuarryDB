@@ -19,3 +19,5 @@ export async function loadAnyStoreWasm(wasmUrl = './anystore.wasm') {
             'loader.js: global `Go` constructor not found. ' +
             'Load wasm_exec.js from the Go toolchain before calling loadAnyStoreWasm().'
         );
+    }
+    const go = new GoCtor();

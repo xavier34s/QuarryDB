@@ -105,3 +105,4 @@ func TestMatchExprStage(t *testing.T) {
 	})
 	t.Run("truthiness", func(t *testing.T) {
 		// $cond truthiness: false, 0, null, missing → drop; everything else —
+		// including "", [] and {} — keeps the row.

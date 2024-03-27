@@ -90,3 +90,6 @@ func TestParseError(t *testing.T) {
 		{
 			name: "top-level operator in field position",
 			json: `{"a":{"$and":[]}}`,
+			wantPath: "a.$and", wantOp: "$and",
+			wantReason: "operator $and is not valid in a field condition",
+		},
