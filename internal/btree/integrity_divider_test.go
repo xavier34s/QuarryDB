@@ -70,3 +70,7 @@ func pageSizeDependentBig(pageSize uint32) int {
 // divider key and its left child's largest key. Used to plant a precise
 // divider-range violation.
 func findFirstInterior(t *testing.T, bt *btree, pgno uint32) (interiorPgno uint32, ok bool) {
+	t.Helper()
+	pg, err := bt.getPage(pgno)
+	require.NoError(t, err)
+	if pg.header.isLeaf() {

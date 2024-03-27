@@ -100,3 +100,4 @@ func TestIterator_String(t *testing.T) {
 
 // TestIterator_Err_HidesEOF pins iterator.go:114-118 — when pi.err is io.EOF
 // (used internally to signal normal termination), the public Err() returns
+// nil rather than surfacing the sentinel.
