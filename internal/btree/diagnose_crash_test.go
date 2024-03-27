@@ -80,3 +80,7 @@ func TestDiagnoseCrashCorruption(t *testing.T) {
 		pager:       db.pager,
 		rootPage:    docsNs.RootPage(),
 		walMaxFrame: maxFrame,
+		writable:    false,
+	}
+
+	// Try to read the specific corrupted key

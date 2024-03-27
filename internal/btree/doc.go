@@ -25,3 +25,5 @@
 //
 // # Cache Spill
 //
+// During large write transactions, the page cache may fill up. When this
+// happens, the pagerStress callback spills dirty pages to the WAL

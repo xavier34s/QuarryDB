@@ -110,3 +110,4 @@ func Migrate(ctx context.Context, srcPath, dstPath string) (Report, error) {
 		return rep, err
 	}
 	removeDB(tmpPath)
+	return rep, nil
