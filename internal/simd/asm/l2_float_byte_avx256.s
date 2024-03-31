@@ -69,3 +69,7 @@ LBB0_3:
 	LONG $0xc12afac5         // vcvtsi2ss	%ecx, %xmm0, %xmm0
 	LONG $0x0f10fac5         // vmovss	(%rdi), %xmm1                   # xmm1 = mem[0],zero,zero,zero
 	LONG $0xc05cf2c5         // vsubss	%xmm0, %xmm1, %xmm0
+	LONG $0xc059fac5         // vmulss	%xmm0, %xmm0, %xmm0
+	LONG $0xc957f0c5         // vxorps	%xmm1, %xmm1, %xmm1
+	LONG $0xc158fac5         // vaddss	%xmm1, %xmm0, %xmm0
+	WORD $0x488d; BYTE $0xff // leal	-1(%rax), %ecx

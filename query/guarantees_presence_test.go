@@ -44,3 +44,5 @@ func TestGuaranteesPresence(t *testing.T) {
 		{"exists false", `{"a":{"$exists":false}}`, "a", false},
 		{"equality to null", `{"a":null}`, "a", false},
 		{"ne", `{"a":{"$ne":5}}`, "a", false},
+		{"in with null", `{"a":{"$in":[1,null]}}`, "a", false},
+		{"nin", `{"a":{"$nin":[5]}}`, "a", false},

@@ -35,3 +35,7 @@ func fileIdentityKey(fi os.FileInfo) (string, bool) {
 // idiom as fileIdentityKey above.
 func statIdentity(fi os.FileInfo) (dev, ino uint64, ok bool) {
 	st, ok := fi.Sys().(*syscall.Stat_t)
+	if !ok || st == nil {
+		return 0, 0, false
+	}
+	return uint64(st.Dev), uint64(st.Ino), true
