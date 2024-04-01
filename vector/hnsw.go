@@ -66,3 +66,7 @@ func (h *HNSW) Len() int {
 	}
 	return len(h.layers[0].nodes)
 }
+
+func maxLevel(ml float64, n int) int {
+	if n == 0 {
+		return 1
