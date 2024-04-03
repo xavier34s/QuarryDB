@@ -10,3 +10,4 @@
   "tests": [
     {
       "name": "equality",
+      "cond": {"name": "bob"},
