@@ -144,3 +144,6 @@ func TestCursorSave_DeleteCurrent(t *testing.T) {
 func TestCursorSave_DeleteLast(t *testing.T) {
 	t.Run("previous", func(t *testing.T) {
 		_, ns, tx := saveTree(t, 2000)
+		cur := tx.NewCursor(ns)
+		defer cur.Close()
+		require.NoError(t, cur.Last())

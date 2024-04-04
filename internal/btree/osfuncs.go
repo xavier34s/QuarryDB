@@ -23,3 +23,4 @@ func SetVFS(_ VFS) {
 // or GOOS=js GOARCH=wasm.
 func ResetVFS() {
 	panic("btree: ResetVFS requires building with -tags vfs or GOOS=js GOARCH=wasm")
+}

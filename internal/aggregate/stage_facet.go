@@ -94,3 +94,7 @@ type facetPipe struct {
 type FacetStage struct {
 	Src    Stage
 	Spec   FacetSpec
+	facets []facetPipe
+
+	rowBuf []byte // shared row marshaled once per round for copying facets
+	built  bool
