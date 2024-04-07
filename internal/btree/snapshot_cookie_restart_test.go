@@ -149,3 +149,7 @@ func TestBeginRead_InProcessFastPathRetriesAcrossRestart(t *testing.T) {
 				}
 				if _, err = w.CreateNamespace("b"); err != nil {
 					hookErr = err
+					return
+				}
+				w.MarkSchemaChanged()
+				hookErr = w.Commit()

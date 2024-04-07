@@ -70,3 +70,7 @@ func (c *Controller) OnOpen(ctx context.Context) (dirty bool, err error) {
 	return dirty, nil
 }
 
+// MarkCleanAfterCheck marks the DB as clean after a successful integrity check.
+func (c *Controller) MarkCleanAfterCheck() {
+	if c.opts.Sentinel != nil {
+		c.opts.Sentinel.MarkClean()

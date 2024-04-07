@@ -66,3 +66,6 @@ func TestBulkBuildTiming(t *testing.T) {
 
 	t.Logf("per-insert: %s (%.0f/s)   bulk: %s (%.0f/s)   speedup %.1fx",
 		insDur.Round(time.Millisecond), float64(n)/insDur.Seconds(),
+		bulkDur.Round(time.Millisecond), float64(n)/bulkDur.Seconds(),
+		insDur.Seconds()/bulkDur.Seconds())
+}
