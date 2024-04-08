@@ -71,3 +71,6 @@ LBB0_4:
 LBB0_6:
 	WORD $0x3ceb6804 // ldr	q4, [x0, x11]
 	WORD $0x3ceb6825 // ldr	q5, [x1, x11]
+	WORD $0x9100416b // add	x11, x11, #16
+	WORD $0xeb0a017f // cmp	x11, x10
+	WORD $0x2e252086 // usubl	v6.8h, v4.8b, v5.8b

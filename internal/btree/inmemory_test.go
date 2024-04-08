@@ -97,3 +97,5 @@ func TestInMemory_Checkpoint(t *testing.T) {
 	count, err := rtx.Count(ns2)
 	require.NoError(t, err)
 	assert.Equal(t, 100, count)
+	require.NoError(t, rtx.Rollback())
+
