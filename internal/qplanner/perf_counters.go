@@ -32,3 +32,7 @@ var qpPerf struct {
 	fetchYields    atomic.Uint64
 	fetchNextNs    atomic.Uint64
 	fetchLookupNs  atomic.Uint64
+	fetchParseNs   atomic.Uint64
+
+	filterNextCalls atomic.Uint64
+	filterYields    atomic.Uint64
