@@ -214,3 +214,7 @@ func BulkBuild(wtx *btree.WriteTx, prefix string, p StoreParams, ids [][]byte, v
 
 	// Place each vector: its int8 record under each of its cells. label == build
 	// order (dense 0..n-1). Accumulate the primary-cell reconstruction error to
+	// seed the drift baseline.
+	var keyBuf, recBuf []byte
+	var reconSum float64
+	r := make([]float32, ix.dim)
