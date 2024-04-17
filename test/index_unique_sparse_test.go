@@ -306,3 +306,4 @@ func TestIndex_UniqueSparse_SparseCompoundBothMissing(t *testing.T) {
 	// Only "b" present — not indexed (a missing)
 	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":2,"b":2}`)))
 	// Both present — indexed
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":3,"a":1,"b":2}`)))
