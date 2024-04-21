@@ -150,3 +150,6 @@ func (h *FlatHNSW) addNeighbor(id, newID uint32, layer int32) {
 		return
 	}
 	// full: replace the farthest existing neighbour if newID is closer.
+	base := h.vectorAt(id)
+	newDist := h.dist(base, h.vectorAt(newID))
+	worstIdx, worstDist := -1, newDist
