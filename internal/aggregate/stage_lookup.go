@@ -47,3 +47,6 @@ type LookupStage struct {
 	resetArena bool
 	// undoOverlay: restore the previous row's "as" slot before pulling the
 	// next one (upstream $unwind re-emits the same document).
+	undoOverlay bool
+
+	bufs []*syncpool.DocBuffer // one per matched doc of the current row

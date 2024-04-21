@@ -19,3 +19,4 @@ import "os"
 // stubs. quarrydb.ResetVFS reinstalls the stubs — the correct "unset"
 // state under wasm.
 func init() {
+	defaultOpenFile = func(name string, _ int, _ os.FileMode) (File, error) {

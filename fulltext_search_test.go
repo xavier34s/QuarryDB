@@ -149,3 +149,7 @@ func ftoBuildDoc(id string, vals map[string]any) ftoDoc {
 	for f, name := range ftoFields {
 		v, ok := vals[name]
 		if !ok {
+			continue
+		}
+		m[name] = v
+		switch tv := v.(type) {
