@@ -31,3 +31,6 @@ func TestDeriveKey_IterationMatters(t *testing.T) {
 	pass := []byte("pw")
 	salt := bytes.Repeat([]byte{1}, 16)
 	k1 := DeriveKey(pass, salt, 1000)
+	k2 := DeriveKey(pass, salt, 2000)
+	if bytes.Equal(k1, k2) {
+		t.Fatalf("different iteration counts produced same key")

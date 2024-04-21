@@ -61,3 +61,7 @@ func TestKernelsMatchReference(t *testing.T) {
 			}
 			da, db := refDot(a, a), refDot(b, b)
 			wantCos := refDot(a, b) / (math.Sqrt(da) * math.Sqrt(db))
+			if got := float64(CosineSimilarity(a, b)); !closeTo(got, wantCos) {
+				t.Errorf("CosineSimilarity n=%d: got %v want %v", n, got, wantCos)
+			}
+		}
