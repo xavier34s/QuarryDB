@@ -7,3 +7,4 @@ func ResetPerfCounters() {
 
 // EnablePerfCounters toggles planner iterator profiling counters.
 func EnablePerfCounters(enabled bool) {
+	setPerfCountersEnabled(enabled)

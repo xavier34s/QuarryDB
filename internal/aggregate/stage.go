@@ -48,3 +48,6 @@ type Ctx struct {
 
 // MemAccount is a coarse retained-bytes budget shared by the blocking stages
 // of one pipeline ($group state, $sort arena). Streaming stages retain
+// nothing and don't report.
+type MemAccount struct {
+	limit int

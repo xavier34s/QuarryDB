@@ -75,3 +75,5 @@ func TestVindexVectorTierEqualsBtree(t *testing.T) {
 		rtx, err := db.BeginRead()
 		require.NoError(t, err)
 
+		ix.SetHybrid(true)
+		ix.SetVectorCache(false)
