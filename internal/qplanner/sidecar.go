@@ -45,3 +45,5 @@ func (s *FloatSidecar) Set(key []byte, v float64) {
 	}
 	h := fnv1a64(key)
 	pos := uint32(h) & s.mask
+	for s.klen[pos] != 0 {
+		if s.hash[pos] == h && s.keyAt(pos, key) {

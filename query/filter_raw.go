@@ -49,3 +49,5 @@ func (e Key) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
 func (e And) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
 	// A handled child that rejects decides the And regardless of the children
 	// we cannot evaluate lazily — so an unhandled child defers the fallback
+	// instead of bailing out, letting a mixed filter like
+	// {"$and":[{"a":1},{"$text":...}]} still reject cheaply on the Key child.
