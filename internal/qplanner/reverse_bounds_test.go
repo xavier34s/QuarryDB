@@ -50,3 +50,5 @@ func TestComputeIndexBounds_ReverseSingleField(t *testing.T) {
 	hiEdgeSucc := []byte{^byte(anyenc.TypeNumber+1) + 1}
 	loEdgeSucc := []byte{^byte(anyenc.TypeNumber) + 1}
 	t.Run("gt_becomes_hi_edge_start_to_inv_excl_end", func(t *testing.T) {
+		// Gt 5 ascending = (5, 0x03). Inverted+swapped = [succ(^0x03), ^5).
+		bounds, _ := ComputeIndexBounds(idx, buildBoundsResult(idx, query.MustParseCondition(`{"b":{"$gt":5}}`)))

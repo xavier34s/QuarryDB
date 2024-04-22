@@ -48,3 +48,6 @@ func TestPersistReloadParity(t *testing.T) {
 		n   = 1500
 		dim = 48
 		k   = 10
+	)
+	vecs, keys := randVectors(n, dim, 23)
+	queries, _ := randVectors(40, dim, 91)

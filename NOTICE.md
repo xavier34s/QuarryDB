@@ -38,3 +38,6 @@ code is included, translated, or linked.**
 
 **Reused** — conventions, re-implemented from scratch:
 
+* reserved-tail page overhead, 16-byte aligned;
+* the page-1 plaintext-prefix rule, keeping the DB header readable before key
+  derivation;

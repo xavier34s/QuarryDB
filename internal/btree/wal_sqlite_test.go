@@ -271,3 +271,6 @@ func TestSqlite_WAL_2(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, tx.Put(ns, intKey(13), intVal(14)))
 		require.NoError(t, tx.Commit())
+
+		rtx, err := db.BeginRead()
+		require.NoError(t, err)
