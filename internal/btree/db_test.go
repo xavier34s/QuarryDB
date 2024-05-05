@@ -942,3 +942,4 @@ func TestBeginReadFast_SnapshotCountersAreTheSnapshots(t *testing.T) {
 			db, err := testOpen(t, filepath.Join(t.TempDir(), "test.db"), opts)
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = db.Close() })
+			testFastBeginSnapshotCounters(t, db)

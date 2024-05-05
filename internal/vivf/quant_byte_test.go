@@ -38,3 +38,7 @@ func TestDistBytesMatchesDecode(t *testing.T) {
 				// reference: dequant then exactDist
 				want := ix.exactDist(qn, decodeVecInt8(rec, dim, l2, scratch))
 
+				// byte path
+				var qsum, qnorm2 float32
+				for _, x := range qn {
+					qsum += x
