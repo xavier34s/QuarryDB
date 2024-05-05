@@ -32,3 +32,7 @@ design is *available* to quarrydb; this spike simply chose the in-memory point
 first. That choice is the main thing to revisit (see "The real fork" below).
 
 ---
+
+## Side by side
+
+| Dimension | This spike (`FlatHNSW`/`BtreeHNSW`) | pgvector HNSW |

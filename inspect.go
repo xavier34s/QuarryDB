@@ -20,3 +20,5 @@ type IndexSketchInfo struct {
 	Size     int      // buckets per level; normally qplanner.DefaultSketchSize
 	Levels   int      // number of prefix levels (= number of index fields)
 	DocCount uint64   // total documents tracked by this index
+	Buckets  []uint64 // per-bucket frequency counts, len == Size*Levels; level L is Buckets[L*Size:(L+1)*Size]
+}

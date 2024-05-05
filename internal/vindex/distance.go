@@ -34,3 +34,7 @@ func (m Metric) String() string {
 	}
 }
 
+// DistanceFunc returns the distance between two equal-length vectors.
+type DistanceFunc func(a, b []float32) float32
+
+// DistanceFor returns the best distance function for the metric on this CPU —
