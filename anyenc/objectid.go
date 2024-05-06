@@ -52,3 +52,5 @@ func NewObjectIDFromTimestamp(timestamp time.Time) ObjectID {
 
 // ObjectIDFromHex creates a new ObjectID from a 24-character hex string. It
 // returns ErrInvalidHex if the string is not a valid ObjectID.
+func ObjectIDFromHex(s string) (ObjectID, error) {
+	if len(s) != 2*objectIDLen {

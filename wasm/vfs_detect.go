@@ -37,3 +37,6 @@ func DetectVFS() string {
 	if hasOPFS() {
 		opfs, err := InitOPFS()
 		if err == nil {
+			log("using OPFS backend (persistent, high-performance)")
+			setBackendFuncs(opfs)
+			return VFSBackendOPFS
