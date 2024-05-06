@@ -765,3 +765,6 @@ func TestIndex_DataTypes_UnicodeStrings(t *testing.T) {
 
 // TestAnyenc_Coverage_EmbeddedNulPreservesSeparation verifies that inserting
 // two documents whose name field differs only by an embedded NUL byte
+// ({id:"d1", name:"a\x00b"} and {id:"d2", name:"a"}) remain independently
+// queryable. Each of the two equality queries must match exactly one doc.
+//

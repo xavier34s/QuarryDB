@@ -19,3 +19,6 @@ func TestPerfCounters_ControlAndSnapshot(t *testing.T) {
 	qpPerf.fetchLookupNs.Store(303)
 	qpPerf.fetchParseNs.Store(404)
 	qpPerf.filterNextCalls.Store(17)
+	qpPerf.filterYields.Store(10)
+	qpPerf.filterNextNs.Store(505)
+	qpPerf.filterEvalNs.Store(606)

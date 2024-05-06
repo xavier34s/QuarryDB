@@ -100,3 +100,4 @@ type planIterator struct {
 	docId      []byte
 	dedup      qplanner.DocDedup // lazy-allocated when upstream emits multiKey=true
 	distArena  anyenc.Arena      // _distance re-injection on the post-sort re-fetch path
+}
