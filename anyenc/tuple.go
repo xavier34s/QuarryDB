@@ -42,3 +42,6 @@ func (t Tuple) ReadBytes(f func(b []byte) error) (err error) {
 	var nextTail []byte
 	for len(tail) > 0 {
 		if _, nextTail, err = parseValue(tail, nil, 0); err != nil {
+			return
+		}
+		if err = f(tail[:len(tail)-len(nextTail)]); err != nil {

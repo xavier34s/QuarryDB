@@ -45,3 +45,4 @@ func recallAtEf(t *testing.T, db interface { /*unused*/
 				hit++
 			}
 		}
+		sum += float64(hit) / float64(k)
