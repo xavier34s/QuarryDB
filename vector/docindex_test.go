@@ -50,3 +50,7 @@ func TestDocFlatHNSWEndToEnd(t *testing.T) {
 	const (
 		dim = 32
 		n   = 1000
+		k   = 10
+	)
+	vecs, _ := randVectors(n, dim, 4)
+	ids := docIDs(n)

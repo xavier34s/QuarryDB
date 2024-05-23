@@ -1019,3 +1019,6 @@ func TestQPlanner_UniqueIndex(t *testing.T) {
 func TestQPlanner_NoIndex_FullScan(t *testing.T) {
 	coll := setupTestCollection(t, 100)
 
+	t.Run("filter without index", func(t *testing.T) {
+		count, err := coll.Find(`{"a": 5}`).Count(ctx)
+		require.NoError(t, err)

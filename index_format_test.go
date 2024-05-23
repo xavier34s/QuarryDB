@@ -194,3 +194,5 @@ func legacyFixture(t *testing.T) (dir string) {
 		assert.Equal(t, 0, readIndexFormat(t, c, name))
 	}
 	require.NoError(t, fx.Close())
+	return dir
+}

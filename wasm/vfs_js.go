@@ -42,3 +42,5 @@ func awaitIDBRequest(req js.Value) (js.Value, error) {
 		result = args[0].Get("target").Get("result")
 		close(ch)
 		return nil
+	})
+	onError := js.FuncOf(func(_ js.Value, args []js.Value) any {
