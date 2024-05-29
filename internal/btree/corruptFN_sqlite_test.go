@@ -151,3 +151,4 @@ func TestSqlite_CorruptI_6(t *testing.T) {
 
 	// Open with page_size=512
 	db, err := testOpen(t, path, Options{PageSize: 512})
+	require.NoError(t, err)

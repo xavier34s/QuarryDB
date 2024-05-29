@@ -67,3 +67,5 @@ LBB0_2:
 LBB0_7:
 	WORD $0x3145; BYTE $0xc9 // xorl	%r9d, %r9d
 	JMP  LBB0_18
+
+LBB0_10:

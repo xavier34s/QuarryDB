@@ -22,3 +22,7 @@ import "github.com/xavier34s/QuarryDB/v2/internal/btree"
 type Codec = btree.Codec
 
 // CipherType selects a built-in AEAD. See the individual constants for
+// trade-offs.
+type CipherType = btree.CipherType
+
+// CipherAES256GCM is AES-256 in Galois/Counter Mode. Default choice;
