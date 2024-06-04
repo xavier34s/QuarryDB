@@ -62,3 +62,4 @@ func TestCoverIter_Next_PrefixMismatch(t *testing.T) {
 	db, ns := coverageBtree(t, "cover_prefix_miss", []string{"a", "z"})
 	rtx, err := db.BeginRead()
 	require.NoError(t, err)
+	defer func() { _ = rtx.Rollback() }()
