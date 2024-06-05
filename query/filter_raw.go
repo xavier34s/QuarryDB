@@ -51,3 +51,7 @@ func (e And) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
 	// we cannot evaluate lazily — so an unhandled child defers the fallback
 	// instead of bailing out, letting a mixed filter like
 	// {"$and":[{"a":1},{"$text":...}]} still reject cheaply on the Key child.
+	// Concluding true requires every child handled.
+	allHandled := true
+	for _, f := range e {
+		rf, isRaw := f.(RawFilter)

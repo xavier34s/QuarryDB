@@ -63,3 +63,6 @@ func appendEscaped(dst []byte, s []byte) []byte {
 	if len(s) > 32 {
 		return appendEscapedSlow(dst, s)
 	}
+	for i := 0; i < len(s); i++ {
+		if s[i] == EOS {
+			return appendEscapedSlow(dst, s)

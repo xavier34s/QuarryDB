@@ -67,3 +67,7 @@ func TestFilterOkRawParity(t *testing.T) {
 				continue
 			}
 			for enc, doc := range map[string][]byte{"plain": plain, "compressed": compressed} {
+				buf := sp.GetDocBuf()
+				parsed, perr := parser.ParseOwned(plain)
+				if perr != nil {
+					t.Fatalf("reparse doc %s: %v", docJSON, perr)
