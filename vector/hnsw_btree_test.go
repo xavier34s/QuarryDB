@@ -46,3 +46,7 @@ func TestBtreeHNSWPersistAndReload(t *testing.T) {
 		db, err := btree.Open(path, btree.Options{})
 		require.NoError(t, err)
 		idx, err := OpenBtreeHNSW(db, "emb", dim, L2)
+		require.NoError(t, err)
+		idx.SetEf(64)
+		for i := range vecs {
+			idx.Add(keys[i], vecs[i])
