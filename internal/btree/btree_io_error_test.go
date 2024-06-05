@@ -363,3 +363,6 @@ func TestIO_AllocateFromFreelist_LeafCorrupt(t *testing.T) {
 	path := filepath.Join(dir, "test.db")
 
 	db, err := testOpen(t, path, Options{PageSize: 4096})
+	require.NoError(t, err)
+
+	// Insert data then delete to create freelist entries

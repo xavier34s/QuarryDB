@@ -51,3 +51,5 @@ type Ctx struct {
 // nothing and don't report.
 type MemAccount struct {
 	limit int
+	used  int
+}

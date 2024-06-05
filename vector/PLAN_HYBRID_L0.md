@@ -83,3 +83,7 @@ hazards the sketch never has:
 
 So we keep the sketch's *trigger and publish* mechanics, but add a **strict snapshot-alignment
 contract**: a transaction may only use a mirror whose logical version equals (or is replayable
+to) its own btree snapshot version, and the system must always be able to fall back to a
+pure-btree layer-0 search.
+
+---
