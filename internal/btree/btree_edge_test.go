@@ -554,3 +554,7 @@ func TestRemaining_SeekNearFastPathFallbackNext(t *testing.T) {
 	rtx, err := db.BeginRead()
 	require.NoError(t, err)
 	defer func() { _ = rtx.Rollback() }()
+
+	cur := rtx.NewCursor(ns)
+
+	// Position cursor at a known key
