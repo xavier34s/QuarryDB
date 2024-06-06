@@ -182,3 +182,4 @@ func TestSqlite_Walcrash_4(t *testing.T) {
 		t.Run(fmt.Sprintf("i=%d", i), func(t *testing.T) {
 			dir := t.TempDir()
 			path := filepath.Join(dir, "test.db")
+

@@ -48,3 +48,4 @@ func TestMDDataset(t *testing.T) {
 	for _, ef := range []int{64, 128, 256} {
 		g.EfSearch = ef
 		var recall float64
+		s := time.Now()
