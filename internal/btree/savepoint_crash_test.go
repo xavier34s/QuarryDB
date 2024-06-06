@@ -211,3 +211,5 @@ func TestSavepointCrashConcurrentReadersCheckpoint(t *testing.T) {
 	verifyDBIntegrity(t, db)
 }
 
+// TestSavepointCrashHeavyFreelist combines savepoint operations with heavy
+// insert/delete cycles that stress the freelist, then crashes mid-operation.

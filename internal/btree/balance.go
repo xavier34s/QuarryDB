@@ -216,3 +216,6 @@ func (bt *btree) balanceNonroot(parentPg *page, parentIdx int, isRoot bool, pare
 		}
 		i = 2
 	}
+	nOld := i + 1 // btree.c:8328
+
+	// pRight (btree.c:8329-8334): the parent location holding the pointer to the
