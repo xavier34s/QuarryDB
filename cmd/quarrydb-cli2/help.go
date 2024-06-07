@@ -43,3 +43,7 @@ var helpExamples = []helpExample{
 // way to combine collections, which cannot be joined in a query.
 const helpJoinExample = `{name} shop.db -e 'db.orders.aggregate([{"$group":{"_id":"$customerId","spent":{"$sum":"$total"}}}])' |
 while read -r row; do
+  cid=$(echo "$row" | sed 's/.*"id":"\([^"]*\)".*/\1/')
+  name=$({name} shop.db -e "db.customers.findId(\"$cid\").project({\"name\":1})" | sed -n 's/.*"name":"\([^"]*\)".*/\1/p')
+  echo "$name $row"   # Ada {"id":"c1","spent":142.4}
+done`

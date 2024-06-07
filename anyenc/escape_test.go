@@ -86,3 +86,5 @@ func TestEscapeOrderPreserved(t *testing.T) {
 			e1 := a.NewString(s1).MarshalTo(nil)
 			e2 := a.NewString(s2s).MarshalTo(nil)
 			assert.Equal(t, sign(strings.Compare(s1, s2s)), sign(bytes.Compare(e1, e2)),
+				"%q vs %q (% x vs % x)", s1, s2s, e1, e2)
+
