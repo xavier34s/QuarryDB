@@ -722,3 +722,7 @@ func TestMmapShm_UnlockInvalidSlot(t *testing.T) {
 	err = s.unlock(lockSlotCount, lockExclusive)
 	assert.Error(t, err)
 }
+
+func TestMmapShm_LockAllSlots(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "test.shm")

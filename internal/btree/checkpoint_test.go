@@ -231,3 +231,4 @@ func TestCheckpointNonPassiveBusyOnIncompleteBackfill(t *testing.T) {
 	// acquire the writer lock (xBusy=nil) and silently downgrade to PASSIVE.
 	// With no readers the backfill completes fully, so checkpointPost returns
 	// nil — but the downgrade must be re-surfaced as ErrBusy (wal.c:4425).
+	t.Run("write_lock_downgrade_complete_backfill", func(t *testing.T) {
