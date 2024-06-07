@@ -45,3 +45,6 @@ func invertedSkipCases(t *testing.T) []*Value {
 // and FieldBytes must round-trip the inverted bytes exactly.
 func TestInverted_OffsetAfter_FieldBytes_RoundTrip(t *testing.T) {
 	marker := MustParseJson(`42`) // a trailing field so OffsetAfter(1) is interior
+	for _, v := range invertedSkipCases(t) {
+		v := v
+		t.Run(v.String(), func(t *testing.T) {

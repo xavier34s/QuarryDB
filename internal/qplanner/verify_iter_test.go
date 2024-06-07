@@ -27,3 +27,5 @@ func TestVerifyIter_AllocFree_OnHotCache(t *testing.T) {
 			require.NoError(t, tx.Put(ns, []byte(fmt.Sprintf("doc%02d", i)), []byte{}))
 		}
 	})
+
+	// Pre-build candidate hits so the AllocsPerRun closure doesn't allocate
