@@ -45,3 +45,7 @@ type FtsSearchFunc func(tx *btree.ReadTx) (FtsCandidateStream, error)
 type FtsQuerySpec struct {
 	Search FtsSearchFunc
 	// Probe opens the per-document verifier for the probe form; nil means only
+	// the driver plan is legal.
+	Probe FtsProbeFunc
+	// StatsFn fills Stats on the plan's read tx (called once by the query
+	// compiler); a failure leaves Stats zero (Valid == false) and the plan

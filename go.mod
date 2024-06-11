@@ -7,3 +7,5 @@ require (
 	github.com/klauspost/compress v1.20.1
 	github.com/rivo/uniseg v0.4.7
 	github.com/stretchr/testify v1.12.1
+	github.com/valyala/fastjson v1.6.10
+	github.com/zeebo/xxh3 v1.1.0
