@@ -44,3 +44,7 @@ func (ix *Index) Stats(rtx *btree.ReadTx) (Stats, error) {
 	}
 	s := Stats{
 		Dim:          mt.dim,
+		Metric:       mt.metric,
+		Quantization: mt.quant,
+		M:            mt.m,
+		M0:           mt.m0,
