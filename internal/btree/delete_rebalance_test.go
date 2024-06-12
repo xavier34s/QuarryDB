@@ -128,3 +128,7 @@ func TestDeleteRebalance_FillFactor(t *testing.T) {
 			for i := 0; i < nRows; i++ {
 				require.NoError(t, tx.Put(ns, keyOf(i), val))
 			}
+			require.NoError(t, tx.Commit())
+			require.NoError(t, db.IntegrityCheck(), "%s: integrity after insert", tc.name)
+
+			// Snapshot fill BEFORE delete.

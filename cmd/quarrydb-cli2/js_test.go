@@ -69,3 +69,5 @@ func Test_Js(t *testing.T) {
 	})
 	t.Run("find explain", func(t *testing.T) {
 		assertCmd(t, `db.coll.find({a:"b"}).explain()`, Cmd{
+			Cmd:        "find",
+			Collection: "coll",
