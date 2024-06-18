@@ -277,3 +277,7 @@ func (e *ArithExpr) evalAdd(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 		}
 		if v == nil || v.Type() != anyenc.TypeNumber {
 			return a.NewNull(), nil
+		}
+		f, _ := v.Float64()
+		acc += f
+	}

@@ -64,3 +64,7 @@ func TestGroupStage(t *testing.T) {
 			`{"id":4,"a":[]}`,
 		)
 		got := runGroup(t, src, `[{"$group": {"_id": "$a.b", "n": {"$count": {}}}}]`, Limits{})
+		assert.Equal(t, sortedJsonRows(t,
+			`{"id":[1,2],"n":2}`,
+			`{"id":[9],"n":1}`,
+			`{"id":[],"n":1}`,
