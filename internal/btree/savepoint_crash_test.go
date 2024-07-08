@@ -213,3 +213,6 @@ func TestSavepointCrashConcurrentReadersCheckpoint(t *testing.T) {
 
 // TestSavepointCrashHeavyFreelist combines savepoint operations with heavy
 // insert/delete cycles that stress the freelist, then crashes mid-operation.
+func TestSavepointCrashHeavyFreelist(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "test.db")

@@ -95,3 +95,4 @@ func main() {
 
 	// SQLite "accounted for" = cited by some Go row OR explicitly skipped.
 	cAccounted := map[string]bool{}
+	for k := range cCited {

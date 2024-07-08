@@ -33,3 +33,5 @@ func newItem(val *anyenc.Value) (item, error) {
 	objVal, err := val.Object()
 	if err != nil {
 		return item{}, err
+	}
+	if objVal.Get("id") == nil {
