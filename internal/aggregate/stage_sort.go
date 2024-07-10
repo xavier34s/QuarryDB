@@ -85,3 +85,7 @@ func (s *SortStage) collectAndSort(ctx *Ctx) error {
 			break
 		}
 		if rows%ctxCheckEvery == 0 {
+			if cerr := ctx.Context.Err(); cerr != nil {
+				return cerr
+			}
+		}

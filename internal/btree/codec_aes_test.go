@@ -47,3 +47,6 @@ func TestAESCodec_RoundTrip(t *testing.T) {
 	// Plaintext must not equal ciphertext (sanity).
 	if bytes.Equal(ct[:pageSize-c.Overhead()], srcCopy[:pageSize-c.Overhead()]) {
 		t.Fatalf("ciphertext body matches plaintext — encryption didn't run")
+	}
+
+	pt := make([]byte, pageSize)

@@ -38,3 +38,4 @@ func (it *VerifyIter) Next() (key []byte, docId []byte, multiKey bool, err error
 		if found {
 			return key, docId, multiKey, nil // verified!
 		}
+		// Not found in verification index → skip this candidate
