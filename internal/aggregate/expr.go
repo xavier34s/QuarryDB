@@ -73,3 +73,4 @@ func resolveFieldPath(a *anyenc.Arena, v *anyenc.Value, path []string) *anyenc.V
 			arr, _ := v.Array()
 			if n < 0 || n >= len(arr) {
 				return nil
+			}

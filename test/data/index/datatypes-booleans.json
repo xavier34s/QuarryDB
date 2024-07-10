@@ -23,3 +23,5 @@
       "cond": {"active": false},
       "expectedCount": 4
     },
+    {
+      "name": "uses index",

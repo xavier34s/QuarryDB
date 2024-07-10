@@ -256,3 +256,6 @@ func TestSqlite_InsertDelete_MassiveInsertDeleteHalf(t *testing.T) {
 	db, _ := tempDBWithNS(t, "t1")
 
 	// Insert keys 1..8192
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns, err := db.getNamespaceLocked("t1")
