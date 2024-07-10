@@ -28,3 +28,5 @@ func Copy(a *anyenc.Arena, v *anyenc.Value) *anyenc.Value {
 		return a.NewBinary(v.GetBytes())
 	case anyenc.TypeVectorF32:
 		vec, _ := v.VectorF32()
+		return a.NewVectorF32(vec)
+	case anyenc.TypeObjectID:

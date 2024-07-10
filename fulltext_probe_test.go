@@ -139,3 +139,6 @@ func ftsProbeQueries() []map[string]any {
 		text("$search", "alpha", "$fields", "body", "$require", "^alpha"),
 	}
 	restrictions := []map[string]any{
+		nil,
+		{"id": map[string]any{"$in": []any{"d001", "d004", "d012", "tie3", "nope"}}},
+		{"id": map[string]any{"$in": manyIds(40)}},
