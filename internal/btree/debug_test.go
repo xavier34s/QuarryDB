@@ -50,3 +50,5 @@ func TestDebugMVCC(t *testing.T) {
 	t.Logf("Reader walMaxFrame: %d", rtx2.walMaxFrame)
 
 	// Get namespace (uses pager.getPage which uses pager.walMaxFrame)
+	ns, err := db.getNamespaceLocked("t1")
+	require.NoError(t, err)

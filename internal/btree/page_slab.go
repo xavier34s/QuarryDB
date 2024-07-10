@@ -73,3 +73,4 @@ func initPageBufferPool(pageSize uint32) error {
 func resetPageBufferPool() {
 	pageBufferPool = sync.Pool{}
 	pageBufferPoolSize.Store(0)
+}
