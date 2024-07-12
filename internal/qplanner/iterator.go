@@ -84,3 +84,5 @@ type offsetSkipper interface {
 // offsetSkipper; otherwise the full offset remains for the caller's per-row
 // path. Shared body of the 1:1 pass-through iterators' skipOffset methods.
 func delegateSkipOffset(src Iterator, n int) (remaining int, err error) {
+	if s, ok := src.(offsetSkipper); ok {
+		return s.skipOffset(n)
