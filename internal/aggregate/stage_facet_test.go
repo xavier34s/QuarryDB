@@ -65,3 +65,7 @@ func TestFacetStage(t *testing.T) {
 			"mut": [{"$addFields": {"z": 1}}, {"$limit": 1}],
 			"raw": [{"$project": {"id": 1, "z": {"$ifNull": ["$z", "none"]}}}]
 		}}]`, Limits{})
+		assert.Equal(t, jsonRows(t, `{
+			"mut": [{"id":1,"cat":"a","v":10,"tags":["x","y"],"z":1}],
+			"raw": [{"id":1,"z":"none"},{"id":2,"z":"none"},{"id":3,"z":"none"},{"id":4,"z":"none"}]
+		}`), got)

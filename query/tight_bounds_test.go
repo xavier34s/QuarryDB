@@ -80,3 +80,5 @@ func TestTightIndexBounds_ContradictionIsEmptyNotUnsat(t *testing.T) {
 func TestTightIndexBounds_UnrelatedFieldAndOtherNodes(t *testing.T) {
 	// Field not referenced: no contribution, NOT empty.
 	bs, empty := tb(t, `{"b":{"$gt":5,"$lt":3}}`, "a")
+	assert.False(t, empty)
+	assert.Empty(t, bs)
