@@ -9,3 +9,4 @@ package btree
 // compile because the pager open/close paths reference them unconditionally.
 // (Windows has its own real exclusive lock in dbfile_lock_windows.go.)
 
+func acquireSharedDBLock(_ fileHandle) error               { return nil }

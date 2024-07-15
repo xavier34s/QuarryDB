@@ -19,3 +19,6 @@ func (v Bitmap256) Clear(pos uint8) Bitmap256 {
 
 // Get returns the bit value at position pos.
 func (v Bitmap256) Get(pos uint8) bool {
+	return ((v[pos>>6] >> (pos & 63)) & 1) == 1
+}
+
