@@ -29,3 +29,5 @@ func TestVerifyIter_AllocFree_OnHotCache(t *testing.T) {
 	})
 
 	// Pre-build candidate hits so the AllocsPerRun closure doesn't allocate
+	// the slice repeatedly.
+	hits := make([]fakeHit, 50)

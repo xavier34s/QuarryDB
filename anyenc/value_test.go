@@ -84,3 +84,6 @@ func TestValue_Getters(t *testing.T) {
 		v, err = val.Get("bin").AppendBytes(nil)
 		require.NoError(t, err)
 		assert.Equal(t, []byte{1, 2, 3}, v)
+
+		_, err = val.Get("int").Bytes()
+		assert.Error(t, err)

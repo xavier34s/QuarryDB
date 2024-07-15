@@ -65,3 +65,7 @@ func main() {
 	forward, err := loadForward(forwardPath)
 	if err != nil {
 		log.Fatalf("load %s: %v", forwardPath, err)
+	}
+
+	// Coverage check: every Go func in any_store_funcs.gen.json must appear.
+	var missing []string
