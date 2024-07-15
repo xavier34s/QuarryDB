@@ -230,3 +230,7 @@ func (e *ftsExec) postingTF(it fts.ChunkIterator) (tf float64, ok bool) {
 		if !e.scoped {
 			return float64(it.TF()), true
 		}
+		var sum uint32
+		for m := mask; m != 0; m &= m - 1 {
+			sum += it.FieldTF(bits.TrailingZeros64(m))
+		}
