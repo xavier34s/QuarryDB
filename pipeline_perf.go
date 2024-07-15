@@ -22,3 +22,7 @@ var pipePerf struct {
 	enabled            atomic.Bool
 	docCalls           atomic.Uint64
 	docParsedHits      atomic.Uint64
+	docFallbacks       atomic.Uint64
+	docFallbackSeekNs  atomic.Uint64
+	docFallbackParseNs atomic.Uint64
+}

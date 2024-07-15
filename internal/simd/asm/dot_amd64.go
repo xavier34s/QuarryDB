@@ -29,3 +29,6 @@ func DotAVX256(x []float32, y []float32) float32 {
 		unsafe.Pointer(&l))
 
 	return res
+}
+
+func DotAVX512(x []float32, y []float32) float32 {
