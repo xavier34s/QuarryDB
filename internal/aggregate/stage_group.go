@@ -60,3 +60,6 @@ func (s *GroupStage) Next(ctx *Ctx) (*anyenc.Value, error) {
 		s.built = true
 	}
 	if s.emit >= len(s.groups) {
+		return nil, nil
+	}
+	// The stage is the row owner on its output side: one reset per emitted row.

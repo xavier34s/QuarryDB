@@ -51,3 +51,5 @@ func TestDateTime_EncodedOrder(t *testing.T) {
 		1,
 		time.Date(2026, 8, 5, 0, 0, 0, 0, time.UTC).UnixMilli(),
 		1 << 62,
+	}
+	require.True(t, slices.IsSorted(millis))
