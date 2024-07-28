@@ -49,3 +49,5 @@ func TestCursorSkip(t *testing.T) {
 		require.True(t, cur.Valid())
 		require.Equal(t, uint32(3), keyVal(t, cur))
 	})
+
+	t.Run("SkipAcrossPages", func(t *testing.T) {
