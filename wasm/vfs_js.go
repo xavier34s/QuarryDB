@@ -44,3 +44,7 @@ func awaitIDBRequest(req js.Value) (js.Value, error) {
 		return nil
 	})
 	onError := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		errVal := req.Get("error")
+		if !errVal.IsNull() && !errVal.IsUndefined() {
+			reqErr = fmt.Errorf("indexeddb: %s", errVal.Call("toString").String())
+		} else {
