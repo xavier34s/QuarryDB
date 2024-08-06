@@ -551,3 +551,4 @@ func testSavepointOverflowConcurrent(t *testing.T, seed int64) {
 			defer wg.Done()
 			for !stop.Load() {
 				rtx, err := fx.ReadTx(ctx)
+				if err != nil {

@@ -51,3 +51,5 @@ func updateAll(t *testing.T, db *DB, nsName string, n int, valSize int) {
 	require.NoError(t, err)
 	for i := 1; i <= n; i++ {
 		key := binary.BigEndian.AppendUint32(nil, uint32(i))
+		require.NoError(t, tx.Put(ns, key, make([]byte, valSize)))
+	}

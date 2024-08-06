@@ -21,3 +21,5 @@ and a gzipped `dist/quarrydb.wasm.gz`.
 
    ```html
    <!doctype html>
+   <html><head><meta charset=utf-8></head><body>
+   <script src="wasm_exec.js"></script>
