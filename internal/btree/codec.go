@@ -76,3 +76,5 @@ type aeadScratch struct {
 // Callers that need to switch on the kind without parsing strings can use
 // SweepError.Kind from VerifyIntegrity instead.
 var ErrPageIntegrity = errors.New("btree: page integrity check failed")
+
+// errCksumMismatch / errAEADAuthFail wrap ErrPageIntegrity at package init

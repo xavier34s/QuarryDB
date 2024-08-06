@@ -51,3 +51,7 @@ func TestCursorSkip(t *testing.T) {
 	})
 
 	t.Run("SkipAcrossPages", func(t *testing.T) {
+		cur := newCursor(t)
+		require.NoError(t, cur.First())
+		require.NoError(t, cur.Skip(100))
+		require.True(t, cur.Valid())

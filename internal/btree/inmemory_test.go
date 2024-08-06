@@ -99,3 +99,7 @@ func TestInMemory_Checkpoint(t *testing.T) {
 	assert.Equal(t, 100, count)
 	require.NoError(t, rtx.Rollback())
 
+	// No files on disk
+	_, err = os.Stat(path)
+	assert.True(t, os.IsNotExist(err))
+}
