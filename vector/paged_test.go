@@ -51,3 +51,7 @@ func TestPersistReloadParity(t *testing.T) {
 	)
 	vecs, keys := randVectors(n, dim, 23)
 	queries, _ := randVectors(40, dim, 91)
+
+	g := NewFlatHNSW(dim, L2, 1)
+	g.EfSearch = 64
+	for i := range vecs {

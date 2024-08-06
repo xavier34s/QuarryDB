@@ -47,3 +47,5 @@ func TestParserPool_GetPut(t *testing.T) {
 			sameIdentity = true
 			break
 		}
+		pp.Put(p2)
+	}
