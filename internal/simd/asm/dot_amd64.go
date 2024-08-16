@@ -32,3 +32,5 @@ func DotAVX256(x []float32, y []float32) float32 {
 }
 
 func DotAVX512(x []float32, y []float32) float32 {
+	var res float32
+

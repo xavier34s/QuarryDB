@@ -55,3 +55,7 @@ func (ts *termStream) onTerm() bool {
 		return false
 	}
 	return len(key) >= len(ts.prefix) && string(key[:len(ts.prefix)]) == string(ts.prefix)
+}
+
+// loadChunk builds an iterator over the chunk the cursor currently sits on and
+// advances it to the first document. If the cursor is past this term, the stream

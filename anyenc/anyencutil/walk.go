@@ -35,3 +35,5 @@ func Walk(a *anyenc.Arena, v *anyenc.Value, fieldPath []string, create bool, fin
 			}
 			return
 		} else {
+			if field == nil {
+				if create {
