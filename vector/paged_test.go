@@ -55,3 +55,6 @@ func TestPersistReloadParity(t *testing.T) {
 	g := NewFlatHNSW(dim, L2, 1)
 	g.EfSearch = 64
 	for i := range vecs {
+		g.Add(keys[i], vecs[i])
+	}
+

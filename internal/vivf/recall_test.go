@@ -36,3 +36,4 @@ func readI32(path string) ([][]int32, error) {
 	if err != nil {
 		return nil, err
 	}
+	n := int(binary.LittleEndian.Uint32(b[0:]))
