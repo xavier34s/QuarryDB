@@ -594,3 +594,5 @@ func TestIndex_Concurrent_ReadAfterBulkWrite(t *testing.T) {
 	}
 
 	const numGoroutines = 20
+	var wg sync.WaitGroup
+	errs := make([]error, numGoroutines)

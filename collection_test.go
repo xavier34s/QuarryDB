@@ -320,3 +320,7 @@ func TestCollection_DropIndex(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Fields: []string{"a"}}))
 	require.NoError(t, coll.DropIndex(ctx, "a"))
+	assert.Len(t, coll.GetIndexes(), 0)
+	assert.ErrorIs(t, coll.DropIndex(ctx, "a"), ErrIndexNotFound)
+}
+
