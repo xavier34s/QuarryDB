@@ -44,3 +44,4 @@ func TestBackupWriterCacheBounded(t *testing.T) {
 	b, err := dst.BackupInit(src)
 	require.NoError(t, err)
 
+	var spilled bool

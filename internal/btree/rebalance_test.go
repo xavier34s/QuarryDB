@@ -49,3 +49,4 @@ func TestRebalanceEmptyPageRemoval(t *testing.T) {
 func TestRebalanceRootCollapse(t *testing.T) {
 	db, ns := tempDBWithNS(t, "data")
 
+	// Insert keys to create a multi-level tree

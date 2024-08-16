@@ -390,3 +390,4 @@ func (e *Comp) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 			Start:        lo,
 			StartInclude: true,
 			End:          ev,
+			startEdge:    true,
