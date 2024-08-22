@@ -28,3 +28,4 @@ func TestSnapshotHeaderCounters_BoundedByReaderSnapshot(t *testing.T) {
 	require.NoError(t, err)
 	baseSC := rtx.DiskSchemaCookie()
 
+	// Commit more DDL while the reader is open.

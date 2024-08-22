@@ -66,3 +66,5 @@ func newInV3(values ...*anyenc.Value) inV3 {
 }
 
 func (e inV3) ok(probe []byte) bool {
+	_, found := slices.BinarySearchFunc(e.sorted, probe, func(s string, b []byte) int {
+		return bytes.Compare(unsafe.Slice(unsafe.StringData(s), len(s)), b)

@@ -29,3 +29,5 @@ go build -o vectorbench ./cmd/vectorbench
 | p14 | 16 | 28 GiB | **yes** |
 | hp | 48 | 121 GiB | **NO** |
 
+## Distance kernel (L2, dim 768, ns per comparison)
+

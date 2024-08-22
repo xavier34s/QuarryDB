@@ -73,3 +73,7 @@ LBB0_3:
 	LONG $0xc957f0c5         // vxorps	%xmm1, %xmm1, %xmm1
 	LONG $0xc158fac5         // vaddss	%xmm1, %xmm0, %xmm0
 	WORD $0x488d; BYTE $0xff // leal	-1(%rax), %ecx
+	LONG $0x04c78348         // addq	$4, %rdi
+	LONG $0x01c68348         // addq	$1, %rsi
+	WORD $0xf883; BYTE $0x01 // cmpl	$1, %eax
+	JE   LBB0_22
