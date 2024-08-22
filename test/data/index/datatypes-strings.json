@@ -11,3 +11,6 @@
     {
       "name": "equality",
       "cond": {"name": "bob"},
+      "expectedCount": 1
+    },
+    {

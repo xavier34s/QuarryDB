@@ -49,3 +49,4 @@ func TestMultiProcessReaderScanCorruption(t *testing.T) {
 		CacheSize: 2000,
 		InProcess: false,
 	}
+
