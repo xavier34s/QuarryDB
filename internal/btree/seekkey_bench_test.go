@@ -71,3 +71,7 @@ func BenchmarkSeekKey(b *testing.B) {
 
 	b.Run("Cursor/Random", func(b *testing.B) {
 		rtx, err := db.BeginRead()
+		if err != nil {
+			b.Fatal(err)
+		}
+		defer rtx.Rollback()

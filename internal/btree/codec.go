@@ -78,3 +78,4 @@ type aeadScratch struct {
 var ErrPageIntegrity = errors.New("btree: page integrity check failed")
 
 // errCksumMismatch / errAEADAuthFail wrap ErrPageIntegrity at package init
+// so the codec hot paths return a constant value with no per-call

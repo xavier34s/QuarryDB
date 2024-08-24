@@ -36,3 +36,4 @@ var qpPerf struct {
 
 	filterNextCalls atomic.Uint64
 	filterYields    atomic.Uint64
+	filterNextNs    atomic.Uint64
