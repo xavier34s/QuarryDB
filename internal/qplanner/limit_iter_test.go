@@ -75,3 +75,7 @@ func TestLimitIter(t *testing.T) {
 	})
 	t.Run("string_variants", func(t *testing.T) {
 		src := &fakeIter{}
+		lim := &LimitIter{Source: src, Limit: 5}
+		assert.Contains(t, lim.String(), "Limit(5)")
+		off := &LimitIter{Source: src, Offset: 3}
+		assert.Contains(t, off.String(), "offset=3")

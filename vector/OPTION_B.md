@@ -52,3 +52,5 @@ hostile to this:
 | **B** paged vectors | 483 501 ns | **3.9 MiB** (topology only) | 1897 |
 | **B′** hybrid: route in RAM + page rerank | 67 838 ns | routing-slab + topology | **64** |
 
+- **Pure paging (B) is ~10.6× slower even with zero I/O** — purely the btree
+  descent + per-hop overhead over ~1900 lookups. It holds **72% less RAM** (and
