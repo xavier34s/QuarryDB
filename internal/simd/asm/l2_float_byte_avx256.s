@@ -77,3 +77,7 @@ LBB0_3:
 	LONG $0x01c68348         // addq	$1, %rsi
 	WORD $0xf883; BYTE $0x01 // cmpl	$1, %eax
 	JE   LBB0_22
+
+LBB0_5:
+	WORD $0x8941; BYTE $0xc8 // movl	%ecx, %r8d
+	WORD $0xc931             // xorl	%ecx, %ecx
