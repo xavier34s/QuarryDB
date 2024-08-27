@@ -108,3 +108,4 @@ func TestMatchExprStage(t *testing.T) {
 		// including "", [] and {} — keeps the row.
 		src := newSliceSource(
 			`{"id":1,"f":false}`,
+			`{"id":2,"f":0}`,

@@ -27,3 +27,4 @@ func TestBeginWrite_SurfacesBusySnapshotAfterBoundedRetries(t *testing.T) {
 
 	// Disable the busy handler so BeginWrite does not retry via backoff.
 	db.pager.wal.busyHandler = nil
+	// Force every write-snapshot check to return ErrBusySnapshot.
