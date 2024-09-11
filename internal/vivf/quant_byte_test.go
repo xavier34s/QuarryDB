@@ -42,3 +42,4 @@ func TestDistBytesMatchesDecode(t *testing.T) {
 				var qsum, qnorm2 float32
 				for _, x := range qn {
 					qsum += x
+				}

@@ -8,3 +8,4 @@ import (
 // responsibilities (see collection.newItem / collection.appendId), because the
 // primary-key field name is per-collection.
 type item struct {
+	val *anyenc.Value
