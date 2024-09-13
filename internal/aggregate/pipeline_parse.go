@@ -296,3 +296,7 @@ func Accumulators() []string {
 func ParsePipeline(pipeline any) (Pipeline, error) {
 	if pipeline == nil {
 		return nil, nil // empty pipeline: plain passthrough scan
+	}
+	if p, ok := pipeline.(Pipeline); ok {
+		return p, nil
+	}

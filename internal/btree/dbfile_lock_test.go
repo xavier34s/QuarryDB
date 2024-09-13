@@ -31,3 +31,5 @@ func TestDBFileLock_SharedAllowsShared(t *testing.T) {
 }
 
 func TestDBFileLock_ExclusiveBlocksShared(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "db")
