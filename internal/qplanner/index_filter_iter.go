@@ -31,3 +31,6 @@ func (it *IndexFilterIter) Next() (key []byte, docId []byte, multiKey bool, err 
 			return key, docId, multiKey, nil
 		}
 	}
+}
+
+func (it *IndexFilterIter) matchesKey(key anyenc.Tuple) bool {

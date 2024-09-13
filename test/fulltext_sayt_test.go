@@ -106,3 +106,7 @@ func TestFtsSayt_PhrasePrefix(t *testing.T) {
 }
 
 func TestFtsSayt_Anchored(t *testing.T) {
+	fx, coll := ftsOpsColl(t)
+	defer fx.finish()
+	cases := []struct {
+		search string

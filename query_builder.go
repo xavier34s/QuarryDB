@@ -27,3 +27,4 @@ type queryBuilder struct {
 	offset   int
 }
 
+func (qb *queryBuilder) Close() {
