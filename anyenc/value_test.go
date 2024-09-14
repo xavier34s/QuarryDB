@@ -87,3 +87,5 @@ func TestValue_Getters(t *testing.T) {
 
 		_, err = val.Get("int").Bytes()
 		assert.Error(t, err)
+	})
+	t.Run("array", func(t *testing.T) {

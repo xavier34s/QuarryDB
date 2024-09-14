@@ -59,3 +59,7 @@ func TestBulkRealRecallDiag(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "base.f32")); err != nil {
 		t.Skip("no exported dataset at " + dir)
+	}
+	base := readF32(t, filepath.Join(dir, "base.f32"))
+	queries := readF32(t, filepath.Join(dir, "query.f32"))
+	gt := readI32(t, filepath.Join(dir, "gt.i32"))

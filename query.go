@@ -457,3 +457,4 @@ func (q *collQuery) Iter(ctx context.Context) (iter Iterator, err error) {
 	// satisfiable filter.
 	if err = q.validateSourcesIn(ctx); err != nil {
 		qb.Close()
+		return
