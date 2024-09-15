@@ -51,3 +51,6 @@ var (
 	// ErrKeyTooLarge indicates the key exceeds the maximum allowed size.
 	ErrKeyTooLarge = errors.New("btree: key too large")
 
+	// ErrValueTooLarge indicates the value exceeds maximum allowed size.
+	ErrValueTooLarge = errors.New("btree: value too large")
+

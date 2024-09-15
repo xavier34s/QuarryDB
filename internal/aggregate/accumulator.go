@@ -73,3 +73,4 @@ func (a *sumAcc) Step(val *anyenc.Value) error {
 	return nil
 }
 
+func (a *sumAcc) Finalize(out *anyenc.Arena) (*anyenc.Value, error) {

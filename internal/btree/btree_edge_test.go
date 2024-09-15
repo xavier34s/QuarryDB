@@ -558,3 +558,5 @@ func TestRemaining_SeekNearFastPathFallbackNext(t *testing.T) {
 	cur := rtx.NewCursor(ns)
 
 	// Position cursor at a known key
+	err = cur.Seek([]byte{0, 0, 0, 100})
+	require.NoError(t, err)
