@@ -31,3 +31,7 @@ var (
 // vendored weaviate kernels). Callers using offset-binary int8 storage recover
 // the signed dot via scale·(DotFloatByte(q,u) − 128·Σq); see internal/vindex.
 func DotFloatByte(q []float32, u []byte) float32 { return dotFBImpl(q, u) }
+
+// AcceleratedFloatByte reports whether a SIMD float×byte kernel is active (false
+// on the pure-Go fallback path, and on arches where it is not wired).
+func AcceleratedFloatByte() bool { return acceleratedFB }

@@ -127,3 +127,7 @@ func (q *aggQuery) materialize(ctx context.Context, cq *collQuery, rest aggregat
 		return 0, nil
 	}
 
+	// Phase 2: one write tx (a savepoint inside an ambient WriteTx) covering
+	// target open-or-create and every document write.
+	var targetC *collection
+	err = q.c.db.doWriteTxW(ctx, func(wtx WriteTx, tx *btree.WriteTx) error {
