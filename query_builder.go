@@ -28,3 +28,4 @@ type queryBuilder struct {
 }
 
 func (qb *queryBuilder) Close() {
+	if qb != nil {
