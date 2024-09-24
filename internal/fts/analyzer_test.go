@@ -51,3 +51,6 @@ func TestAnalyze_CaseFold(t *testing.T) {
 func TestAnalyze_NFKCComposedEqualsDecomposed(t *testing.T) {
 	composed := Analyze("café")              // é = U+00E9
 	decomposed := Analyze("café")      // e + combining acute
+	assert.Equal(t, terms(composed), terms(decomposed))
+	assert.Equal(t, []string{"café"}, terms(composed))
+}

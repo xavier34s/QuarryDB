@@ -148,3 +148,6 @@ func (q *aggQuery) checkReadOnly() error {
 func (q *aggQuery) prefixQuery(ctx context.Context) (*collQuery, aggregate.Pipeline, error) {
 	prefix, rest := aggregate.SplitPrefix(q.pipeline)
 	if err := q.validateInPipelineStages(ctx, rest); err != nil {
+		return nil, nil, err
+	}
+	return &collQuery{
