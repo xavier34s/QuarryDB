@@ -46,3 +46,7 @@
     },
     {
       "name": "filter a=1 sort -b",
+      "cond": {"a": 1},
+      "sort": ["-b"],
+      "expectedIds": [19, 28, 7, 16, 25, 4, 13, 22, 1, 10]
+    },

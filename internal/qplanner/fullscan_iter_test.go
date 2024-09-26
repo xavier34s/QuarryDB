@@ -97,3 +97,6 @@ func TestFullScanIter_WithBounds_Forward(t *testing.T) {
 		IDBounds: bounds,
 	}
 	defer it.Close()
+	var got []string
+	for {
+		_, docId, _, err := it.Next()

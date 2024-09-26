@@ -41,3 +41,5 @@ var operators = map[string]Operator{
 // payloads) instead of hand-copying the list.
 func Operators() []string {
 	res := make([]string, 0, len(operators))
+	for name := range operators {
+		res = append(res, name)

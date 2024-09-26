@@ -234,3 +234,7 @@ func (e *ftsExec) postingTF(it fts.ChunkIterator) (tf float64, ok bool) {
 		for m := mask; m != 0; m &= m - 1 {
 			sum += it.FieldTF(bits.TrailingZeros64(m))
 		}
+		return float64(sum), true
+	}
+	// Ascending field order, one product per occupied field: the same terms in
+	// the same order as the unscoped v2 loop, so unscoped scores are unchanged.
