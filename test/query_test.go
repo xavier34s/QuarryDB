@@ -59,3 +59,7 @@ func TestQueries(t *testing.T) {
 		})
 		return nil
 	})
+	require.NoError(t, err)
+}
+
+func TestCollection_ReadUncommitted(t *testing.T) {

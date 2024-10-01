@@ -49,3 +49,4 @@ const (
 
 // reset prepares the cache for a new batch. Allocation-free once dim and capVecs
 // are stable (the arena blocks and probe table are reused): it just rewinds the
+// arena cursor and bumps the generation tag.

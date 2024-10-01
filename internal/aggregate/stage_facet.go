@@ -98,3 +98,4 @@ type FacetStage struct {
 
 	rowBuf []byte // shared row marshaled once per round for copying facets
 	built  bool
+	done   bool
