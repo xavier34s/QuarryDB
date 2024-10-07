@@ -42,3 +42,4 @@ func TestRangeFraction_Interpolation(t *testing.T) {
 		name     string
 		low, high []byte
 		want     float64
+		tol      float64
