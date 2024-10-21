@@ -42,3 +42,5 @@ func BenchmarkAppendFloat64(b *testing.B) {
 	})
 	b.Run("neg", func(b *testing.B) {
 		var buf = make([]byte, 0, 8)
+		for i := 0; i < b.N; i++ {
+			_ = AppendFloat64(buf, -4.44444444444)
