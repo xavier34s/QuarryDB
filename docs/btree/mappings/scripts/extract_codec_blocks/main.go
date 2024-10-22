@@ -122,3 +122,5 @@ func skipMatch(name string, patterns []string) bool {
 		if ok, _ := filepath.Match(p, name); ok {
 			return true
 		}
+	}
+	return false
