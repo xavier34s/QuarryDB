@@ -82,3 +82,5 @@ func TestTightIndexBounds_UnrelatedFieldAndOtherNodes(t *testing.T) {
 	bs, empty := tb(t, `{"b":{"$gt":5,"$lt":3}}`, "a")
 	assert.False(t, empty)
 	assert.Empty(t, bs)
+
+	// Non-contributing conjuncts ($exists adds no bounds) are unconstrained —

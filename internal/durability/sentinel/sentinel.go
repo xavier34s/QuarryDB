@@ -43,3 +43,6 @@ func (s *SentinelTracker) OnOpen(ctx context.Context) (dirty bool, err error) {
 		return true, nil
 	}
 	if os.IsNotExist(err) {
+		s.isDirty = false
+		return false, nil
+	}
