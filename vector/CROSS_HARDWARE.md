@@ -31,3 +31,7 @@ go build -o vectorbench ./cmd/vectorbench
 
 ## Distance kernel (L2, dim 768, ns per comparison)
 
+| host | scalar | unrolled | SIMD (vek) | SIMD speedup |
+|------|-------:|---------:|-----------:|-------------:|
+| local | 277 | 152 | **20** | 13.6× |
+| p14 | 547 | 291 | **36** | 15.2× |

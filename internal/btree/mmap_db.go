@@ -40,3 +40,5 @@ type dbMmap struct {
 }
 
 // newDBMmap returns a disabled dbMmap when maxSize <= 0 (SQLite
+// PRAGMA mmap_size = 0 equivalent). Callers invoke fetch() which
+// returns (nil, false) when disabled, and fall back to ReadAt.
