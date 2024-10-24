@@ -485,3 +485,4 @@ func Open(path string, opts Options) (*DB, error) {
 	if opts.PageSize < MinPageSize || opts.PageSize > MaxPageSize {
 		return nil, errors.New("btree: invalid page size")
 	}
+	// Page size must be a power of 2
