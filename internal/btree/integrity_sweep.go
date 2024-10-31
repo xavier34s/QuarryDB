@@ -63,3 +63,6 @@ func (db *DB) CksumCodec() *cksumCodec {
 	return nil
 }
 
+// VerifyIntegrity walks every page in the database (1..DatabaseSize) and
+// verifies the per-page integrity tag. For checksum-mode DBs this re-hashes
+// the trailer and compares it; for AEAD-mode DBs it attempts a decrypt

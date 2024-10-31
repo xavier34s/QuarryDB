@@ -44,3 +44,7 @@ func recallAt(approx, truth []SearchResult) float64 {
 }
 
 func TestDistanceSIMDMatchesScalar(t *testing.T) {
+	t.Logf("SIMD acceleration active: %v (CPU features via vek)", SIMD())
+	rng := rand.New(rand.NewSource(1))
+	for _, dim := range []int{1, 3, 8, 16, 128, 1536} {
+		a := make([]float32, dim)

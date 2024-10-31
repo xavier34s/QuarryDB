@@ -33,3 +33,6 @@ func TestAppendAnyValue(t *testing.T) {
 		_, err := Parse(b)
 		require.NoError(t, err)
 	}
+}
+
+// TestAppendAnyValue_BytesAndPanic covers the `case []byte` arm at any.go:18-21
