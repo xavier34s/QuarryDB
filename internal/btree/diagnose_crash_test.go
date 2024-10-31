@@ -84,3 +84,4 @@ func TestDiagnoseCrashCorruption(t *testing.T) {
 	}
 
 	// Try to read the specific corrupted key
+	t.Log("--- Reading corrupted key 'doc-004796' ---")

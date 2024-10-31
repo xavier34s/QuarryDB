@@ -37,3 +37,6 @@ func TestDeleteNamespaceMasterRootCollapse(t *testing.T) {
 				require.NoError(t, err)
 				_, err = tx.CreateNamespace(name)
 				require.NoError(t, err)
+				require.NoError(t, tx.Commit())
+			}
+
