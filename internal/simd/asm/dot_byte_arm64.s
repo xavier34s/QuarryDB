@@ -50,3 +50,7 @@ LBB0_3:
 	WORD $0x6e606a81 // uadalp	v1.4s, v20.8h
 	WORD $0x6e606ac3 // uadalp	v3.4s, v22.8h
 	WORD $0x6e606b02 // uadalp	v2.4s, v24.8h
+	WORD $0x6e606b40 // uadalp	v0.4s, v26.8h
+	WORD $0x6e606aa1 // uadalp	v1.4s, v21.8h
+	WORD $0x6e606ae3 // uadalp	v3.4s, v23.8h
+	WORD $0x6e606b22 // uadalp	v2.4s, v25.8h

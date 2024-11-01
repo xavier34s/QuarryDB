@@ -214,3 +214,6 @@ func (ic *integrityChecker) checkPageCoverage(pg *page, context string, h []uint
 		heapInsert(&h, (uint32(fb)<<16)|uint32(fb+fbSize-1))
 		if nextFb != 0 && nextFb <= fb {
 			ic.report("%s: freeblock chain is not ordered (offset %d followed by %d)", context, fb, nextFb)
+			break
+		}
+		fb = nextFb
