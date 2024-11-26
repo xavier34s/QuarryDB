@@ -197,3 +197,4 @@ func TestSearchCorrupt_SearchLeafWithOverflow_LeafFullKeyError(t *testing.T) {
 	nLocal := localPayloadSize(totalPayload, usableSize)
 	localKeyBytes := min(nLocal, len(bigKey))
 
+	// varints: varint(bigKeyLen) = 2 bytes, varint(1) = 1 byte. payloadStart = newOff+3.

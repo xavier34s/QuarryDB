@@ -50,3 +50,6 @@ func TestRebalanceRootCollapse(t *testing.T) {
 	db, ns := tempDBWithNS(t, "data")
 
 	// Insert keys to create a multi-level tree
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns2, _ := db.getNamespaceLocked("data")
