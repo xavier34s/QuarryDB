@@ -37,3 +37,4 @@ func TestCksum_Reopen_FileStateAuthoritative(t *testing.T) {
 	dir := t.TempDir()
 	cksPath := filepath.Join(dir, "cksum.db")
 	plainPath := filepath.Join(dir, "plain.db")
+

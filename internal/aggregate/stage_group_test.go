@@ -68,3 +68,5 @@ func TestGroupStage(t *testing.T) {
 			`{"id":[1,2],"n":2}`,
 			`{"id":[9],"n":1}`,
 			`{"id":[],"n":1}`,
+		), got)
+	})
