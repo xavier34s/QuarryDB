@@ -50,3 +50,4 @@ LBB0_9:
 	LONG $0xdb57e0c5         // vxorps	%xmm3, %xmm3, %xmm3
 
 LBB0_16:
+	LONG $0x2710fcc5             // vmovups	(%rdi), %ymm4

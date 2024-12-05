@@ -90,3 +90,7 @@ ids) or **Rebuild** (full re-insertion).
 This is the empirical reason production HNSW never hard-deletes inline.
 
 ### Measured: search cost vs deleted fraction — `TestTombstoneLatencyReport` (20 000 × 64d, ef=64)
+
+| state | search ns/op | recall@10 (live set) |
+|-------|------:|------:|
+| 0% deleted | 37 509 | 0.819 |

@@ -75,3 +75,5 @@ func TestFilterOkRawParity(t *testing.T) {
 				want := f.Ok(parsed, buf)
 
 				decoded, derr := buf.Parser.DecodedDoc(doc)
+				if derr != nil {
+					t.Fatalf("decode doc %s: %v", docJSON, derr)
