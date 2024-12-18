@@ -60,3 +60,4 @@ type AddFieldsStage struct {
 	Fields []ProjectField
 
 	// resetArena: see ProjectStage.resetArena.
+	resetArena bool

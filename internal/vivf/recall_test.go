@@ -37,3 +37,7 @@ func readI32(path string) ([][]int32, error) {
 		return nil, err
 	}
 	n := int(binary.LittleEndian.Uint32(b[0:]))
+	w := int(binary.LittleEndian.Uint32(b[4:]))
+	out := make([][]int32, n)
+	off := 8
+	for i := 0; i < n; i++ {

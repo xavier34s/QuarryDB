@@ -159,3 +159,6 @@ func TestTxPanic_BulkUpdateIsAtomic(t *testing.T) {
 	touched, err := coll.Find(query.MustParseCondition(`{"touched":1}`)).Count(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, 0, touched, "partial bulk update was committed")
+
+	require.NoError(t, db.Close())
+
