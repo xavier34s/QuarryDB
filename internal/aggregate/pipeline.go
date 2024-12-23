@@ -73,3 +73,6 @@ loop:
 		default:
 			break loop
 		}
+	}
+	switch len(filters) {
+	case 0:

@@ -48,3 +48,6 @@ func awaitIDBRequest(req js.Value) (js.Value, error) {
 		if !errVal.IsNull() && !errVal.IsUndefined() {
 			reqErr = fmt.Errorf("indexeddb: %s", errVal.Call("toString").String())
 		} else {
+			reqErr = fmt.Errorf("indexeddb: unknown error")
+		}
+		close(ch)

@@ -1060,3 +1060,4 @@ func TestAudit09_EnsureIndexBackfill_MultiKeyOnly(t *testing.T) {
 	}
 }
 
+// TestAudit09_EnsureIndexBackfill_Mixed: 3 scalar-tagged + 3 array-tagged
