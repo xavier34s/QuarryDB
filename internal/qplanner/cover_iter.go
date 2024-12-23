@@ -36,3 +36,4 @@ func (it *CoverIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 			// The probe detects the whole-array tag at byte 0 of the key —
 			// field 0 only. A compound index's array field can sit at any
 			// position (mid-key tags are unreachable by a prefix seek), so
+			// probing would FALSE-NEGATIVE on e.g. (a, arrayField) and let
