@@ -77,3 +77,7 @@ func (it *SortIter) Next() (key []byte, docId []byte, multiKey bool, err error) 
 			return nil, nil, false, err
 		}
 	}
+
+	if it.idx >= len(it.entries) {
+		return nil, nil, false, nil
+	}

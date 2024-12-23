@@ -51,3 +51,7 @@ func (m *u32fmap) reset() {
 
 // putMin inserts label->d, or lowers an existing label's value to d if smaller.
 func (m *u32fmap) putMin(label uint32, d float32) {
+	pos := hashU32(label) & m.mask
+	for m.seen[pos] == m.gen {
+		if m.key[pos] == label {
+			if d < m.val[pos] {

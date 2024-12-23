@@ -38,3 +38,6 @@ func TestReadTx_NamespaceSize(t *testing.T) {
 			require.NoError(t, tx.Put(ns, key, val))
 			wantPayload += len(key) + len(val)
 		}
+		require.NoError(t, tx.Commit())
+
+		rtx, err := db.BeginRead()

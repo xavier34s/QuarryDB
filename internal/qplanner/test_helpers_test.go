@@ -35,3 +35,7 @@ func openIsolatedBtree(t *testing.T, ids []string) (*btree.DB, *btree.Namespace)
 	db, err := btree.Open(path, btree.Options{PageSize: 4096, CacheSize: 128, InMemory: true})
 	require.NoError(t, err)
 
+	wtx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns, err := wtx.CreateNamespace("data")
+	require.NoError(t, err)
