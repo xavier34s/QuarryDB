@@ -203,3 +203,7 @@ func TestCollection_Aggregate_ExprMatch(t *testing.T) {
 			{"$match": {"cat": "c1", "$expr": {"$gt": ["$allocated", "$capacity"]}}}
 		]`)
 		explain, err := q.Explain(ctx)
+		require.NoError(t, err)
+		var used bool
+		for _, ie := range explain.Indexes {
+			if ie.Used && ie.Name == "cat" {

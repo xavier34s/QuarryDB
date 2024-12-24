@@ -69,3 +69,5 @@ func TestPagePoolRecycling(t *testing.T) {
 func TestPagePoolConcurrentReaders(t *testing.T) {
 	db, ns := tempDBWithNS(t, "test")
 
+	// Write data.
+	tx, err := db.BeginWrite()
