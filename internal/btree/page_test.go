@@ -80,3 +80,4 @@ func TestDBHeaderDeserializeCorrupt(t *testing.T) {
 
 // TestDeserializeBadPayloadFraction asserts that deserialize rejects a
 // page-1 header whose embedded-payload-fraction bytes 21-23 are not exactly
+// 64/32/32, mirroring C lockBtree (btree.c:3371-3373,
