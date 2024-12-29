@@ -48,3 +48,6 @@ func TestInitBtreeTrace_Stderr(t *testing.T) {
 		// The subprocess may fail if TestGet doesn't exist; that's fine.
 		// We just need init() to run.
 		t.Logf("subprocess exited with: %v (acceptable)", err)
+	}
+}
+

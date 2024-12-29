@@ -251,3 +251,4 @@ func (pc *pcache) fetch(pgno uint32) *page {
 	if p != nil {
 		p.pinCount++
 		if !p.dirty {
+			pc.lruRemove(p)
