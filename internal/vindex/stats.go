@@ -48,3 +48,7 @@ func (ix *Index) Stats(rtx *btree.ReadTx) (Stats, error) {
 		Quantization: mt.quant,
 		M:            mt.m,
 		M0:           mt.m0,
+		EfSearch:     mt.efS,
+		NodeCount:    int(mt.nextLabel),
+		LiveCount:    int(mt.count),
+		DeletedCount: int(mt.deletedCount),

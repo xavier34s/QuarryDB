@@ -70,3 +70,4 @@ func TestComp_VectorIsNotOrdered(t *testing.T) {
 			assert.Equal(t, tc.want, f.Ok(doc, buf))
 		})
 	}
+}

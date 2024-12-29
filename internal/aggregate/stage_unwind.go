@@ -23,3 +23,6 @@ type UnwindStage struct {
 	Field                      string
 	Path                       []string
 	PreserveNullAndEmptyArrays bool
+
+	cur *anyenc.Value // current source document, nil when exhausted
+	arr []*anyenc.Value
