@@ -48,3 +48,4 @@ func (d *DocDedup) Accept(docId []byte, multiKey bool) bool {
 // Reset clears the internal seen-set without releasing the underlying
 // map, allowing the same DocDedup to be reused across repeated query
 // loops. Cheaper than reallocating a new map for each pass when the
+// caller knows the steady-state size.

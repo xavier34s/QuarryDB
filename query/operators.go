@@ -43,3 +43,7 @@ func Operators() []string {
 	res := make([]string, 0, len(operators))
 	for name := range operators {
 		res = append(res, name)
+	}
+	sort.Strings(res)
+	return res
+}

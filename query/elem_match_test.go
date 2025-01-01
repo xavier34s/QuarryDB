@@ -34,3 +34,5 @@ func TestElemMatch_Parse(t *testing.T) {
 			`{"a":{"$elemMatch":{"$elemMatch":{"c":1}}}}`,
 			`{"a":{"$elemMatch":{"$in":[1,2]}}}`,
 		} {
+			f, err := ParseCondition(js)
+			require.NoError(t, err, js)
