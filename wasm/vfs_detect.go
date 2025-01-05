@@ -40,3 +40,6 @@ func DetectVFS() string {
 			log("using OPFS backend (persistent, high-performance)")
 			setBackendFuncs(opfs)
 			return VFSBackendOPFS
+		}
+		log("OPFS detected but init failed: " + err.Error())
+	}

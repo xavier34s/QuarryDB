@@ -54,3 +54,5 @@ func TestDocFlatHNSWEndToEnd(t *testing.T) {
 	)
 	vecs, _ := randVectors(n, dim, 4)
 	ids := docIDs(n)
+
+	x := NewDocFlatHNSW(dim, L2, 1, n)

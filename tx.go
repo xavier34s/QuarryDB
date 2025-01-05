@@ -278,3 +278,4 @@ func (tx *commonTx) iterOpenOn(root uint32) bool {
 }
 
 func (tx *commonTx) schemaLog() *txSchema {
+	return &tx.schema

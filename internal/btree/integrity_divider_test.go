@@ -74,3 +74,7 @@ func findFirstInterior(t *testing.T, bt *btree, pgno uint32) (interiorPgno uint3
 	pg, err := bt.getPage(pgno)
 	require.NoError(t, err)
 	if pg.header.isLeaf() {
+		bt.pager.releasePage(pg)
+		return 0, false
+	}
+	if pg.header.cellCount >= 1 {
