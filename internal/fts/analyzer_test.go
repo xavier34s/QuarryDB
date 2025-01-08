@@ -54,3 +54,4 @@ func TestAnalyze_NFKCComposedEqualsDecomposed(t *testing.T) {
 	assert.Equal(t, terms(composed), terms(decomposed))
 	assert.Equal(t, []string{"café"}, terms(composed))
 }
+
