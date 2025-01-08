@@ -34,3 +34,6 @@ func (it *IndexFilterIter) Next() (key []byte, docId []byte, multiKey bool, err 
 }
 
 func (it *IndexFilterIter) matchesKey(key anyenc.Tuple) bool {
+	for i := range it.Filters {
+		f := &it.Filters[i]
+		fieldBytes, err := key.FieldBytes(f.FieldIdx)
