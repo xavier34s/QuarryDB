@@ -81,3 +81,7 @@ func TestDBHeaderDeserializeCorrupt(t *testing.T) {
 // TestDeserializeBadPayloadFraction asserts that deserialize rejects a
 // page-1 header whose embedded-payload-fraction bytes 21-23 are not exactly
 // 64/32/32, mirroring C lockBtree (btree.c:3371-3373,
+// memcmp(&page1[21],"\100\040\040",3) -> SQLITE_NOTADB). This guards against a
+// non-quarrydb / non-SQLite-shaped file whose magic coincidentally matches but
+// whose fraction bytes do not.
+func TestDeserializeBadPayloadFraction(t *testing.T) {

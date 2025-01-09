@@ -45,3 +45,6 @@ btree-paged Option B from the pgvector comparison).
 This is the part the API should mirror, because users already think in this
 shape:
 
+- **Index definition on a field** — MongoDB: `{ type: "vector", path, numDimensions,
+  similarity: euclidean|cosine|dotProduct, quantization: none|scalar|binary }`.
+  quarrydb equivalent: a vector index type alongside its existing compound/unique
