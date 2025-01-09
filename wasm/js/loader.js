@@ -21,3 +21,4 @@ export async function loadAnyStoreWasm(wasmUrl = './anystore.wasm') {
         );
     }
     const go = new GoCtor();
+

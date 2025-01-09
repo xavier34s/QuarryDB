@@ -78,3 +78,4 @@ func findFirstInterior(t *testing.T, bt *btree, pgno uint32) (interiorPgno uint3
 		return 0, false
 	}
 	if pg.header.cellCount >= 1 {
+		bt.pager.releasePage(pg)
