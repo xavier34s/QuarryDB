@@ -49,3 +49,7 @@ func TestParserPool_GetPut(t *testing.T) {
 		}
 		pp.Put(p2)
 	}
+	require.NotNil(t, p2)
+	if !sameIdentity {
+		t.Log("pool GC'd the pointer before any Get retrieved it (acceptable)")
+	}

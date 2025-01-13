@@ -131,3 +131,7 @@ func (q *aggQuery) materialize(ctx context.Context, cq *collQuery, rest aggregat
 	// target open-or-create and every document write.
 	var targetC *collection
 	err = q.c.db.doWriteTxW(ctx, func(wtx WriteTx, tx *btree.WriteTx) error {
+		// wtx.Context carries the tx: a missing target is created inside
+		// this same transaction, so a failed apply leaves no empty shell.
+		target, terr := q.c.db.collection(wtx.Context(), targetName)
+		if terr != nil {

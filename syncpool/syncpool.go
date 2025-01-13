@@ -43,3 +43,4 @@ func (sp *SyncPool) GetDocBuf() *DocBuffer {
 			Arena:  &anyenc.Arena{},
 			Parser: &anyenc.Parser{},
 		}
+	}
