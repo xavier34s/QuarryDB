@@ -81,3 +81,6 @@ LBB0_3:
 LBB0_5:
 	WORD $0x8941; BYTE $0xc8 // movl	%ecx, %r8d
 	WORD $0xc931             // xorl	%ecx, %ecx
+
+LBB0_6:
+	LONG $0x0e04b60f               // movzbl	(%rsi,%rcx), %eax

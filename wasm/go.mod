@@ -12,3 +12,4 @@ require (
 	github.com/klauspost/cpuid/v2 v2.4.0 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/valyala/fastjson v1.6.10 // indirect
+	github.com/zeebo/xxh3 v1.1.0 // indirect

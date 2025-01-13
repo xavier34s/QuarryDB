@@ -47,3 +47,6 @@ const Int8Bias = 128
 // clamped components — callers storing ‖x‖² multiply it by scale². Two
 // concrete variants (not a flag) so the norm-free encode path pays no
 // per-component accumulation.
+func QuantizeInt8(dst []byte, v []float32) (_ []byte, scale float32) {
+	maxAbs := maxAbsF32(v)
+	if maxAbs == 0 {
