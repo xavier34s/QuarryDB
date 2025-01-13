@@ -30,3 +30,5 @@ func (s *SkipStage) String() string { return SkipSpec{N: s.N}.String() }
 type LimitStage struct {
 	Src     Stage
 	N       int
+	emitted int
+}
