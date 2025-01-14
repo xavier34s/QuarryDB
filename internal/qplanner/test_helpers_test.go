@@ -39,3 +39,7 @@ func openIsolatedBtree(t *testing.T, ids []string) (*btree.DB, *btree.Namespace)
 	require.NoError(t, err)
 	ns, err := wtx.CreateNamespace("data")
 	require.NoError(t, err)
+	for _, id := range ids {
+		k := anyenc.AppendAnyValue(nil, id)
+		a := &anyenc.Arena{}
+		obj := a.NewObject()

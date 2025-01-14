@@ -300,3 +300,7 @@ func ParsePipeline(pipeline any) (Pipeline, error) {
 	if p, ok := pipeline.(Pipeline); ok {
 		return p, nil
 	}
+	v, err := parser.Parse(pipeline)
+	if err != nil {
+		return nil, err
+	}
