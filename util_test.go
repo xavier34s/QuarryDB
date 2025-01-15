@@ -35,3 +35,5 @@ func assertCollCount(t interface {
 // assertCollCountInTx counts through Find(nil), the planner path, in the
 // transaction ctx carries — a different path from assertCollCount.
 func assertCollCountInTx(ctx context.Context, t interface {
+	Helper()
+	Errorf(format string, args ...any)

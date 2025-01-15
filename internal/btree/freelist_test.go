@@ -59,3 +59,6 @@ func TestFreelistTrunkOverflow(t *testing.T) {
 	}
 
 	// Free all
+	for _, pgno := range pages {
+		require.NoError(t, p.freePage(pgno))
+	}

@@ -506,3 +506,5 @@ func TestCheckpointBackfill_SilentCorruption_WriteAtGarbles(t *testing.T) {
 	tx, err := db.BeginWrite()
 	require.NoError(t, err)
 	_, err = tx.CreateNamespace("data")
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit())
