@@ -226,3 +226,7 @@ func TestResolve_ReaderBetweenCommitAndEpoch(t *testing.T) {
 // index.
 func TestResolve_NoRangeFromTwoChecks(t *testing.T) {
 	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)

@@ -279,3 +279,6 @@ func (tx *commonTx) iterOpenOn(root uint32) bool {
 
 func (tx *commonTx) schemaLog() *txSchema {
 	return &tx.schema
+}
+
+// journalSketch takes the pre-image of idx's live sketch onto the innermost

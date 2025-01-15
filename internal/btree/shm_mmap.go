@@ -157,3 +157,6 @@ func shmRegionsPerMap() int {
 // path→inode mapping is either fresh (closer already unlinked and we/peer
 // created a new one) or stably attached. Either way the old inode-verify
 // retry loop is obsolete — see docs/btree/NOTES.md §SHM open/
+// close protocol drift.
+//
+// The election also excludes the mmap/ftruncate SIGBUS hazard: the truncate

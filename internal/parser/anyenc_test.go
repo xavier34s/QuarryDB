@@ -22,3 +22,5 @@ func TestParse(t *testing.T) {
 		assert.Equal(t, anyenc.TypeString, v.Type())
 	})
 	t.Run("fastjson", func(t *testing.T) {
+		v, err := Parse(`{"some":"doc"}`)
+		require.NoError(t, err)
