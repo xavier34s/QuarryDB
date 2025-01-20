@@ -89,3 +89,7 @@ func (e *ftsExec) scorePrefixUnion(stem string, reqBit uint64) error {
 	if seen != nil {
 		df = seen.count()
 	}
+	idf := e.idf(df)
+	for slot := 0; slot < n; slot++ {
+		docID := tab.ids[slot]
+		tf := e.fieldsTF(tfs[slot*nf : (slot+1)*nf])

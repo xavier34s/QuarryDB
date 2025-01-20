@@ -328,3 +328,4 @@ type index struct {
 
 	fieldNames []string
 	fieldPaths [][]string
+	reverse    []bool
