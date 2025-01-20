@@ -48,3 +48,6 @@ shape:
 - **Index definition on a field** — MongoDB: `{ type: "vector", path, numDimensions,
   similarity: euclidean|cosine|dotProduct, quantization: none|scalar|binary }`.
   quarrydb equivalent: a vector index type alongside its existing compound/unique
+  indexes, declaring the vector field, dim, metric (we already have L2/Cosine/Dot).
+- **A query stage, not a magic operator** — MongoDB's `$vectorSearch` aggregation
+  stage: `{ queryVector, path, numCandidates, limit, filter, exact }`.
