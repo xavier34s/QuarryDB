@@ -57,3 +57,5 @@ func TestChunkReader_FieldTFAccessor(t *testing.T) {
 	assert.Equal(t, []uint32{4, 9}, r.AppendFieldTFs(nil))
 }
 
+func TestChunk_SingleDoc(t *testing.T) {
+	in := []Posting{sf(0, 0)}

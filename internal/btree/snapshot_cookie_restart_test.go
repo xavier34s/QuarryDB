@@ -153,3 +153,4 @@ func TestBeginRead_InProcessFastPathRetriesAcrossRestart(t *testing.T) {
 				}
 				w.MarkSchemaChanged()
 				hookErr = w.Commit()
+			}
