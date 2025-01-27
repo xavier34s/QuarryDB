@@ -80,3 +80,4 @@ func (s OutSpec) String() string { return fmt.Sprintf("$out %q", s.Coll) }
 // for any other spec.
 func SinkName(s StageSpec) string {
 	switch s.(type) {
+	case MergeSpec:
