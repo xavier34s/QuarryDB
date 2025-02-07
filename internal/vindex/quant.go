@@ -24,3 +24,4 @@ const (
 
 func (q Quantization) String() string {
 	switch q {
+	case QuantInt8:
