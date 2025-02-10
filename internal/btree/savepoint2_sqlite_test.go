@@ -140,3 +140,6 @@ func TestSqlite_Savepoint7_3(t *testing.T) {
 				require.NoError(t, tx.Put(ns, key, val))
 			}
 
+			// ROLLBACK TO twoB -> undoes the 10 inserts
+			require.NoError(t, tx.RollbackToSavepoint(spTwoB))
+

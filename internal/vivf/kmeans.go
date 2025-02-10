@@ -56,3 +56,4 @@ func kmeans(data [][]float32, k, iters int, seed int64, kpp bool) (cents [][]flo
 				continue
 			}
 			inv := 1.0 / float64(counts[c])
+			dst, s := cents[c], sums[c]
