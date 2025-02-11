@@ -48,3 +48,7 @@ func (it *FetchIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 		it.Buf.DocBuf, err = it.Data.AppendValue(docId, it.Buf.DocBuf[:0])
 		if perf {
 			qpPerf.fetchLookupNs.Add(uint64(time.Since(lookupStart).Nanoseconds()))
+		}
+		if err != nil {
+			if err == btree.ErrKeyNotFound {
+				// doc may have been deleted from data but still in index; skip

@@ -29,3 +29,6 @@
       "cond": {"score": 10, "age": {"$gt": 30}},
       "expectedIds": [5, 8]
     },
+    {
+      "cond": {"score": {"$lt": 25}, "age": 70},
+      "expectedIds": [5, 6]

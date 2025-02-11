@@ -126,3 +126,4 @@ func TestCrash2_CommitWithoutCheckpoint(t *testing.T) {
 	v2, err := rtx.Get(ns2, []byte("k2"))
 	require.NoError(t, err)
 	assert.Equal(t, []byte("v2"), v2)
+	require.NoError(t, rtx.Rollback())

@@ -50,3 +50,6 @@ const Int8Bias = 128
 func QuantizeInt8(dst []byte, v []float32) (_ []byte, scale float32) {
 	maxAbs := maxAbsF32(v)
 	if maxAbs == 0 {
+		return appendBias(dst, len(v)), 0
+	}
+	inv := 127 / maxAbs
