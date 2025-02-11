@@ -52,3 +52,4 @@ func TestDebugMVCC(t *testing.T) {
 	// Get namespace (uses pager.getPage which uses pager.walMaxFrame)
 	ns, err := db.getNamespaceLocked("t1")
 	require.NoError(t, err)
+	t.Logf("Namespace t1 rootPage: %d", ns.rootPage)

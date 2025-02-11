@@ -75,3 +75,7 @@ func BenchmarkSeekKey(b *testing.B) {
 			b.Fatal(err)
 		}
 		defer rtx.Rollback()
+		cur := rtx.NewCursor(ns)
+		defer cur.Close()
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {

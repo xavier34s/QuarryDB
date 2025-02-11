@@ -61,3 +61,6 @@ type AddFieldsStage struct {
 
 	// resetArena: see ProjectStage.resetArena.
 	resetArena bool
+	// undoOverlay: roll back the previous row's overlays before pulling the
+	// next one (upstream $unwind re-emits the same document).
+	undoOverlay bool

@@ -391,3 +391,5 @@ func (e *Comp) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 			StartInclude: true,
 			End:          ev,
 			startEdge:    true,
+		})
+	case CompOpLte:
