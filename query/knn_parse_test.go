@@ -96,3 +96,7 @@ func TestKnnParse(t *testing.T) {
 				name: "not an object: sole-key $vector (eaten by extjson into a vector VALUE)",
 				json: `{"v":{"$knn":{"$vector":[1,2]}}}`,
 				// anyenc decodes the single-key {"$vector":[…]} object into a
+				// TypeVectorF32 value before the parser sees it, so this fails
+				// the object check — not the unknown-field check.
+				wantErr: `$knn must be an object`,
+			},
