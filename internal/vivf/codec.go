@@ -57,3 +57,4 @@ type meta struct {
 	// Drift tracking (cheap, maintained incrementally): centroid quality decays as
 	// the data distribution shifts away from the build-time centroids. reconBase is
 	// the mean squared residual norm (‖x−nearestCentroid‖²) over the build set;
+	// driftSum/driftN accumulate the same for inserts since the last build, so

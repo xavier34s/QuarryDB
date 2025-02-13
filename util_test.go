@@ -37,3 +37,5 @@ func assertCollCount(t interface {
 func assertCollCountInTx(ctx context.Context, t interface {
 	Helper()
 	Errorf(format string, args ...any)
+}, coll Collection, expected int) {
+	t.Helper()

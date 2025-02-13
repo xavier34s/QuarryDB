@@ -115,3 +115,7 @@ type CollectionStats struct {
 	// compression is enabled this counts the compressed form.
 	StoredDocsBytes int
 
+	// UncompressedDocsBytes is the sum of document value bytes after
+	// decompression. It equals StoredDocsBytes when nothing is compressed.
+	UncompressedDocsBytes int
+

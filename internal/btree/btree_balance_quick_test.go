@@ -275,3 +275,5 @@ func reportFillStats(t *testing.T, mode string, s *leafFillStats, usable, nRows 
 		}
 		t.Logf("  %s : %5d  %s", b.label, count, bar)
 	}
+}
+
