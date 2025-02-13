@@ -35,3 +35,6 @@ const (
 
 	// chacha20Overhead: 12 + 16 = 28 → 32 (aligned to 16).
 	chacha20Overhead = 32
+	// xChaCha20Overhead: 24 + 16 = 40 → 48 (aligned to 16).
+	xChaCha20Overhead = 48
+)
