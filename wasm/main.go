@@ -38,3 +38,5 @@ func main() {
 	<-make(chan struct{})
 }
 
+func runSmoke() error {
+	ctx := context.Background()

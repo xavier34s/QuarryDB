@@ -36,3 +36,5 @@ first. That choice is the main thing to revisit (see "The real fork" below).
 ## Side by side
 
 | Dimension | This spike (`FlatHNSW`/`BtreeHNSW`) | pgvector HNSW |
+|-----------|-------------------------------------|---------------|
+| Graph residency | In-memory arena (SoA) | Disk pages, demand-paged via buffer cache |

@@ -256,3 +256,4 @@ func TestVectorIndex_Stats(t *testing.T) {
 	require.NoError(t, err)
 	vs2 := st2.VectorIndexes[0]
 	assert.Equal(t, n, vs2.NodeCount, "physical node count unchanged by tombstones")
+	assert.Equal(t, n-100, vs2.LiveCount)
