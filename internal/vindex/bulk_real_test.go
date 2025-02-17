@@ -63,3 +63,6 @@ func TestBulkRealRecallDiag(t *testing.T) {
 	base := readF32(t, filepath.Join(dir, "base.f32"))
 	queries := readF32(t, filepath.Join(dir, "query.f32"))
 	gt := readI32(t, filepath.Join(dir, "gt.i32"))
+	qidx := readI32(t, filepath.Join(dir, "qidx.i32"))[0]
+	n, dim := len(base), len(base[0])
+	const k = 10

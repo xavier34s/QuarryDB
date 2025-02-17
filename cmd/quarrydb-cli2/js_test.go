@@ -71,3 +71,6 @@ func Test_Js(t *testing.T) {
 		assertCmd(t, `db.coll.find({a:"b"}).explain()`, Cmd{
 			Cmd:        "find",
 			Collection: "coll",
+			Query:      Query{Find: json.RawMessage(`{"a":"b"}`), Explain: true},
+		})
+	})
