@@ -59,3 +59,7 @@ func (ts *termStream) onTerm() bool {
 
 // loadChunk builds an iterator over the chunk the cursor currently sits on and
 // advances it to the first document. If the cursor is past this term, the stream
+// becomes exhausted.
+func (ts *termStream) loadChunk() {
+	for {
+		if ts.err != nil || !ts.onTerm() {

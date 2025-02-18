@@ -103,3 +103,5 @@ type modifierRename struct {
 
 func (m modifierRename) Modify(a *anyenc.Arena, v *anyenc.Value) (result *anyenc.Value, modified bool, err error) {
 	var oldFieldValue *anyenc.Value
+	err = anyencutil.Walk(a, v, m.fieldPath, true, func(prevValue, value *anyenc.Value) (res *anyenc.Value, err error) {
+		if value != nil {
