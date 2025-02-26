@@ -33,3 +33,6 @@ func benchIndex(b *testing.B, n, dim int, normalize bool) (*btree.DB, *btree.Rea
 	return db, rtx, ix, vecs
 }
 
+// BenchmarkSearchCandidates measures search throughput (the scanCells hot loop
+// scores every probed-cell member by exact int8 distance) at dim768, for cosine
+// and L2 — the path the byte kernel accelerates.

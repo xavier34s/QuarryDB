@@ -6,3 +6,5 @@ import (
 )
 
 // init selects the best arm64 kernel: SVE when present, else NEON (ASIMD).
+// Without ASIMD the pure-Go fallback stays active.
+func init() {

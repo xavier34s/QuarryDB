@@ -64,3 +64,6 @@ func TestSqlite_WAL2_7(t *testing.T) {
 	walPath := dbPath + "-wal"
 
 	// --- wal2-7.1.1 (lines 791-799) ---
+	// Original: Open db, PRAGMA page_size=4096, PRAGMA journal_mode=WAL,
+	// CREATE TABLE t1(a,b). Verify file size = 4096.
+	db, err := testOpen(t, dbPath, Options{PageSize: 4096})

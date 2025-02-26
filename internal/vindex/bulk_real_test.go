@@ -66,3 +66,4 @@ func TestBulkRealRecallDiag(t *testing.T) {
 	qidx := readI32(t, filepath.Join(dir, "qidx.i32"))[0]
 	n, dim := len(base), len(base[0])
 	const k = 10
+	params := Params{Dim: dim, Metric: Cosine, EfSearch: 64, Quantization: QuantInt8}
