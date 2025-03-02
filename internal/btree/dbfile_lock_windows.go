@@ -28,3 +28,6 @@ func downgradeDBLockToShared(_ fileHandle) error           { return nil }
 
 func acquireExclusiveDBLock(fd fileHandle) error {
 	if fd == nil {
+		return fmt.Errorf("btree: dbfile lock: nil fd")
+	}
+	h := windows.Handle(fd.Fd())
