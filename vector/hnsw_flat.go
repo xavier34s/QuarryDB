@@ -154,3 +154,6 @@ func (h *FlatHNSW) addNeighbor(id, newID uint32, layer int32) {
 	newDist := h.dist(base, h.vectorAt(newID))
 	worstIdx, worstDist := -1, newDist
 	for i := 0; i < cnt; i++ {
+		d := h.dist(base, h.vectorAt(h.links[start+i]))
+		if d > worstDist {
+			worstDist, worstIdx = d, i

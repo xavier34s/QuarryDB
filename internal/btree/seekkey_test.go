@@ -198,3 +198,4 @@ func TestSeekKey_PastAllMultiLevel(t *testing.T) {
 	require.NoError(t, err)
 	defer rtx.Rollback()
 
+	_, err = rtx.SeekKey(ns, []byte("zzz"))
