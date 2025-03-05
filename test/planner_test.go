@@ -1022,3 +1022,4 @@ func TestQPlanner_NoIndex_FullScan(t *testing.T) {
 	t.Run("filter without index", func(t *testing.T) {
 		count, err := coll.Find(`{"a": 5}`).Count(ctx)
 		require.NoError(t, err)
+		assert.Equal(t, 10, count)

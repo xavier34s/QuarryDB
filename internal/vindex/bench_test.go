@@ -53,3 +53,6 @@ func BenchmarkVindexSelectNeighbors(b *testing.B) {
 
 	q := randVecs(1, benchDim, 5)[0]
 	mt, err := ix.readMeta(rtx)
+	if err != nil {
+		b.Fatal(err)
+	}

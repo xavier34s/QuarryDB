@@ -83,3 +83,5 @@ func TestSqlite_WALOverwrite(t *testing.T) {
 		{1, false},
 		{2, true},
 	} {
+		t.Run(fmt.Sprintf("tn=%d", tc.tn), func(t *testing.T) {
+			dir := t.TempDir()
