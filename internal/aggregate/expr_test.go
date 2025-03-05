@@ -302,3 +302,6 @@ func TestDateDiffExprEval(t *testing.T) {
 	t.Run("month, quarter, year", func(t *testing.T) {
 		assert.Equal(t, float64(1), diff(t, "$d1", "$feb1", "month", ""))
 		assert.Equal(t, float64(1), diff(t, "$q1", "$q2", "quarter", ""))
+		// At +02:00 both instants are April 1 local: same quarter.
+		assert.Equal(t, float64(0), diff(t, "$q1", "$q2", "quarter", `, "timezone": "+02:00"`))
+		assert.Equal(t, float64(1), diff(t, "$y1", "$y2", "year", ""))

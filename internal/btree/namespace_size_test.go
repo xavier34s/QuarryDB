@@ -41,3 +41,6 @@ func TestReadTx_NamespaceSize(t *testing.T) {
 		require.NoError(t, tx.Commit())
 
 		rtx, err := db.BeginRead()
+		require.NoError(t, err)
+		defer rtx.Rollback()
+		ns2, err := rtx.GetNamespace("ns")

@@ -100,3 +100,7 @@ func TestKnnParse(t *testing.T) {
 				// the object check — not the unknown-field check.
 				wantErr: `$knn must be an object`,
 			},
+			{
+				name:    "missing $query",
+				json:    `{"v":{"$knn":{"$k":10}}}`,
+				wantErr: `$knn requires $query`,
