@@ -50,3 +50,7 @@ func TestMultiProcessReaderScanCorruption(t *testing.T) {
 		InProcess: false,
 	}
 
+	db, err := testOpen(t, path, opts)
+	require.NoError(t, err)
+	defer db.Close()
+
