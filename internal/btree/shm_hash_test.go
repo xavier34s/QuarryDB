@@ -60,3 +60,5 @@ func TestShmHashTableCollision(t *testing.T) {
 	// All should be findable
 	for i := uint32(1); i <= 1000; i++ {
 		got := mustShmHashGet(t, wi, i*100, 1000, 1)
+		assert.Equal(t, i, got, "page %d", i*100)
+	}

@@ -62,3 +62,4 @@ func TestPcacheGhostPage_ReleaseAfterRemovalWhilePinned(t *testing.T) {
 		assert.Equal(t, 0, pc.nPage)
 		assert.Equal(t, 0, pc.nRecyclable)
 		assert.Nil(t, pc.evictOne(), "evictOne on an empty LRU returns nil")
+	})

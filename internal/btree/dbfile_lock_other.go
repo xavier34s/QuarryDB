@@ -10,3 +10,4 @@ package btree
 // (Windows has its own real exclusive lock in dbfile_lock_windows.go.)
 
 func acquireSharedDBLock(_ fileHandle) error               { return nil }
+func tryUpgradeDBLockExclusive(_ fileHandle) (bool, error) { return true, nil }
