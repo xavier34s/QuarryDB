@@ -38,3 +38,5 @@ first. That choice is the main thing to revisit (see "The real fork" below).
 | Dimension | This spike (`FlatHNSW`/`BtreeHNSW`) | pgvector HNSW |
 |-----------|-------------------------------------|---------------|
 | Graph residency | In-memory arena (SoA) | Disk pages, demand-paged via buffer cache |
+| Vector storage | Contiguous `[]float32` slab, dense `uint32` id | Inline in each `HnswElementTuple` |
+| Adjacency storage | Flat `[]uint32` arena, block per node | Separate `HnswNeighborTuple` (`(level+2)*m` slots, all layers concatenated), kept on the **same page** as the element when possible |
