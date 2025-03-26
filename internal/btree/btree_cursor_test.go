@@ -609,3 +609,6 @@ func TestCursorEmptyInteriorRootInvariant(t *testing.T) {
 			want++
 			walked++
 		}
+		require.NoError(t, rtx.Rollback())
+		require.Equal(t, remaining, walked)
+	}
