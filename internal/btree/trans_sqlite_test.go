@@ -183,3 +183,5 @@ func TestSqlite_Trans_3_ReadIsolation(t *testing.T) {
 
 	// End old read tx
 	require.NoError(t, rtx1.Rollback())
+
+	// trans-3.12/3.13: New read tx sees updated data
