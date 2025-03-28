@@ -116,3 +116,6 @@ func buildTextPlan(params *PlanParams) *Plan {
 		(params.Limit > 0 || params.Offset > 0 || spec.NeedScores)
 
 	probeDocCost := CostFtsProbeDoc + stats.ProbeTerms*CostFtsProbeTerm
+
+	var cands []textCandidate
+
