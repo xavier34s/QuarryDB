@@ -50,3 +50,7 @@ const (
 // reset prepares the cache for a new batch. Allocation-free once dim and capVecs
 // are stable (the arena blocks and probe table are reused): it just rewinds the
 // arena cursor and bumps the generation tag.
+func (c *vecCache) reset(dim, capVecs int) {
+	if c.dim != dim || c.capVecs != capVecs || c.label == nil {
+		c.dim = dim
+		c.capVecs = capVecs

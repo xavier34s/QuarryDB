@@ -28,3 +28,5 @@ func captureStdout(t *testing.T, fn func()) string {
 	require.NoError(t, w.Close())
 	return <-done
 }
+
+// Test_ExecPrintsAllResults: the shell pages query results, a single -e

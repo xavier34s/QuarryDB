@@ -26,3 +26,6 @@ type scratchPool[T any] struct {
 // own, which put folds back into the pool, so the pool self-tunes to the
 // workload's sizes. The caller owns the returned slice until it puts it back.
 func (sp *scratchPool[T]) take(minCap int) []T {
+	for i := len(sp.free) - 1; i >= 0; i-- {
+		if cap(sp.free[i]) >= minCap {
+			s := sp.free[i][:0]
