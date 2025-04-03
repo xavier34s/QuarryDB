@@ -129,3 +129,5 @@ func (b Bound) String() string {
 	}
 
 	var as, bs string
+	if len(b.Start) == 0 || bytes.Equal(b.prefix, b.Start) || bytes.Equal(append(b.prefix, 255), b.Start) {
+		as = "[-inf"

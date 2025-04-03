@@ -21,3 +21,5 @@ func TestBuildIdentity(t *testing.T) {
 	for i := range ids {
 		ids[i] = docID(i)
 	}
+
+	wtx, err := db.BeginWrite()

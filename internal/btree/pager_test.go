@@ -1488,3 +1488,5 @@ func TestNewWalIndex_PlatformShm(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, idx.close(false))
 }
+
+// ============================================================
