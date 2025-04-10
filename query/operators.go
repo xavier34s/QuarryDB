@@ -47,3 +47,6 @@ func Operators() []string {
 	sort.Strings(res)
 	return res
 }
+
+// opName returns the canonical spelling of op for error messages. Reverse
+// lookup over the vocabulary is fine here: it runs only on rejection paths.
