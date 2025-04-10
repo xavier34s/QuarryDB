@@ -112,3 +112,5 @@ func Migrate(ctx context.Context, srcPath, dstPath string) (Report, error) {
 	removeDB(tmpPath)
 	return rep, nil
 }
+
+func build(ctx context.Context, src v1.DB, path string, rep *Report) error {

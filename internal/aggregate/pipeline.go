@@ -76,3 +76,6 @@ loop:
 	}
 	switch len(filters) {
 	case 0:
+	case 1:
+		pre.Filter = filters[0]
+	default:

@@ -152,3 +152,4 @@ func (v *Value) AppendBytes(b []byte) ([]byte, error) {
 // Array returns the value as an array of values or an error if it's not an array.
 func (v *Value) Array() ([]*Value, error) {
 	if v.Type() != TypeArray {
+		return nil, fmt.Errorf("value doesn't contain array; it contains %s", v.Type())

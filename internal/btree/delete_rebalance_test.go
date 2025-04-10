@@ -132,3 +132,6 @@ func TestDeleteRebalance_FillFactor(t *testing.T) {
 			require.NoError(t, db.IntegrityCheck(), "%s: integrity after insert", tc.name)
 
 			// Snapshot fill BEFORE delete.
+			before := func() *leafFillStats {
+				rtx, rerr := db.BeginRead()
+				require.NoError(t, rerr)
