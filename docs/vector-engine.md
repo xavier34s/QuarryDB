@@ -85,3 +85,6 @@ shadow in-memory structure that can diverge from disk.
 | **Vector tier (`HybridCacheVectors`)** | RAM slab of layer-0 vectors | the search win: sub-0.3 ms p50, several× QPS |
 | **int8 scalar quantization** | per-vector scale + int8 components | ~4–4.5× smaller (disk & tier), ~0.5 pt recall |
 | **Packed `TypeVectorF32`** | embedding stored as one f32 blob | ~2× smaller docs, zero-copy decode, 1.5–2.7× pipeline |
+| **Parallel in-RAM build** | build the graph across all cores, flush once | ~17k vec/s vs ~770 per-insert (~22×) |
+| **Parallel compaction** | rebuild live set with the parallel builder | 10k live in 1.4 s; reclaims tombstones |
+| **Per-batch insert cache** | RAM arena of hot vectors during a write batch | 2.4× (default 16384) → 3.8× (sized to set) batch insert |

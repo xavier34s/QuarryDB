@@ -160,3 +160,4 @@ func shmRegionsPerMap() int {
 // close protocol drift.
 //
 // The election also excludes the mmap/ftruncate SIGBUS hazard: the truncate
+// runs only when zero other processes hold the DMS, every attacher takes the
