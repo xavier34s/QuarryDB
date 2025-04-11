@@ -219,3 +219,6 @@ func (bt *btree) balanceNonroot(parentPg *page, parentIdx int, isRoot bool, pare
 	nOld := i + 1 // btree.c:8328
 
 	// pRight (btree.c:8329-8334): the parent location holding the pointer to the
+	// rightmost gathered sibling. In quarrydb terms it is either a parent
+	// cell's leftChild (childSlot < nCellParent) or parentPg.rightChild
+	// (childSlot == nCellParent). rightmostChildSlot is SQLite's

@@ -932,3 +932,5 @@ func leafFullKey(data []byte, offset int, usableSize int, p *pager, walMaxFrame 
 	if pos+nLocal+4 > dataLen {
 		return nil, ErrCorrupt
 	}
+	fullKey := make([]byte, int(keyLen))
+	copy(fullKey, data[pos:pos+localKeyBytes])
