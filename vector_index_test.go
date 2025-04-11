@@ -257,3 +257,5 @@ func TestVectorIndex_Stats(t *testing.T) {
 	vs2 := st2.VectorIndexes[0]
 	assert.Equal(t, n, vs2.NodeCount, "physical node count unchanged by tombstones")
 	assert.Equal(t, n-100, vs2.LiveCount)
+	assert.Equal(t, 100, vs2.DeletedCount)
+	t.Logf("vector index stats: nodes=%d live=%d deleted=%d  vec=%dB graph=%dB total=%dB",

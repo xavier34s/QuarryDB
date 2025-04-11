@@ -63,3 +63,5 @@ func TestInProcess_SameProcessDoubleOpenRejected(t *testing.T) {
 	_, err = testOpen(t, path, inProcessOpts())
 	require.ErrorIs(t, err, ErrDatabaseOpen)
 	require.NotErrorIs(t, err, ErrInProcessLocked)
+}
+
