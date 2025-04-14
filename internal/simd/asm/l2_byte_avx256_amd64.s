@@ -69,3 +69,7 @@ LBB0_7:
 	JMP  LBB0_18
 
 LBB0_10:
+	WORD $0x8945; BYTE $0xc2 // movl	%r8d, %r10d
+	LONG $0x0fe28341         // andl	$15, %r10d
+	WORD $0x8945; BYTE $0xc3 // movl	%r8d, %r11d
+	LONG $0xf0e38341         // andl	$-16, %r11d

@@ -33,3 +33,7 @@ func TestRawByPath(t *testing.T) {
 	})
 
 	t.Run("absent key and non-object path", func(t *testing.T) {
+		for _, path := range [][]string{{"nope"}, {"name", "deeper"}, {"nested", "nope"}} {
+			raw, err := p.RawByPath(enc, path...)
+			require.NoError(t, err)
+			assert.Nil(t, raw, "path %v", path)
