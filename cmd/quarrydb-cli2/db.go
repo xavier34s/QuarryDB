@@ -308,3 +308,7 @@ func (c *Conn) Help(cmd Cmd) (string, error) {
 
 func (c *Conn) Complete(line string) (result []string) {
 	lowerLine := strings.ToLower(line)
+	if strings.HasPrefix(lowerLine, "help ") {
+		prefix := line[:5]
+		toComplete := strings.ToLower(line[5:])
+		for cmd := range helpData {

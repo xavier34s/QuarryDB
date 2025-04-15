@@ -22,3 +22,7 @@ func appendVectorF32LE(dst []byte, vec []float32) []byte {
 
 // bytesAsF32 reinterprets packed float32 bytes as a []float32 (zero-copy).
 func bytesAsF32(b []byte) []float32 {
+	if len(b) < 4 {
+		return nil
+	}
+	return unsafe.Slice((*float32)(unsafe.Pointer(&b[0])), len(b)/4)

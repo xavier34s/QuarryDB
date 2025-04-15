@@ -727,3 +727,6 @@ func TestMmapShm_LockAllSlots(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "test.shm")
 
+	s, err := newPlatformShm(path)
+	require.NoError(t, err)
+	defer s.close(false)
