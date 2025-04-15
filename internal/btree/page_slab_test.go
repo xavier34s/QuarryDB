@@ -123,3 +123,7 @@ func TestPageSlab_PutClearsPressure(t *testing.T) {
 	if s.UnderPressure() {
 		t.Fatal("should not be under pressure with full free list")
 	}
+}
+
+func TestPageSlab_ConcurrentGetPut(t *testing.T) {
+	var s pageSlab

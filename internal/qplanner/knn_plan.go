@@ -169,3 +169,7 @@ func buildKnnPlan(params *PlanParams) *Plan {
 	}
 
 	best := &cands[0]
+	for ci := 1; ci < len(cands); ci++ {
+		c := &cands[ci]
+		if c.cost < best.cost {
+			best = c

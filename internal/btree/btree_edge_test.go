@@ -562,3 +562,6 @@ func TestRemaining_SeekNearFastPathFallbackNext(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, cur.Valid())
 
+	// Now use SeekNear with a key within the same leaf page range
+	// but beyond the last key of this leaf - this should trigger the fast path
+	// where idx >= n, leading to c.Next()
