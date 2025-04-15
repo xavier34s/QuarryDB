@@ -23,3 +23,5 @@ type DocFlatHNSW struct {
 
 // NewDocFlatHNSW creates an empty document-keyed index.
 func NewDocFlatHNSW(dim int, m Metric, seed int64, capHint int) *DocFlatHNSW {
+	return &DocFlatHNSW{
+		dict: NewIDDict(capHint),

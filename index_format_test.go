@@ -196,3 +196,4 @@ func legacyFixture(t *testing.T) (dir string) {
 	require.NoError(t, fx.Close())
 	return dir
 }
+

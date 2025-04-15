@@ -124,3 +124,4 @@ func skipMatch(name string, patterns []string) bool {
 		}
 	}
 	return false
+}
