@@ -80,3 +80,7 @@ func insertAll(t testing.TB, db *btree.DB, ix *Index, vecs [][]float32) {
 	for i, v := range vecs {
 		require.NoError(t, ix.Insert(wtx, docID(i), v))
 	}
+	require.NoError(t, wtx.Commit())
+}
+
+func TestVindexRecall(t *testing.T) {
