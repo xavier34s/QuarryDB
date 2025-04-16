@@ -274,3 +274,6 @@ func TestSqlite_WAL_2(t *testing.T) {
 
 		rtx, err := db.BeginRead()
 		require.NoError(t, err)
+		ns, err = db.getNamespaceLocked("t1")
+		require.NoError(t, err)
+		cur := rtx.NewCursor(ns)

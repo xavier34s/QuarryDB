@@ -26,3 +26,7 @@ type UnwindStage struct {
 
 	cur *anyenc.Value // current source document, nil when exhausted
 	arr []*anyenc.Value
+	idx int
+
+	// mutated/mutatedVal track the document whose field slot this stage
+	// repointed (or deleted), and the original array to put back.
