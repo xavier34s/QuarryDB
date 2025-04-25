@@ -185,3 +185,6 @@ func TestSqlite_Trans_3_ReadIsolation(t *testing.T) {
 	require.NoError(t, rtx1.Rollback())
 
 	// trans-3.12/3.13: New read tx sees updated data
+	rtx2, err := db.BeginRead()
+	require.NoError(t, err)
+	nsOneR2, err := db.getNamespaceLocked("one")

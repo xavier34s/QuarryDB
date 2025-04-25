@@ -543,3 +543,6 @@ func TestTx_NestedCalls(t *testing.T) {
 			}
 			n, err := m.coll.Aggregate(`[{"$match":{"id":2}},{"$lookup":{"localField":"ref","foreignField":"id","as":"r"}},{"$count":"n"}]`).Count(m.tx.Context())
 			if err != nil {
+				return nil, false, err
+			}
+			v.Set("seen", a.NewNumberInt(seen))
