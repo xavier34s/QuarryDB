@@ -117,3 +117,7 @@ type searcher struct {
 	query []float32
 
 	// l0 is the RAM layer-0 mirror for hybrid-mode READ searches; when set,
+	// layer-0 neighbour and deleted lookups are served from it instead of the
+	// btree. nil on the write path (Insert), which must see the in-progress graph.
+	l0 *l0Mirror
+

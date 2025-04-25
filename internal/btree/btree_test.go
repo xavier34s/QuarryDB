@@ -608,3 +608,4 @@ func TestRollback(t *testing.T) {
 	require.NoError(t, tx.Commit())
 
 	tx2, err := db.BeginWrite()
+	require.NoError(t, err)

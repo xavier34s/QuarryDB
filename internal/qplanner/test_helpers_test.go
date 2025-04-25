@@ -43,3 +43,4 @@ func openIsolatedBtree(t *testing.T, ids []string) (*btree.DB, *btree.Namespace)
 		k := anyenc.AppendAnyValue(nil, id)
 		a := &anyenc.Arena{}
 		obj := a.NewObject()
+		obj.Set("id", a.NewString(id))
