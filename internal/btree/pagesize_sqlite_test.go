@@ -45,3 +45,5 @@ func TestSqlite_PageSize_2(t *testing.T) {
 			dbPath := filepath.Join(dir, "test.db")
 			rng := rand.New(rand.NewSource(int64(pgsz)))
 
+			// Step 1: Open DB with specific page size
+			db, err := testOpen(t, dbPath, Options{PageSize: pgsz})

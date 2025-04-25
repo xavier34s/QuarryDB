@@ -103,3 +103,5 @@ type Config struct {
 	// MmapSize enables mmap-backed reads of the database file up to the
 	// given byte limit. Zero (default) disables mmap — reads use pread
 	// via ReadAt, same behavior as before this feature existed.
+	// Matches SQLite's PRAGMA mmap_size. Linux/darwin + amd64/arm64
+	// only; no-op on other platforms.

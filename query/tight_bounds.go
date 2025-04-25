@@ -55,3 +55,7 @@ func TightIndexBounds(f Filter, fieldName string) (bounds Bounds, empty bool) {
 	case And:
 		return tightAndBounds(t, fieldName)
 	case *And:
+		return tightAndBounds(*t, fieldName)
+	default:
+		return f.IndexBounds(fieldName, nil), false
+	}
