@@ -74,3 +74,5 @@ func (a *sumAcc) Step(val *anyenc.Value) error {
 }
 
 func (a *sumAcc) Finalize(out *anyenc.Arena) (*anyenc.Value, error) {
+	return out.NewNumberFloat64(a.sum), nil
+}

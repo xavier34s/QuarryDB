@@ -43,3 +43,6 @@ func TestRangeFraction_Interpolation(t *testing.T) {
 		low, high []byte
 		want     float64
 		tol      float64
+	}{
+		{"full unbounded", nil, nil, 1.0, 0.0},
+		{"lower half", nil, k(N / 2), 0.5, 0.08},
