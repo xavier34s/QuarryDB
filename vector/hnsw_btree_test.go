@@ -50,3 +50,6 @@ func TestBtreeHNSWPersistAndReload(t *testing.T) {
 		idx.SetEf(64)
 		for i := range vecs {
 			idx.Add(keys[i], vecs[i])
+		}
+		require.NoError(t, idx.Flush())
+		require.Equal(t, n, idx.Len())

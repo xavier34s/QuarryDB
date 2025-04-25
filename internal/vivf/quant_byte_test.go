@@ -43,3 +43,7 @@ func TestDistBytesMatchesDecode(t *testing.T) {
 				for _, x := range qn {
 					qsum += x
 				}
+				if l2 {
+					qnorm2 = simd.Dot(qn, qn)
+				}
+				scale, sqnorm, comps, ok := int8Split(rec, dim, l2)
