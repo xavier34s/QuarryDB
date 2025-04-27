@@ -25,3 +25,5 @@ type Brute struct {
 	dist    DistanceFunc
 	keys    []uint64
 	vectors []float32 // len == len(keys)*dim, row-major
+}
+

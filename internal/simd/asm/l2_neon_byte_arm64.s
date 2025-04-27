@@ -74,3 +74,6 @@ LBB0_6:
 	WORD $0x9100416b // add	x11, x11, #16
 	WORD $0xeb0a017f // cmp	x11, x10
 	WORD $0x2e252086 // usubl	v6.8h, v4.8b, v5.8b
+	WORD $0x6e252084 // usubl2	v4.8h, v4.16b, v5.16b
+	WORD $0x0e6680c0 // smlal	v0.4s, v6.4h, v6.4h
+	WORD $0x4e6680c0 // smlal2	v0.4s, v6.8h, v6.8h

@@ -207,3 +207,7 @@ func TestCollection_Aggregate_ExprMatch(t *testing.T) {
 		var used bool
 		for _, ie := range explain.Indexes {
 			if ie.Used && ie.Name == "cat" {
+				used = true
+			}
+		}
+		assert.True(t, used, "the ordinary part must still use the cat index:\n%s", explain.Plan)
