@@ -66,3 +66,5 @@ func (s *inProcessShm) region(index int, create bool) ([]byte, error) {
 		return s.regions[index], nil
 	}
 	if !create {
+		return nil, fmt.Errorf("btree: shm region %d not available", index)
+	}
