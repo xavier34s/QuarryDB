@@ -57,3 +57,7 @@ func BenchmarkObjectID_RoundTrip(b *testing.B) {
 	}
 }
 
+func BenchmarkObjectID_Hex(b *testing.B) {
+	id := NewObjectID()
+	b.ReportAllocs()
+	b.ResetTimer()
