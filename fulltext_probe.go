@@ -141,3 +141,7 @@ func (fx *ftsIndex) newFtsProber(tx *btree.ReadTx, text query.Text) (*ftsProber,
 		tx: tx, fx: fx, n: float64(n), avgdl: avgdl, az: fts.NewAnalyzer(),
 		k1: k1, b: b, nFields: fx.nFields, weights: weights, weighted: weighted,
 		scope: scope, scoped: scoped,
+	}
+	if n == 0 || len(clauses) == 0 {
+		return p, nil // hasPositive stays false: probes never match
+	}

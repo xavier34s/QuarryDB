@@ -111,3 +111,7 @@ func (s *IndexSketch) MarkRebuilt() { s.needsRebuild.Store(false) }
 func (s *IndexSketch) validLevel(level int) bool {
 	return level >= 0 && level < s.Levels
 }
+
+// bucket returns the absolute bucket index for the given encoded prefix value at
+// the given level.
+func (s *IndexSketch) bucket(level int, value []byte) uint64 {
