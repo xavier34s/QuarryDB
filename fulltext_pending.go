@@ -116,3 +116,7 @@ func (p *ftsPending) positions(s posSpan) []uint32 {
 	return p.posArena[s.off : s.off+s.n : s.off+s.n]
 }
 
+// fieldTFs resolves a buffered per-field-TF span to its arena slice.
+func (p *ftsPending) fieldTFs(s posSpan) []uint32 {
+	return p.tfArena[s.off : s.off+s.n : s.off+s.n]
+}

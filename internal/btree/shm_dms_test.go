@@ -99,3 +99,4 @@ func TestDMSNonFirstAttacherDoesNotTruncate(t *testing.T) {
 	s, err := newPlatformShm(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s.close(false) })
+

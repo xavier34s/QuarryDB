@@ -53,3 +53,5 @@ func TestDateTime_EncodedOrder(t *testing.T) {
 		1 << 62,
 	}
 	require.True(t, slices.IsSorted(millis))
+	a := &Arena{}
+	var prev []byte
