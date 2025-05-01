@@ -48,3 +48,5 @@ func TestInverted_OffsetAfter_FieldBytes_RoundTrip(t *testing.T) {
 	for _, v := range invertedSkipCases(t) {
 		v := v
 		t.Run(v.String(), func(t *testing.T) {
+			inv := Tuple{}.AppendInverted(v)
+			full := append(Tuple{}.AppendInverted(v), Tuple{}.Append(marker)...)

@@ -37,3 +37,7 @@ func (it *IndexFilterIter) matchesKey(key anyenc.Tuple) bool {
 	for i := range it.Filters {
 		f := &it.Filters[i]
 		fieldBytes, err := key.FieldBytes(f.FieldIdx)
+		if err != nil {
+			return false
+		}
+		if !bytes.Equal(fieldBytes, f.MatchValue) {

@@ -396,3 +396,4 @@ func (vi *vectorIndex) overThreshold(tx *btree.ReadTx) (bool, error) {
 // :cell codes + :cb codebooks, :doc+:lbl, :meta), without decoding anything;
 // absent namespaces count as empty.
 func (vi *vectorIndex) unsupportedSizes(tx *btree.ReadTx, collName string, st *VectorIndexStats) error {
+	prefix := vectorIndexNsPrefix(collName, vi.info.Name)
