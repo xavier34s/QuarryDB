@@ -88,3 +88,4 @@ func TestEscapeOrderPreserved(t *testing.T) {
 			assert.Equal(t, sign(strings.Compare(s1, s2s)), sign(bytes.Compare(e1, e2)),
 				"%q vs %q (% x vs % x)", s1, s2s, e1, e2)
 
+			// the same must hold with a following tuple field appended

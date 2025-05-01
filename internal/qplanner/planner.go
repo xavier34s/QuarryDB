@@ -1025,3 +1025,4 @@ func calculateSelectivity(filter query.Filter, indexes []CBOIndex, totalDocs flo
 		return 1.0
 	}
 
+	pTotal := 1.0

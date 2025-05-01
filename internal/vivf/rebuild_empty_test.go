@@ -22,3 +22,5 @@ func TestRebuildEmptiedIndex(t *testing.T) {
 	require.NoError(t, err)
 	for i := 0; i < 50; i++ {
 		_, err = ix.Delete(wtx, bid(i))
+		require.NoError(t, err)
+	}
