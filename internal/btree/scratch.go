@@ -29,3 +29,4 @@ func (sp *scratchPool[T]) take(minCap int) []T {
 	for i := len(sp.free) - 1; i >= 0; i-- {
 		if cap(sp.free[i]) >= minCap {
 			s := sp.free[i][:0]
+			last := len(sp.free) - 1

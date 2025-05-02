@@ -57,3 +57,7 @@ func TestSearchInsideWriteTxSeesOwnInsert(t *testing.T) {
 // gens — a committed re-user of the same label would otherwise be served the
 // rolled-back ghost vector forever.
 func TestHybridRollbackDoesNotPoisonCaches(t *testing.T) {
+	const dim = 8
+	db, err := btree.Open(":memory:", btree.Options{InMemory: true})
+	require.NoError(t, err)
+	defer db.Close()

@@ -66,3 +66,6 @@ index; it only exists for vector queries.
 
 Vector indexes live in `collection.vindexes` (not in qplanner). `Find().Iter()`
 (`query.go:116`) already loads indexes and builds `PlanParams`. Add a pre-plan
+scan there:
+
+1. Walk the parsed top-level filter (the `And` of `Key→Comp`). For each clause
