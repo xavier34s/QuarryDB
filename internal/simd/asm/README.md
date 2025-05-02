@@ -16,3 +16,4 @@ Runtime CPU dispatch (which kernel to select) and all higher-level vector ops
 (norm, cosine, normalize, residual, the float×int8 quantized path, and the
 pure-Go fallback used on wasm / non-AVX2 / non-SIMD CPUs) live in the parent
 `internal/simd` package, not here.
+

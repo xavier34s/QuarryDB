@@ -232,3 +232,5 @@ func TestCheckpointNonPassiveBusyOnIncompleteBackfill(t *testing.T) {
 	// With no readers the backfill completes fully, so checkpointPost returns
 	// nil — but the downgrade must be re-surfaced as ErrBusy (wal.c:4425).
 	t.Run("write_lock_downgrade_complete_backfill", func(t *testing.T) {
+		dir := t.TempDir()
+		p := newPager(filepath.Join(dir, "test.db"), 4096, 100, true)
