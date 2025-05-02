@@ -144,3 +144,6 @@ func parseValue(b []byte, c *cache, depth int) (v *Value, tail []byte, err error
 	// the normal switch below treats as an unknown type. The readers that
 	// skip over such fields (Tuple.OffsetAfter/FieldBytes/ReadBytes, which
 	// call parseValue with c==nil) only need the correct field LENGTH, never
+	// a decoded *Value. So we normalize the inverted tag to its base type and
+	// run the same length computation, scanning for the inverted terminator
+	// (^EOS == 0xFF) where the normal path uses EOS. Decoding inverted bytes

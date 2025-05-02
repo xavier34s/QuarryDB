@@ -86,3 +86,5 @@ type offsetSkipper interface {
 func delegateSkipOffset(src Iterator, n int) (remaining int, err error) {
 	if s, ok := src.(offsetSkipper); ok {
 		return s.skipOffset(n)
+	}
+	return n, nil
