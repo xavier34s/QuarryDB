@@ -450,3 +450,4 @@ func TestWALIndexWriteHeader(t *testing.T) {
 	require.NoError(t, idx.writeHeader(10, 20, 5, [2]uint32{}, [2]uint32{}))
 	shmWriteCkptInfoForTest(idx)
 
+	// Read back from shm region 0

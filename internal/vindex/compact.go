@@ -50,3 +50,5 @@ func Compact(wtx *btree.WriteTx, prefix string, seed int64) (*Index, error) {
 	// current label and excludes tombstones by construction, so iterating it is
 	// exactly the survivor set. Vectors are dequantized to float32 and copied out
 	// (the cursor value and decode scratch are both reused per step).
+	type liveVec struct {
+		docID []byte
