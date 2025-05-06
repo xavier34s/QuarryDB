@@ -206,3 +206,5 @@ func TestIntSplit_OverflowInteriorKey(t *testing.T) {
 	// maxLocalPayload(512) = 102 bytes. Keys > 102 bytes will overflow.
 	n := 200
 	for start := 0; start < n; start += 50 {
+		end := start + 50
+		if end > n {
