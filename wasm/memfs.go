@@ -73,3 +73,7 @@ func (m *MemFS) MkdirAll(path string, perm fs.FileMode) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.ensureInit()
+
+	for _, seg := range mkdirSegments(path) {
+		if fd, ok := m.files[seg]; ok {
+			if !fd.isDir {

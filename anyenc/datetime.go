@@ -43,3 +43,6 @@ func (v *Value) DateTimeMillis() (int64, error) {
 	}
 	// The parser and Arena.NewDateTimeMillis both guarantee len(v.v) == dateTimeLen.
 	return dateTimeMillisFromBytes(v.v), nil
+}
+
+// GetDateTime returns the dateTime at the given path as a UTC time.Time, or the

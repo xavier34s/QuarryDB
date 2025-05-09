@@ -81,3 +81,6 @@ func TestIndexSketch_DocCount(t *testing.T) {
 func TestIndexSketch_MarshalUnmarshal(t *testing.T) {
 	s := NewIndexSketch(4, 3)
 	s.Increment(0, []byte("a"))
+	s.Increment(1, []byte("ab"))
+	s.Increment(1, []byte("ab"))
+	s.Increment(2, []byte("abc"))

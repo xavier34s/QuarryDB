@@ -87,3 +87,4 @@ The full end-to-end example lives in [`example/`](example) and the [API docs](ht
 ## Transactions
 
 ```go
+tx, _ := db.WriteTx(ctx)
