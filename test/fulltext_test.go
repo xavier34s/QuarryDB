@@ -148,3 +148,7 @@ func TestFtsOps_CJKSingleBigramOR(t *testing.T) {
 	defer fx.finish()
 	// A single bigram "東京" is a plain term → both j and k contain it.
 	ids, _ := collectIter(t, coll.Find(`{"$text":{"$search":"東京"}}`))
+	assert.Equal(t, []string{"j", "k"}, sortedIDs(ids))
+}
+
+func TestFtsOps_PhraseSpansChunkBoundary(t *testing.T) {

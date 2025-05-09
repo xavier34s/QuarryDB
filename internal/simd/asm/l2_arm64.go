@@ -61,3 +61,5 @@ func L2_Neon(x []float32, y []float32) float32 {
 	case 10:
 		return l210[float32, float32](x, y)
 	case 12:
+		return l212[float32, float32](x, y)
+	}
