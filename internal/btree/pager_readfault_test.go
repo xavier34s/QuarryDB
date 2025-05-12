@@ -118,3 +118,5 @@ func TestWALReadFrameErrorPropagates_TempPage(t *testing.T) {
 
 	rtx, err := db.BeginRead()
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = rtx.Rollback() })
+

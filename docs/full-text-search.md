@@ -146,3 +146,6 @@ documents holding *any* completion. A rare completion therefore never outweighs
 a common one (`mario ka*` ranks "Mario Kart 64" with "Mario Kart", not behind a
 document with the rare word "kanzenban"), and a document is scored once per
 clause however many completions it holds. There is no cap on the expansion: a
+prefix covers every completion, and costs what the completions' posting lists
+cost. The expensive shape is a one-letter *stem*, whatever precedes it: `k*`,
+`mario k*` and `"mario k"*` all walk every posting of every `k…` term (9 ms for
