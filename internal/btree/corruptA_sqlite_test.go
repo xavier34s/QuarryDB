@@ -82,3 +82,6 @@ func TestSqlite_CorruptA_1_1(t *testing.T) {
 	require.NoError(t, tx.Put(ns, []byte{1}, []byte{1}))
 	require.NoError(t, tx.Commit())
 
+	// Checkpoint to ensure data in main DB file
+	require.NoError(t, db.Checkpoint(CheckpointFull))
+

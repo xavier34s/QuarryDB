@@ -31,3 +31,7 @@ func TestVerifyIter_AllocFree_OnHotCache(t *testing.T) {
 	// Pre-build candidate hits so the AllocsPerRun closure doesn't allocate
 	// the slice repeatedly.
 	hits := make([]fakeHit, 50)
+	for i := 0; i < 50; i++ {
+		hits[i] = fakeHit{
+			key:   []byte(fmt.Sprintf("k%02d", i)),
+			docId: []byte(fmt.Sprintf("doc%02d", i)),

@@ -117,3 +117,4 @@ func TestTryBeginReadInProcessHdr_Slot0FallbackClaims(t *testing.T) {
 	require.Equal(t, mxFrame, gotMax)
 	require.Equal(t, nBackfill+1, gotMin)
 	require.Equal(t, uint8(1), hdr.isInit)
+}

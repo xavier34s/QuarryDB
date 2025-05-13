@@ -102,3 +102,7 @@ type FacetStage struct {
 	err    error // latched failure: repeated Next calls must not resume a half-fed scan
 }
 
+func newFacetStage(src Stage, spec FacetSpec, limits Limits, env Env) (*FacetStage, error) {
+	s := &FacetStage{Src: src, Spec: spec, facets: make([]facetPipe, len(spec.Names))}
+	for i := range spec.Names {
+		f := &s.facets[i]
