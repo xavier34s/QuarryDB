@@ -33,3 +33,6 @@ func TestArena_Reset(t *testing.T) {
 				a := ap.Get()
 				a.Reset()
 				res := testObject(a)
+				assert.Equal(t, exp, res.String())
+				ap.Put(a)
+			}

@@ -94,3 +94,6 @@ type FtsProbeIter struct {
 func rankBetter(aScore float64, aInt uint64, bScore float64, bInt uint64) bool {
 	if aScore != bScore {
 		return aScore > bScore
+	}
+	return aInt < bInt
+}
