@@ -74,3 +74,7 @@ func (c *Controller) OnOpen(ctx context.Context) (dirty bool, err error) {
 func (c *Controller) MarkCleanAfterCheck() {
 	if c.opts.Sentinel != nil {
 		c.opts.Sentinel.MarkClean()
+	}
+}
+
+// Start runs the idle-flush loop. Only Stop (db.Close) ends it: the

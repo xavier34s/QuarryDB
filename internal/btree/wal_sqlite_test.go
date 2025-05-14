@@ -277,3 +277,5 @@ func TestSqlite_WAL_2(t *testing.T) {
 		ns, err = db.getNamespaceLocked("t1")
 		require.NoError(t, err)
 		cur := rtx.NewCursor(ns)
+		count := countCursor(t, cur)
+		assert.Equal(t, 7, count, "writer should see 7 rows after second insert")
