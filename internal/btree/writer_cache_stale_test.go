@@ -41,3 +41,5 @@ func TestWriterCacheStaleAfterWALReset(t *testing.T) {
 			require.NoError(t, err)
 			defer db.Close()
 			db.pager.wal.busyHandler = DefaultBusyTimeout(200 * time.Millisecond)
+
+			// Create namespace

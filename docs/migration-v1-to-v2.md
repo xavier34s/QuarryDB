@@ -114,3 +114,7 @@ func Migrate(ctx context.Context, srcPath, dstPath string) (Report, error) {
 }
 
 func build(ctx context.Context, src v1.DB, path string, rep *Report) error {
+	dst, err := v2.Open(ctx, path, nil)
+	if err != nil {
+		return err
+	}

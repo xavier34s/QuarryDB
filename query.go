@@ -458,3 +458,6 @@ func (q *collQuery) Iter(ctx context.Context) (iter Iterator, err error) {
 	if err = q.validateSourcesIn(ctx); err != nil {
 		qb.Close()
 		return
+	}
+
+	// Fast path: filter provably matches no documents — return an empty
