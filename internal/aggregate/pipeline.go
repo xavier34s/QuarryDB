@@ -79,3 +79,7 @@ loop:
 	case 1:
 		pre.Filter = filters[0]
 	default:
+		pre.Filter = query.And(filters)
+	}
+	rest := p[i:]
+	if len(exprs) > 0 {

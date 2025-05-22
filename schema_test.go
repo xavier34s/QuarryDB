@@ -230,3 +230,6 @@ func TestResolve_NoRangeFromTwoChecks(t *testing.T) {
 	dbi := fx.DB.(*db)
 	coll, err := fx.CreateCollection(ctx, "c")
 	require.NoError(t, err)
+	info := IndexInfo{Name: "k", Fields: []string{"k"}}
+	require.NoError(t, coll.EnsureIndex(ctx, info))
+	for i := range 20 {

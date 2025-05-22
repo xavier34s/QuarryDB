@@ -64,3 +64,5 @@ type AddFieldsStage struct {
 	// undoOverlay: roll back the previous row's overlays before pulling the
 	// next one (upstream $unwind re-emits the same document).
 	undoOverlay bool
+
+	prev  *anyenc.Value   // previous overlaid row, nil when nothing to undo
