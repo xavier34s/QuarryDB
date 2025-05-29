@@ -65,3 +65,7 @@ LBB0_22:
 	LONG $0x482c7162; WORD $0x565c; BYTE $0x01 // vsubps	64(%rsi), %zmm10, %zmm10
 	LONG $0x48247162; WORD $0x5e5c; BYTE $0x02 // vsubps	128(%rsi), %zmm11, %zmm11
 	LONG $0x481c7162; WORD $0x665c; BYTE $0x03 // vsubps	192(%rsi), %zmm12, %zmm12
+	LONG $0x48147162; WORD $0x6e5c; BYTE $0x04 // vsubps	256(%rsi), %zmm13, %zmm13
+	LONG $0x480c7162; WORD $0x765c; BYTE $0x05 // vsubps	320(%rsi), %zmm14, %zmm14
+	LONG $0x48047162; WORD $0x7e5c; BYTE $0x06 // vsubps	384(%rsi), %zmm15, %zmm15
+	LONG $0x487ce162; WORD $0x4710; BYTE $0x07 // vmovups	448(%rdi), %zmm16

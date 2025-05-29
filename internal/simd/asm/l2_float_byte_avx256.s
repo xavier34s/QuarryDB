@@ -84,3 +84,6 @@ LBB0_5:
 
 LBB0_6:
 	LONG $0x0e04b60f               // movzbl	(%rsi,%rcx), %eax
+	LONG $0xc82ae2c5               // vcvtsi2ss	%eax, %xmm3, %xmm1
+	LONG $0x1410fac5; BYTE $0x8f   // vmovss	(%rdi,%rcx,4), %xmm2            # xmm2 = mem[0],zero,zero,zero
+	LONG $0xc95ceac5               // vsubss	%xmm1, %xmm2, %xmm1

@@ -42,3 +42,5 @@ type VectorQuerySpec struct {
 	// reads _distance from Plan.DocParsed on every verb, so gating the
 	// injection would turn a {"_distance":{"$lt":x}} residual into match-all
 	// (Comp.Ok(nil) is true for $lt against null) on Count/Update/Delete.
+	NeedDistances bool
+	// TotallyOrdered is true when Search returns candidates in (distance, docId)
