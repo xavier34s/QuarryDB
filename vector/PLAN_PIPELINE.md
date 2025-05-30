@@ -69,3 +69,5 @@ Vector indexes live in `collection.vindexes` (not in qplanner). `Find().Iter()`
 scan there:
 
 1. Walk the parsed top-level filter (the `And` of `Key→Comp`). For each clause
+   `Key(field) → Comp(Eq, arrayValue)` where `field` has a **vector index** and
+   `arrayValue` is a numeric array of the index dim → this is the vector clause.

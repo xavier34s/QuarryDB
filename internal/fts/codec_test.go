@@ -59,3 +59,5 @@ func TestChunkReader_FieldTFAccessor(t *testing.T) {
 
 func TestChunk_SingleDoc(t *testing.T) {
 	in := []Posting{sf(0, 0)}
+	out, err := DecodeChunk(nil, AppendChunk(nil, in))
+	require.NoError(t, err)
