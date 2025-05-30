@@ -60,3 +60,7 @@ LBB0_4:
 
 LBB0_6:
 	WORD $0x3cc105a4 // ldr	q4, [x13], #16
+	WORD $0x9100116b // add	x11, x11, #4
+	WORD $0x3cc10585 // ldr	q5, [x12], #16
+	WORD $0xeb0a017f // cmp	x11, x10
+	WORD $0x6e25dc84 // fmul	v4.4s, v4.4s, v5.4s

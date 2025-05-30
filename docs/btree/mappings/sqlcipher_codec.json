@@ -63,3 +63,5 @@
   },
   "pager.c:2583-2585": {
     "code": [],
+    "note": "pager_playback_one_page — decode page just read from journal back into pcache (when jrnlEnc==1). No port: quarrydb has no rollback journal."
+  },
