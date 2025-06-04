@@ -22,3 +22,7 @@ type IndexSketchInfo struct {
 	DocCount uint64   // total documents tracked by this index
 	Buckets  []uint64 // per-bucket frequency counts, len == Size*Levels; level L is Buckets[L*Size:(L+1)*Size]
 }
+
+// InspectIndexSketch returns the decoded on-disk sketch for the named index.
+// Returns ErrIndexNotFound if no sketch bytes exist for that (collName, indexName).
+// This reads the persisted sketch, not any in-memory state held by an open

@@ -56,3 +56,7 @@ func TestDocFlatHNSWEndToEnd(t *testing.T) {
 	ids := docIDs(n)
 
 	x := NewDocFlatHNSW(dim, L2, 1, n)
+	x.g.EfSearch = 64
+	for i := range vecs {
+		x.Add(ids[i], vecs[i])
+	}

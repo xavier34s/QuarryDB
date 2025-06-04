@@ -75,3 +75,4 @@ func resetPageBufferPool() {
 	pageBufferPoolSize.Store(0)
 }
 
+// allocPageBuffer returns a page-sized buffer. useSlab is a local bool
