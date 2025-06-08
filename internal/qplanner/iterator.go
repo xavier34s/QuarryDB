@@ -88,3 +88,5 @@ func delegateSkipOffset(src Iterator, n int) (remaining int, err error) {
 		return s.skipOffset(n)
 	}
 	return n, nil
+}
+

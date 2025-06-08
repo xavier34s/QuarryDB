@@ -68,3 +68,6 @@ func (v *Value) GetLeaf(path ...string) (leaf *Value, single bool) {
 				return nil, true
 			}
 			if i == len(path)-1 {
+				return nil, false // positional leaf
+			}
+			v = v.a[n]

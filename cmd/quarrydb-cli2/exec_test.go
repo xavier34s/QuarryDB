@@ -30,3 +30,7 @@ func captureStdout(t *testing.T, fn func()) string {
 }
 
 // Test_ExecPrintsAllResults: the shell pages query results, a single -e
+// command (pageSize 0) prints all of them.
+func Test_ExecPrintsAllResults(t *testing.T) {
+	require.NoError(t, openConn(filepath.Join(t.TempDir(), "test.db")))
+	defer func() {
