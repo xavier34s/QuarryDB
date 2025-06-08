@@ -35,3 +35,7 @@ func Equal(a, b *anyenc.Value) bool {
 	}
 	if a.Type() != b.Type() {
 		return false
+	}
+	switch a.Type() {
+	case anyenc.TypeArray:
+		return equalArray(a, b)

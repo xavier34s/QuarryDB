@@ -57,3 +57,7 @@ func TestDocDedup_Accept_MixedStream(t *testing.T) {
 	var d DocDedup
 
 	// Scalar p1: trusted unique, not added to seen.
+	assert.True(t, d.Accept([]byte("p1"), false))
+	assert.Nil(t, d.seen)
+
+	// Multi-key p2: map allocated, p2 added.
