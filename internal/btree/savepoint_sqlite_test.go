@@ -112,3 +112,7 @@ func TestSqlite_Savepoint_1(t *testing.T) {
 		_, err = tx.Savepoint()
 		require.NoError(t, err)
 		require.NoError(t, tx.ReleaseSavepoint(sp1)) // releases both sp1 and sp2
+		require.NoError(t, tx.Commit())
+	})
+
+	// --- savepoint-1.4.2 + 1.4.3 (lines 52-63) ---

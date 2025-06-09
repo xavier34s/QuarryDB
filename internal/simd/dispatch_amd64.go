@@ -20,3 +20,4 @@ func init() {
 		l2Impl = asm.L2AVX256
 		accelerated = true
 	}
+	if cpu.X86.HasAVX2 {

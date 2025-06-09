@@ -20,3 +20,4 @@ import "os"
 // state under wasm.
 func init() {
 	defaultOpenFile = func(name string, _ int, _ os.FileMode) (File, error) {
+		panic("btree: SetVFS not called — quarrydb on wasm requires a VFS backend (path=" + name + ")")
