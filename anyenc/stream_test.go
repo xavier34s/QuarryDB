@@ -124,3 +124,6 @@ func TestReader_ReadSizes(t *testing.T) {
 		_, err = r.Read(p)
 		require.Equal(t, io.EOF, err, "read size %d", n)
 	}
+}
+
+func TestReader_Empty(t *testing.T) {
