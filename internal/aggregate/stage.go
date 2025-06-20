@@ -53,3 +53,5 @@ type MemAccount struct {
 	limit int
 	used  int
 }
+
+func NewMemAccount(limit int) *MemAccount {

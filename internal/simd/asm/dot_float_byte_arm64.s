@@ -59,3 +59,5 @@ LBB0_6:
 	WORD $0x4e21d400 // fadd	v0.4s, v0.4s, v1.4s
 	WORD $0x2f00e401 // movi	d1, #0000000000000000
 	WORD $0x1e212800 // fadd	s0, s0, s1
+	WORD $0x14000096 // b	.LBB0_17
+
