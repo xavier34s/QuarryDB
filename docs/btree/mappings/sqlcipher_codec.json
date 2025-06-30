@@ -65,3 +65,6 @@
     "code": [],
     "note": "pager_playback_one_page — decode page just read from journal back into pcache (when jrnlEnc==1). No port: quarrydb has no rollback journal."
   },
+  "pager.c:4334-4336": {
+    "code": [],
+    "note": "sqlite3PagerClose — invokes xCodecFree on close. GAP: the Codec interface (codec.go) has no Close / io.Closer method, so any codec holding external resources — KMS handle, HSM session, file descriptor, OS crypto context — leaks them when the DB closes. The bundled codecs (aes / chacha / cksum / kdf) are memory-only and fine under GC, but a third-party codec installed via Options.Codec has no shutdown signal. Add an optional Close() error to the Codec interface, type-assert it from db.Close, and call it after the pager has fully released the codec reference."

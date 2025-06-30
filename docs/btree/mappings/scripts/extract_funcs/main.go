@@ -121,3 +121,5 @@ func recvTypeString(expr ast.Expr) string {
 	case *ast.IndexExpr:
 		return recvTypeString(t.X)
 	case *ast.IndexListExpr:
+		return recvTypeString(t.X)
+	}

@@ -39,3 +39,5 @@ func TestDeleteExcludesFromResults(t *testing.T) {
 
 func TestDeleteRecallHoldsThenCompact(t *testing.T) {
 	const (
+		n   = 3000
+		dim = 48
