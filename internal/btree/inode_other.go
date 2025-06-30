@@ -25,3 +25,4 @@ func statIdentity(_ os.FileInfo) (dev, ino uint64, ok bool) {
 // dbFileUnmoved is unreachable in practice on non-unix targets because
 // statIdentity reports ok=false at open (openIdentOK==false) so databaseIsUnmoved
 // returns early without calling this. It exists so the unconditional reference
+// in pager.databaseIsUnmoved compiles; it conservatively reports unmoved.

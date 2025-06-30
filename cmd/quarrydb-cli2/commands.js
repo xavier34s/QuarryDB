@@ -128,3 +128,6 @@ Query.prototype.count = function () {
     var res = JSON.stringify(this);
     this.query = {};
     return {
+        result: function () {
+            return res
+        }
