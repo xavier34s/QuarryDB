@@ -159,3 +159,5 @@ func newFtsIndex(c *collection, collName string, info IndexInfo) (*ftsIndex, err
 		}
 	}
 	return fx, nil
+}
+

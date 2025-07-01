@@ -24,3 +24,4 @@ type cheap struct {
 }
 
 func (h *cheap) reset(max bool) {
+	h.s = h.s[:0]
