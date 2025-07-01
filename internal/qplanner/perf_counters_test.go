@@ -22,3 +22,6 @@ func TestPerfCounters_ControlAndSnapshot(t *testing.T) {
 	qpPerf.filterYields.Store(10)
 	qpPerf.filterNextNs.Store(505)
 	qpPerf.filterEvalNs.Store(606)
+
+	s := snapshotPerfCounters()
+	assert.Equal(t, uint64(11), s.IndexNextCalls)

@@ -115,3 +115,7 @@ func (s *IndexSketch) validLevel(level int) bool {
 // bucket returns the absolute bucket index for the given encoded prefix value at
 // the given level.
 func (s *IndexSketch) bucket(level int, value []byte) uint64 {
+	return uint64(level*s.Size) + xxhash.Sum64(value)%uint64(s.Size)
+}
+
+// Increment increments the count for the given encoded prefix value at the given
