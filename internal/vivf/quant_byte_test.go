@@ -47,3 +47,7 @@ func TestDistBytesMatchesDecode(t *testing.T) {
 					qnorm2 = simd.Dot(qn, qn)
 				}
 				scale, sqnorm, comps, ok := int8Split(rec, dim, l2)
+				if !ok {
+					t.Fatalf("int8Split failed dim=%d l2=%v", dim, l2)
+				}
+				got := ix.distBytes(qn, scale, sqnorm, comps, qsum, qnorm2)
