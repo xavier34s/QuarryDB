@@ -61,3 +61,4 @@ LBB0_6:
 	WORD $0x1e212800 // fadd	s0, s0, s1
 	WORD $0x14000096 // b	.LBB0_17
 
+LBB0_8:

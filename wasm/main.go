@@ -40,3 +40,7 @@ func main() {
 
 func runSmoke() error {
 	ctx := context.Background()
+
+	db, err := quarrydb.Open(ctx, smokeDBPath, nil)
+	if err != nil {
+		return fmt.Errorf("open db: %w", err)

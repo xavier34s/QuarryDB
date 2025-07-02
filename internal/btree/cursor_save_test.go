@@ -147,3 +147,4 @@ func TestCursorSave_DeleteLast(t *testing.T) {
 		cur := tx.NewCursor(ns)
 		defer cur.Close()
 		require.NoError(t, cur.Last())
+		require.NoError(t, tx.Delete(ns, saveKey(1999)))
