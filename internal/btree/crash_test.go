@@ -127,3 +127,7 @@ func TestCrash2_CommitWithoutCheckpoint(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []byte("v2"), v2)
 	require.NoError(t, rtx.Rollback())
+}
+
+// TestCrash3_PartialCheckpoint: Write some frames to DB, don't truncate WAL.
+// WAL replayed (idempotent).

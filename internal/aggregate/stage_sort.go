@@ -89,3 +89,7 @@ func (s *SortStage) collectAndSort(ctx *Ctx) error {
 				return cerr
 			}
 		}
+
+		// Build the candidate (key tuple [+seq] + marshaled doc) in the
+		// arena's spare tail without committing it.
+		prevLen := len(s.arena)

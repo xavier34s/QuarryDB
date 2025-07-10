@@ -102,3 +102,5 @@ func TestIterator_String(t *testing.T) {
 // (used internally to signal normal termination), the public Err() returns
 // nil rather than surfacing the sentinel.
 func TestIterator_Err_HidesEOF(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "iter_eof")
