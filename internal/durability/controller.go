@@ -78,3 +78,4 @@ func (c *Controller) MarkCleanAfterCheck() {
 }
 
 // Start runs the idle-flush loop. Only Stop (db.Close) ends it: the
+// loop is not tied to the opener's context, which is typically

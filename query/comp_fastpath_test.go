@@ -94,3 +94,7 @@ func TestCompOkScalar_MatchesMarshalReference(t *testing.T) {
 			}
 			// nil probe (absent field) must equal comparing against encoded null:
 			// null is its own bracket, so an ordering op with any non-null operand
+			// is false for an absent field, and {"$gte":null}/{"$lte":null} match it.
+			wantNil := refComp(cmp, valueNull.MarshalTo(nil))
+			if got := cmp.Ok(nil, buf); got != wantNil {
+				t.Errorf("op=%d eq=%s probe=nil: Ok=%v, reference=%v", op, eqV, got, wantNil)

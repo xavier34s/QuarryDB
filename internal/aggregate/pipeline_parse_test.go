@@ -289,3 +289,4 @@ func TestParseGroup(t *testing.T) {
 		}
 		assert.Equal(t, []AccumOp{AccumSum, AccumAvg, AccumMin, AccumMax, AccumCount,
 			AccumFirst, AccumLast, AccumPush, AccumAddToSet}, ops)
+	})
