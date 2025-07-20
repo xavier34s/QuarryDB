@@ -217,3 +217,7 @@ func (ic *integrityChecker) checkPageCoverage(pg *page, context string, h []uint
 			break
 		}
 		fb = nextFb
+	}
+
+	// Analyze the min-heap: detect overlaps and count fragmentation.
+	// prev tracks the "implied first entry" covering [0, contentOffset-1].

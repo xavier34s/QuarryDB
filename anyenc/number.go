@@ -31,3 +31,5 @@ func AppendFloat64(b []byte, f float64) []byte {
 		bytes[n] ^= 1 << 7
 	}
 	return bytes
+}
+

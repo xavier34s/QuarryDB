@@ -71,3 +71,7 @@ func (e ElemMatch) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 	for _, b := range tight {
 		bs = bs.Append(b)
 	}
+	return bs
+}
+
+// ElemMatchSubField resolves fieldName, a path below this key's, to the

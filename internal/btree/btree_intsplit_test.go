@@ -208,3 +208,4 @@ func TestIntSplit_OverflowInteriorKey(t *testing.T) {
 	for start := 0; start < n; start += 50 {
 		end := start + 50
 		if end > n {
+			end = n
