@@ -85,3 +85,7 @@ func TestDBHeaderDeserializeCorrupt(t *testing.T) {
 // non-quarrydb / non-SQLite-shaped file whose magic coincidentally matches but
 // whose fraction bytes do not.
 func TestDeserializeBadPayloadFraction(t *testing.T) {
+	// Build a fully valid, round-trippable header via serialize() so only the
+	// fraction bytes are under test.
+	base := dbHeader{PageSize: 4096, WriteVersion: 2, ReadVersion: 2, DatabaseSize: 1}
+	good := make([]byte, dbHeaderSize)

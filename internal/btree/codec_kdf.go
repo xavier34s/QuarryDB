@@ -31,3 +31,5 @@ func DeriveKey(passphrase, salt []byte, iterations int) []byte {
 		// length, zero iterations — both prevented above) or on the hash
 		// being nil. None of these can happen with our inputs.
 		panic("btree: pbkdf2.Key unexpected error: " + err.Error())
+	}
+	return key
