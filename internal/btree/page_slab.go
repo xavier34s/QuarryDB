@@ -76,3 +76,6 @@ func resetPageBufferPool() {
 }
 
 // allocPageBuffer returns a page-sized buffer. useSlab is a local bool
+// resolved once at pcache/pager creation time — no global reads on hot path.
+func allocPageBuffer(pageSize int, useSlab bool) []byte {
+	if useSlab {

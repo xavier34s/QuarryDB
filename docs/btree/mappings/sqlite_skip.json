@@ -471,3 +471,6 @@
       {
         "file": "pager.c",
         "func": "sqlite3PagerSetFlags"
+      },
+      {
+        "file": "pager.c",

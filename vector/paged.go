@@ -72,3 +72,6 @@ func BuildPagedFromFlat(g *FlatHNSW, db *btree.DB, name string, metric Metric) (
 	return newPagedHNSW(g, db, vecNS, metric), nil
 }
 
+// f32bytes reinterprets a []float32 as its little-endian byte view (x86). For a
+// portable on-disk format this would be an explicit encode; the prototype reads
+// and writes the host layout to isolate the *paging* cost, not the codec cost.
