@@ -70,3 +70,7 @@ func (h *HNSW) Len() int {
 func maxLevel(ml float64, n int) int {
 	if n == 0 {
 		return 1
+	}
+	return int(math.Round(math.Log(float64(n))/math.Log(1/ml))) + 1
+}
+

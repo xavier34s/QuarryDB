@@ -44,3 +44,4 @@ func recallOf(t *testing.T, db *btree.DB, ix *Index, vecs, queries [][]float32, 
 
 func TestVindexQuantInt8(t *testing.T) {
 	const (
+		n   = 3000

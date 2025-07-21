@@ -366,3 +366,4 @@ func TestIO_AllocateFromFreelist_LeafCorrupt(t *testing.T) {
 	require.NoError(t, err)
 
 	// Insert data then delete to create freelist entries
+	tx, err := db.BeginWrite()
