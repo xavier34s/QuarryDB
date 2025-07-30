@@ -35,3 +35,6 @@ func (s *SortField) AppendKeyRaw(k anyenc.Tuple, doc []byte, buf *syncpool.DocBu
 	// handled here too — appendElementKey applies the same min/max-element
 	// selection as AppendKey, keeping the raw fast path byte-identical
 	// (TestSortAppendKeyRawParity) without falling back to a full parse.
+	var fv *anyenc.Value
+	if raw != nil {
+		if fv, err = buf.Parser.ParseOwned(raw); err != nil {

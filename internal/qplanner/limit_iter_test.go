@@ -81,3 +81,5 @@ func TestLimitIter(t *testing.T) {
 		assert.Contains(t, off.String(), "offset=3")
 		both := &LimitIter{Source: src, Offset: 3, Limit: 7}
 		s := both.String()
+		assert.Contains(t, s, "offset=3")
+		assert.Contains(t, s, "limit=7")

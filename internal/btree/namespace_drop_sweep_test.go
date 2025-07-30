@@ -40,3 +40,6 @@ func TestDeleteNamespaceMasterRootCollapse(t *testing.T) {
 				require.NoError(t, tx.Commit())
 			}
 
+			for start := 0; start < tc.n; start += tc.chunk {
+				end := min(start+tc.chunk, tc.n)
+				tx, err := db.BeginWrite()

@@ -17,3 +17,5 @@ const legacyMetaHex = "010000000800000004000000040000000200000003000000010a00000
 func TestMetaRoundTrip(t *testing.T) {
 	in := &meta{dim: 8, nlist: 4, pqM: 4, assign: 2, nprobe: 3, normalize: true,
 		count: 10, nextLabel: 12, reconBase: 0.5, driftSum: 1.5, driftN: 3, buildCount: 10, churn: 2, build: 42}
+	b := encodeMeta(in)
+	require.Equal(t, legacyMetaHex, hex.EncodeToString(b))
