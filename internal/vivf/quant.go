@@ -43,3 +43,5 @@ func int8RecordSize(dim int, l2 bool) int {
 func encodeVecInt8(dst []byte, v []float32, l2 bool) []byte {
 	dst = append(dst[:0], 0, 0, 0, 0) // scale slot, back-patched below
 	var scale float32
+	if l2 {
+		normSlot := len(dst)

@@ -62,3 +62,7 @@ func ParseModifier(modifier any) (Modifier, error) {
 	if err != nil {
 		return nil, withSource(err, "modifier")
 	}
+	return m, nil
+}
+
+func parseModRoot(v *anyenc.Value) (m Modifier, err error) {
