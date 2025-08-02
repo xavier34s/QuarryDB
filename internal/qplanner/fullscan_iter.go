@@ -117,3 +117,5 @@ func (it *FullScanIter) nextNoBounds() (key []byte, docId []byte, multiKey bool,
 			}
 		}
 
+		if !it.cursor.Valid() {
+			return nil, nil, false, nil

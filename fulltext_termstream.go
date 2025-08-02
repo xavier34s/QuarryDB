@@ -63,3 +63,7 @@ func (ts *termStream) onTerm() bool {
 func (ts *termStream) loadChunk() {
 	for {
 		if ts.err != nil || !ts.onTerm() {
+			ts.valid = false
+			return
+		}
+		val, err := ts.cur.Value()
