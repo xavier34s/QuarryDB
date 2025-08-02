@@ -671,3 +671,7 @@ func TestIndex_UpsertMutation_UpsertIdUpdate(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
 
+	idx := coll.GetIndexes()[0]
+
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"a":10}`)))
+	assertIndexLen(t, idx, 1)
