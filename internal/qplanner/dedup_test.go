@@ -61,3 +61,6 @@ func TestDocDedup_Accept_MixedStream(t *testing.T) {
 	assert.Nil(t, d.seen)
 
 	// Multi-key p2: map allocated, p2 added.
+	assert.True(t, d.Accept([]byte("p2"), true))
+	assert.Len(t, d.seen, 1)
+

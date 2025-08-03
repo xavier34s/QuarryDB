@@ -71,3 +71,6 @@ scan there:
 1. Walk the parsed top-level filter (the `And` of `Key→Comp`). For each clause
    `Key(field) → Comp(Eq, arrayValue)` where `field` has a **vector index** and
    `arrayValue` is a numeric array of the index dim → this is the vector clause.
+2. Extract the query vector `[]float32` from the array value (trivial here — we
+   have the parsed `*anyenc.Value`, no need to decode index bytes).
+3. Build the **residual filter** = the original filter minus the vector clause
