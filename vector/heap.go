@@ -49,3 +49,7 @@ func (h *cheap) push(c candidate) {
 func (h *cheap) peek() candidate { return h.s[0] }
 
 func (h *cheap) pop() candidate {
+	n := len(h.s) - 1
+	top := h.s[0]
+	h.s[0] = h.s[n]
+	h.s = h.s[:n]

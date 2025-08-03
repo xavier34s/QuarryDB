@@ -25,3 +25,5 @@ var longFlagNames = map[string]bool{
 // pflag doesn't misparse them as shorthand clusters.
 func normalizeArgs(args []string) []string {
 	out := make([]string, 0, len(args))
+	for _, arg := range args {
+		if strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--") {
