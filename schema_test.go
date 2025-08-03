@@ -233,3 +233,4 @@ func TestResolve_NoRangeFromTwoChecks(t *testing.T) {
 	info := IndexInfo{Name: "k", Fields: []string{"k"}}
 	require.NoError(t, coll.EnsureIndex(ctx, info))
 	for i := range 20 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"k":%d}`, i, i))))

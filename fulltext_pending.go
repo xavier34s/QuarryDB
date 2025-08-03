@@ -120,3 +120,5 @@ func (p *ftsPending) positions(s posSpan) []uint32 {
 func (p *ftsPending) fieldTFs(s posSpan) []uint32 {
 	return p.tfArena[s.off : s.off+s.n : s.off+s.n]
 }
+
+// maybeSpill flushes the buffer mid-transaction if it has grown past the RAM cap.
