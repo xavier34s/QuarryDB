@@ -277,3 +277,6 @@ func reportFillStats(t *testing.T, mode string, s *leafFillStats, usable, nRows 
 	}
 }
 
+// TestBalanceQuick_HappyPath verifies the rightmost-append fast path
+// produces tightly-packed leaves on monotonic workloads. Port of
+// SQLite balance_quick (btree.c:7992-8086, dispatch btree.c:9169-9192).

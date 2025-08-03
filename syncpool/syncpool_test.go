@@ -33,3 +33,6 @@ func TestSyncPools_GetDocBuf(t *testing.T) {
 		// Same buffer was reused — verify state was preserved.
 		assert.Len(t, buf.SmallBuf, 3)
 		assert.Len(t, buf.DocBuf, 5)
+	}
+	// If a fresh buffer was returned (GC cleared the pool), that's acceptable.
+}
