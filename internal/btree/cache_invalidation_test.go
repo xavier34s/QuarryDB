@@ -119,3 +119,6 @@ func TestCacheInvalidation_SchemaCookie(t *testing.T) {
 	require.NoError(t, err)
 	wtx.MarkSchemaChanged()
 	wtx.MarkDataChanged()
+	require.NoError(t, wtx.Commit())
+
+	// DB2 should detect schema staleness

@@ -39,3 +39,5 @@ func newPooledSeenSet() *pooledSeenSet {
 var seenSetPool = sync.Pool{New: func() any { return newPooledSeenSet() }}
 
 // reset prepares the set for reuse. ORDER MATTERS: clear the map first, then
+// rewind the chunks; otherwise stale keys would alias bytes we overwrite.
+func (s *pooledSeenSet) reset() {

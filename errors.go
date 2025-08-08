@@ -47,3 +47,7 @@ var (
 	// key. The primary key is immutable after creation.
 	ErrPrimaryKeyMismatch = errors.New("quarrydb: primary key mismatch")
 
+	// ErrPrimaryKeyModification is returned when an update would change a
+	// document's primary-key value. The primary key is immutable (Mongo
+	// _id semantics): a $set on the id field is rejected rather than
+	// leaving a ghost data record under the document's old key.

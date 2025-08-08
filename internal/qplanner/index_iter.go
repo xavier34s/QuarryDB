@@ -150,3 +150,7 @@ func (it *IndexIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 				}
 			}
 		} else {
+			if it.Reverse {
+				if err = it.cursor.Previous(); err != nil {
+					return nil, nil, false, err
+				}
