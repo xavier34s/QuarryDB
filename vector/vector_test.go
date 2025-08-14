@@ -48,3 +48,5 @@ func TestDistanceSIMDMatchesScalar(t *testing.T) {
 	rng := rand.New(rand.NewSource(1))
 	for _, dim := range []int{1, 3, 8, 16, 128, 1536} {
 		a := make([]float32, dim)
+		b := make([]float32, dim)
+		for i := range a {

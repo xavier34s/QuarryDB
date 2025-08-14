@@ -55,3 +55,7 @@ func TestFilterIter_RejectsNonMatching(t *testing.T) {
 			break
 		}
 		matched++
+	}
+	assert.Equal(t, 1, matched, "only the 'a' doc must pass the filter")
+}
+

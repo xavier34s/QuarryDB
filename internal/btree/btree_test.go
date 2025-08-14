@@ -611,3 +611,5 @@ func TestRollback(t *testing.T) {
 	require.NoError(t, err)
 	ns2, _ := db.getNamespaceLocked("data")
 	require.NoError(t, tx2.Put(ns2, []byte("k"), []byte("changed")))
+	require.NoError(t, tx2.Rollback())
+
