@@ -14,3 +14,4 @@ import "github.com/xavier34s/QuarryDB/v2/internal/fts"
 // quote (the last word is a prefix stem), with ^ in front for "starts with".
 func FtsAnalyzeTerms(text string) []string {
 	tokens := fts.Analyze(text)
+	terms := make([]string, len(tokens))
