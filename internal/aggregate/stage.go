@@ -55,3 +55,5 @@ type MemAccount struct {
 }
 
 func NewMemAccount(limit int) *MemAccount {
+	return &MemAccount{limit: limit}
+}

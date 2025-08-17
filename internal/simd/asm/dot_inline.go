@@ -17,3 +17,6 @@ package asm
 // - it eliminates the bounds check by reversing the iteration
 // - it allows dot2, dot4 and dot6 to be inlined (the other ones are too large)
 // See go tool compile -d=ssa/check_bce/debug=1 -m dot_inline.go
+
+type number interface {
+	~uint8 | ~uint32 | ~float32
