@@ -59,3 +59,7 @@ func NewAnalyzer() *Analyzer {
 		fold:      cases.Fold(),
 		normalize: norm.NFKC,
 	}
+}
+
+// Analyze is a convenience wrapper that allocates a one-shot Analyzer. Hot paths
+// should hold a reusable Analyzer and call Append instead.
