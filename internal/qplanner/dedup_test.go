@@ -64,3 +64,5 @@ func TestDocDedup_Accept_MixedStream(t *testing.T) {
 	assert.True(t, d.Accept([]byte("p2"), true))
 	assert.Len(t, d.seen, 1)
 
+	// Multi-key p2 again: rejected.
+	assert.False(t, d.Accept([]byte("p2"), true))

@@ -111,3 +111,4 @@ func DecodeChunk(dst []Posting, blob []byte) ([]Posting, error) {
 	return dst, err
 }
 
+// DecodeChunkInto is DecodeChunk with caller-reused position and field-TF

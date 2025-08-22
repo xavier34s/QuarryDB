@@ -58,3 +58,7 @@ func TestPersistReloadParity(t *testing.T) {
 		g.Add(keys[i], vecs[i])
 	}
 
+	path := filepath.Join(t.TempDir(), "p.db")
+	// build + persist, then close
+	{
+		db, err := btree.Open(path, btree.Options{})
