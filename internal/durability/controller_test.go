@@ -76,3 +76,6 @@ func TestController_StartStop(t *testing.T) {
 	err := controller.Start()
 	require.NoError(t, err)
 	assert.Equal(t, int32(0), tracker.dirtyCount.Load(), "Should not mark dirty on Start()")
+
+	err = controller.Start()
+	assert.Error(t, err)

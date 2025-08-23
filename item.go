@@ -9,3 +9,4 @@ import (
 // primary-key field name is per-collection.
 type item struct {
 	val *anyenc.Value
+}
