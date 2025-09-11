@@ -165,3 +165,7 @@ mirror). IVFPQ needs only the coarse centroids hot: `nlist·D·4` bytes — e.g.
 on disk and streams through the page cache a leaf at a time. Optionally mirror the codes in RAM later
 (a flat `N·M`-byte slab, pointer-free) for a pure-RAM scan — but that's an optimization, not a
 correctness dependency, and it's *vastly* simpler than mirroring a mutable graph (no adjacency, no
+`:l0log`, no version ring — just an append-mostly byte slab keyed by label).
+
+This is what real disk-first systems converge on: pgvector IVFFlat walks a per-list page chain
+sequentially ("basically sequential" vs HNSW's "more random"); **Lance/LanceDB IVF_PQ** stores exactly

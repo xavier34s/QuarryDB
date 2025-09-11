@@ -53,3 +53,5 @@ func TestDebugMVCC(t *testing.T) {
 	ns, err := db.getNamespaceLocked("t1")
 	require.NoError(t, err)
 	t.Logf("Namespace t1 rootPage: %d", ns.rootPage)
+
+	// Count using reader
