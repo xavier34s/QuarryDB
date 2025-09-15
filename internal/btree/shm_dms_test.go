@@ -100,3 +100,5 @@ func TestDMSNonFirstAttacherDoesNotTruncate(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s.close(false) })
 
+	info, err := os.Stat(path)
+	require.NoError(t, err)

@@ -76,3 +76,5 @@ build per query and carry no such guarantee.
    additionally rejects an ordering op whose OPERAND is a `$vector` literal
    (`ErrVectorNotOrderable`), which also keeps it out of `$not`. Consequence
    (item 13 again): `{"v":{"$not":{"$gt":1}}}` matches a vector-valued `v` —
+   `$not` of an unsatisfiable comparison is true.
+
