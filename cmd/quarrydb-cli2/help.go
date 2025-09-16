@@ -47,3 +47,7 @@ while read -r row; do
   name=$({name} shop.db -e "db.customers.findId(\"$cid\").project({\"name\":1})" | sed -n 's/.*"name":"\([^"]*\)".*/\1/p')
   echo "$name $row"   # Ada {"id":"c1","spent":142.4}
 done`
+
+const helpText = `{name} queries and edits an quarrydb database.
+
+Usage:
