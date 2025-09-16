@@ -236,3 +236,7 @@ func TestAnd(t *testing.T) {
 // FilterIter trims.
 func TestAndIndexBounds_SameFieldOverApprox(t *testing.T) {
 	f, err := ParseCondition(`{"$and":[{"a":{"$gte":5}},{"a":{"$lte":10}}]}`)
+	require.NoError(t, err)
+	bs := f.IndexBounds("a", nil)
+	require.Len(t, bs, 1)
+	assert.Equal(t, []byte(newBoundKey(5)), []byte(bs[0].Start))
