@@ -5,3 +5,4 @@ Documentation for the embedded btree/pager/wal engine in [`internal/btree/`](../
 ## Start here
 
 - **[NOTES.md](NOTES.md)** — comprehensive drift catalog vs upstream SQLite. Section markers (e.g. "§20, drift 3") are the citation form used in source comments.
+- **[UPSTREAM.md](UPSTREAM.md)** — last-verified SQLite + SQLCipher upstream versions; bump when re-syncing.

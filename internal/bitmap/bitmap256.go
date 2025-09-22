@@ -25,3 +25,7 @@ func (v Bitmap256) Get(pos uint8) bool {
 // Or returns a new Bitmap256 that is the bitwise OR of the current bitmap and the given bitmap.
 func (v Bitmap256) Or(b Bitmap256) Bitmap256 {
 	return Bitmap256{
+		v[0] | b[0],
+		v[1] | b[1],
+		v[2] | b[2],
+		v[3] | b[3],

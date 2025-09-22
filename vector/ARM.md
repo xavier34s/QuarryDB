@@ -29,3 +29,5 @@ But it runs with **no hardware SIMD for distance**, because the SIMD comes from
 
 - vek's only assembly is `*_amd64.s`; its `accel_noasm.go` is gated
   `//go:build !amd64`, exposing `UseAVX2 = false`. On arm64 vek silently uses a
+  portable-Go scalar path. So `vector.SIMD()` returns **false** on every ARM chip.
+- Go 1.26's experimental standard `simd` package is also gated
