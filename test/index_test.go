@@ -275,3 +275,5 @@ func TestQRM_TwoField_DirectionCombos(t *testing.T) {
 
 	// For each compound shape, the forward scan serves [dirA(a), dirB(b)] and the
 	// reverse scan serves the exact opposite. Any other order falls back to Sort.
+	combos := []struct {
+		fields  []string // index declaration

@@ -57,3 +57,6 @@ type MemAccount struct {
 func NewMemAccount(limit int) *MemAccount {
 	return &MemAccount{limit: limit}
 }
+
+// Add records n retained bytes and fails with ErrMemoryLimitExceeded once the
+// budget is exhausted. n may be negative when a stage shrinks/releases.

@@ -612,3 +612,7 @@ func TestCursorEmptyInteriorRootInvariant(t *testing.T) {
 		require.NoError(t, rtx.Rollback())
 		require.Equal(t, remaining, walked)
 	}
+	require.Equal(t, 0, remaining)
+	require.Equal(t, 0, countKeys(t, db, "t1"))
+}
+
