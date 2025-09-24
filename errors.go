@@ -51,3 +51,4 @@ var (
 	// document's primary-key value. The primary key is immutable (Mongo
 	// _id semantics): a $set on the id field is rejected rather than
 	// leaving a ghost data record under the document's old key.
+	ErrPrimaryKeyModification = errors.New("quarrydb: primary key modification is not allowed")

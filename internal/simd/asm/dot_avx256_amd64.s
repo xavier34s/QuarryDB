@@ -72,3 +72,7 @@ LBB0_2:
 	LONG $0x03f88341 // cmpl	$3, %r8d
 	JB   LBB0_31
 
+LBB0_7:
+	WORD $0x8944; BYTE $0xc8 // movl	%r9d, %eax
+	WORD $0xc931             // xorl	%ecx, %ecx
+
