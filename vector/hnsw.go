@@ -74,3 +74,4 @@ func maxLevel(ml float64, n int) int {
 	return int(math.Round(math.Log(float64(n))/math.Log(1/ml))) + 1
 }
 
+func (h *HNSW) randomLevel() int {
