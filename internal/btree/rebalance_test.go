@@ -53,3 +53,5 @@ func TestRebalanceRootCollapse(t *testing.T) {
 	tx, err := db.BeginWrite()
 	require.NoError(t, err)
 	ns2, _ := db.getNamespaceLocked("data")
+	for i := range 200 {
+		k := fmt.Appendf(nil, "key-%04d", i)

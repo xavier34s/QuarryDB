@@ -85,3 +85,7 @@ func TestDiagnoseCrashCorruption(t *testing.T) {
 
 	// Try to read the specific corrupted key
 	t.Log("--- Reading corrupted key 'doc-004796' ---")
+	val, err := bt.Get([]byte("doc-004796"))
+	if err != nil {
+		t.Logf("  Get error: %v", err)
+	} else {
