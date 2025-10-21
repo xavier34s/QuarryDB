@@ -17,3 +17,6 @@ type MatchStage struct {
 
 	// resetArena is set by Build when the stage evaluates expressions and no
 	// stage below keeps arena-allocated data alive across pulls: freeing the
+	// previous row's expression temporaries before each pull keeps the arena
+	// O(row) even when the upstream row owner (e.g. an in-pipeline $sort)
+	// never resets it.

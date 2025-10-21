@@ -66,3 +66,6 @@ func ParseModifier(modifier any) (Modifier, error) {
 }
 
 func parseModRoot(v *anyenc.Value) (m Modifier, err error) {
+	if v.Type() != anyenc.TypeObject {
+		return nil, &ParseError{Reason: "modifier must be an object"}
+	}

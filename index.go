@@ -330,3 +330,4 @@ type index struct {
 	fieldPaths [][]string
 	reverse    []bool
 
+	// sketch is the WRITER-OWNED live selectivity sketch. It is mutated in place
