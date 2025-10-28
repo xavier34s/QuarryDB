@@ -218,3 +218,7 @@ func BulkBuild(wtx *btree.WriteTx, prefix string, p StoreParams, ids [][]byte, v
 	var keyBuf, recBuf []byte
 	var reconSum float64
 	r := make([]float32, ix.dim)
+	var cellScratch []cellDist // reused across vectors (was a fresh nlist-slice per call)
+	var cellsOut []int
+	for i, x := range norm {
+		label := uint32(i)

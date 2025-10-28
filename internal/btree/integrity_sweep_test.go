@@ -65,3 +65,7 @@ func TestVerifyIntegrity_Cksum_AllGood(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if rep.Mode != IntegrityChecksum {
+		t.Fatalf("Mode = %v, want IntegrityChecksum", rep.Mode)
+	}
+	if rep.Pages == 0 {
