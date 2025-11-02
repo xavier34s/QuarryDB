@@ -69,3 +69,4 @@ func BenchmarkBuildFlatHNSW(b *testing.B) {
 		}
 	}
 }
+

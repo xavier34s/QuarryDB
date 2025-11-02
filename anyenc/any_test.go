@@ -36,3 +36,5 @@ func TestAppendAnyValue(t *testing.T) {
 }
 
 // TestAppendAnyValue_BytesAndPanic covers the `case []byte` arm at any.go:18-21
+// and the `default: panic(...)` arm at any.go:67 for unsupported types.
+func TestAppendAnyValue_BytesAndPanic(t *testing.T) {
