@@ -60,3 +60,6 @@ func NewMemAccount(limit int) *MemAccount {
 
 // Add records n retained bytes and fails with ErrMemoryLimitExceeded once the
 // budget is exhausted. n may be negative when a stage shrinks/releases.
+func (m *MemAccount) Add(n int) error {
+	if m == nil {
+		return nil

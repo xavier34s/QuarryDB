@@ -38,3 +38,4 @@ func acquireSharedDBLock(fd fileHandle) error {
 // acquireExclusiveDBLock takes a non-blocking EXCLUSIVE flock on fd, held for
 // the pager's lifetime (released when the fd is closed). Returns ErrBusy if any
 // other open file description — in this process or another — already holds a
+// lock on the file. Used by in-process mode (heap-backed SHM is process-local,
