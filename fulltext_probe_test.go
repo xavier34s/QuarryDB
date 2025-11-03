@@ -143,3 +143,6 @@ func ftsProbeQueries() []map[string]any {
 		{"id": map[string]any{"$in": []any{"d001", "d004", "d012", "tie3", "nope"}}},
 		{"id": map[string]any{"$in": manyIds(40)}},
 		{"id": map[string]any{"$gte": "d010", "$lt": "d060"}},
+		{"a": 3},
+		{"a": map[string]any{"$in": []any{1, 2}}},
+		{"tags": "t2"},

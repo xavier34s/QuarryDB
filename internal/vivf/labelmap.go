@@ -56,3 +56,4 @@ func (m *u32fmap) putMin(label uint32, d float32) {
 		if m.key[pos] == label {
 			if d < m.val[pos] {
 				m.val[pos] = d
+			}

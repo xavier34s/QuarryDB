@@ -83,3 +83,5 @@ loop:
 	}
 	rest := p[i:]
 	if len(exprs) > 0 {
+		rest = append(Pipeline{MatchSpec{Exprs: exprs}}, rest...)
+	}

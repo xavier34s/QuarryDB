@@ -27,3 +27,6 @@
   "tests": [
     {
       "name": "reverse_index_desc_sort_returns_desc_order",
+      "cond": {},
+      "sort": ["-a"],
+      "expectedIds": [9,8,7,6,5,4,3,2,1,0],
