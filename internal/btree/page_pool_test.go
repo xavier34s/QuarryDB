@@ -71,3 +71,4 @@ func TestPagePoolConcurrentReaders(t *testing.T) {
 
 	// Write data.
 	tx, err := db.BeginWrite()
+	require.NoError(t, err)

@@ -37,3 +37,6 @@ func TestRawByPath(t *testing.T) {
 			raw, err := p.RawByPath(enc, path...)
 			require.NoError(t, err)
 			assert.Nil(t, raw, "path %v", path)
+		}
+	})
+

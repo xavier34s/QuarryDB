@@ -66,3 +66,4 @@ LBB0_6:
 	WORD $0x6e25dc84 // fmul	v4.4s, v4.4s, v5.4s
 	WORD $0x4e24d442 // fadd	v2.4s, v2.4s, v4.4s
 	WORD $0x54ffff4b // b.lt	.LBB0_6
+
