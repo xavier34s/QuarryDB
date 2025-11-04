@@ -76,3 +76,5 @@ func PersistPaged(g *FlatHNSW, db *btree.DB, name string, metric Metric) error {
 		_ = wtx.Rollback()
 		return err
 	}
+	pmetaNS, err := ensureNS(wtx, name+":pmeta")
+	if err != nil {
