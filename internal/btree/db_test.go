@@ -944,3 +944,5 @@ func TestBeginReadFast_SnapshotCountersAreTheSnapshots(t *testing.T) {
 			t.Cleanup(func() { _ = db.Close() })
 			testFastBeginSnapshotCounters(t, db)
 		})
+	}
+}

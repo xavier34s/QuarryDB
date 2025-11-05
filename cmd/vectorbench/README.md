@@ -37,3 +37,4 @@ it to the target box and run it.
 | `-ef` | 64 | efSearch (HNSW candidate-list size) |
 | `-k` | 10 | neighbours per query |
 | `-queries` | 200 | queries for recall + latency |
+| `-metric` | cosine | `cosine` \| `l2` \| `dot` |

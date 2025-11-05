@@ -57,3 +57,4 @@ func TestMultiProcessReaderScanCorruption(t *testing.T) {
 	// Seed the namespace so the child can GetNamespace it.
 	tx, err := db.BeginWrite()
 	require.NoError(t, err)
+	ns, err := tx.CreateNamespace("docs")
