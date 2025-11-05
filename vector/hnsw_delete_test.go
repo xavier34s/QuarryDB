@@ -41,3 +41,5 @@ func TestDeleteRecallHoldsThenCompact(t *testing.T) {
 	const (
 		n   = 3000
 		dim = 48
+		k   = 10
+	)

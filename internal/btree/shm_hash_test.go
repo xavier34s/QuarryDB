@@ -62,3 +62,4 @@ func TestShmHashTableCollision(t *testing.T) {
 		got := mustShmHashGet(t, wi, i*100, 1000, 1)
 		assert.Equal(t, i, got, "page %d", i*100)
 	}
+}

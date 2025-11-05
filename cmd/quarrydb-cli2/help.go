@@ -51,3 +51,4 @@ done`
 const helpText = `{name} queries and edits an quarrydb database.
 
 Usage:
+  {name} <file.db>
