@@ -83,3 +83,4 @@ var boundTestData = []boundTestCase{
 			{Start: nil, End: newBoundKey(10)},
 			{Start: newBoundKey(5), End: newBoundKey(15)},
 		},
+		expected: `Bounds{[-inf,'15')}`,

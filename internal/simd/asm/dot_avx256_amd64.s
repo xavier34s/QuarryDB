@@ -76,3 +76,6 @@ LBB0_7:
 	WORD $0x8944; BYTE $0xc8 // movl	%r9d, %eax
 	WORD $0xc931             // xorl	%ecx, %ecx
 
+LBB0_8:
+	LONG $0x0c10fac5; BYTE $0x8f               // vmovss	(%rdi,%rcx,4), %xmm1
+	LONG $0x5410fac5; WORD $0x048f             // vmovss	4(%rdi,%rcx,4), %xmm2

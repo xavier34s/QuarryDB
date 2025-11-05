@@ -551,3 +551,4 @@ func TestIndex_Persistence_CreateIndexOnExistingDataAfterReopen(t *testing.T) {
 
 	explain, err := coll2.Find(`{"a":3}`).Explain(ctx)
 	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan")
