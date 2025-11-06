@@ -112,3 +112,7 @@ func DecodeChunk(dst []Posting, blob []byte) ([]Posting, error) {
 }
 
 // DecodeChunkInto is DecodeChunk with caller-reused position and field-TF
+// buffers: every posting's Positions and FieldTF slices reference posBuf / tfBuf,
+// so a whole-chunk decode costs zero steady-state allocations. Both buffers are
+// grown once up front to a safe upper bound (each encoded value is at least one
+// byte), which guarantees the returned subslices are never invalidated by
