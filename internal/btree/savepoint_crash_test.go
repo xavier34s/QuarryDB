@@ -216,3 +216,7 @@ func TestSavepointCrashConcurrentReadersCheckpoint(t *testing.T) {
 func TestSavepointCrashHeavyFreelist(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "test.db")
+
+	rng := rand.New(rand.NewSource(99887766))
+
+	for cycle := 0; cycle < 30; cycle++ {

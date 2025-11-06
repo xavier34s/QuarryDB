@@ -13,3 +13,4 @@ else
 endif
 
 build:
+	cd cmd/quarrydb-cli2 && GOOS=$(BUILD_GOOS) GOARCH=$(BUILD_GOARCH) go build -v $(TAGS) -o ../../bin/quarrydb-cli2

@@ -110,3 +110,7 @@ func TestFtsSayt_Anchored(t *testing.T) {
 	defer fx.finish()
 	cases := []struct {
 		search string
+		want   []string
+	}{
+		{`^east`, []string{"a", "c"}},
+		{`^tokyo`, []string{"b"}},
