@@ -20,3 +20,7 @@ type MatchStage struct {
 	// previous row's expression temporaries before each pull keeps the arena
 	// O(row) even when the upstream row owner (e.g. an in-pipeline $sort)
 	// never resets it.
+	resetArena bool
+}
+
+func (s *MatchStage) Next(ctx *Ctx) (*anyenc.Value, error) {

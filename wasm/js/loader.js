@@ -22,3 +22,7 @@ export async function loadAnyStoreWasm(wasmUrl = './anystore.wasm') {
     }
     const go = new GoCtor();
 
+    let instance;
+    if (typeof WebAssembly.instantiateStreaming === 'function') {
+        const src = await WebAssembly.instantiateStreaming(fetch(wasmUrl), go.importObject);
+        instance = src.instance;

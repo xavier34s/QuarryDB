@@ -98,3 +98,7 @@ func TestRenameNamespaceClosedTx(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, tx2.Rollback())
 	assert.ErrorIs(t, tx2.RenameNamespace("a", "b"), ErrTxClosed)
+}
+
+func TestRenameNamespaceSameName(t *testing.T) {
+	db, _ := tempDBWithNS(t, "same")

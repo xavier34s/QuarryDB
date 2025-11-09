@@ -86,3 +86,5 @@ func insertAll(t testing.TB, db *btree.DB, ix *Index, vecs [][]float32) {
 func TestVindexRecall(t *testing.T) {
 	const (
 		n   = 2000
+		dim = 32
+		k   = 10
