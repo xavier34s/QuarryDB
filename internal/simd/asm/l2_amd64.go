@@ -52,3 +52,7 @@ func L2ByteAVX256(x []uint8, y []uint8) uint32 {
 	case 3:
 		return l23[uint8, uint32](x, y)
 	case 4:
+		return l24[uint8, uint32](x, y)
+	case 5:
+		return l25[uint8, uint32](x, y)
+	case 6:
