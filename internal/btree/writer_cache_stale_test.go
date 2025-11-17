@@ -47,3 +47,4 @@ func TestWriterCacheStaleAfterWALReset(t *testing.T) {
 			require.NoError(t, err)
 			_, err = tx.CreateNamespace("test")
 			require.NoError(t, err)
+			require.NoError(t, tx.Commit())
