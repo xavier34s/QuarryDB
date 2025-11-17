@@ -83,3 +83,7 @@ func TestLimitIter(t *testing.T) {
 		s := both.String()
 		assert.Contains(t, s, "offset=3")
 		assert.Contains(t, s, "limit=7")
+	})
+}
+
+// fakeSkipIter is a fakeIter that also implements offsetSkipper, recording how

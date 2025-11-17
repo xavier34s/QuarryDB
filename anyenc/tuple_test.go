@@ -71,3 +71,7 @@ func TestTuple_AppendInverted_OffsetAfter_Copy(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, len(regular), offAll)
 
+	clone := regular.Copy()
+	require.Equal(t, []byte(regular), []byte(clone))
+	if len(clone) > 0 {
+		clone[0] ^= 0xFF
