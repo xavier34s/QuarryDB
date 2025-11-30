@@ -36,3 +36,5 @@ func TestSyncPools_GetDocBuf(t *testing.T) {
 	}
 	// If a fresh buffer was returned (GC cleared the pool), that's acceptable.
 }
+
+func TestReleaseDocBuf_LeavesCountTowardSizeLimit(t *testing.T) {

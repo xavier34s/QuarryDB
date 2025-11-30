@@ -281,3 +281,4 @@ func (e *ArithExpr) evalAdd(a *anyenc.Arena, doc *anyenc.Value) (*anyenc.Value, 
 		f, _ := v.Float64()
 		acc += f
 	}
+	if dates == 0 {

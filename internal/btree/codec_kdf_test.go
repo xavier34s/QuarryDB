@@ -34,3 +34,4 @@ func TestDeriveKey_IterationMatters(t *testing.T) {
 	k2 := DeriveKey(pass, salt, 2000)
 	if bytes.Equal(k1, k2) {
 		t.Fatalf("different iteration counts produced same key")
+	}
