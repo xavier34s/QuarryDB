@@ -33,3 +33,5 @@ func TestSnapshotHeaderCounters_BoundedByReaderSnapshot(t *testing.T) {
 	require.NoError(t, err)
 	_, err = tx.CreateNamespace("b")
 	require.NoError(t, err)
+	tx.MarkDataChanged()
+	tx.MarkSchemaChanged()

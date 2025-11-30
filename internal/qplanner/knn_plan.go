@@ -173,3 +173,7 @@ func buildKnnPlan(params *PlanParams) *Plan {
 		c := &cands[ci]
 		if c.cost < best.cost {
 			best = c
+			continue
+		}
+		// Break an exact tie between two per-index probe candidates on the index
+		// name: those are appended in index order, which differs between a live

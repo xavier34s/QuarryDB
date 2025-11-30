@@ -42,3 +42,5 @@ func TestIndexFilterIter_MatchesKey(t *testing.T) {
 			},
 		}
 		assert.False(t, it.matchesKey(key))
+	})
+	t.Run("out_of_range_field", func(t *testing.T) {
