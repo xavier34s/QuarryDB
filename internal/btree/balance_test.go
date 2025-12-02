@@ -90,3 +90,6 @@ func TestBalanceNonroot_FillFactor(t *testing.T) {
 				}
 				binary.BigEndian.PutUint32(k, v)
 				return k
+			},
+			minAvgFill:     0.62, // base 2-way: 0.505; SQLite: ~0.595 payload
+			maxLeaves:      720,  // base 2-way: 857; SQLite: 629

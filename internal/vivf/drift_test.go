@@ -48,3 +48,4 @@ func recallAt(t *testing.T, db *btree.DB, queries, all [][]float32, k int) float
 			tset[idx] = true
 		}
 		cands, err := ix.SearchCandidates(rtx, q, 10*k)
+		require.NoError(t, err)
