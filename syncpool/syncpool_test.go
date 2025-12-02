@@ -38,3 +38,5 @@ func TestSyncPools_GetDocBuf(t *testing.T) {
 }
 
 func TestReleaseDocBuf_LeavesCountTowardSizeLimit(t *testing.T) {
+	sp := NewSyncPool(1024)
+	b := sp.GetDocBuf()

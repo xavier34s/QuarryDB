@@ -15,3 +15,6 @@ type contextKeeper struct {
 	mu     sync.Mutex
 	ctx    context.Context
 	cancel context.CancelFunc
+}
+
+func (cc *contextKeeper) Ctx() context.Context {

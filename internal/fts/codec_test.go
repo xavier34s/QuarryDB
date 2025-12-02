@@ -61,3 +61,4 @@ func TestChunk_SingleDoc(t *testing.T) {
 	in := []Posting{sf(0, 0)}
 	out, err := DecodeChunk(nil, AppendChunk(nil, in))
 	require.NoError(t, err)
+	assert.Equal(t, in, out)

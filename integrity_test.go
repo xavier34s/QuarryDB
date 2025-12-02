@@ -69,3 +69,5 @@ func writeAndCloseIntegrityDB(t *testing.T, path string, cfg *Config) {
 // expectation: "checksums are on, you don't need to ask").
 func TestIntegrity_Default_IsChecksum(t *testing.T) {
 	dir := t.TempDir()
+	path := filepath.Join(dir, "db")
+	cfg := &Config{}
