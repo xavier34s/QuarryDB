@@ -51,3 +51,5 @@ func TestDistBytesMatchesDecode(t *testing.T) {
 					t.Fatalf("int8Split failed dim=%d l2=%v", dim, l2)
 				}
 				got := ix.distBytes(qn, scale, sqnorm, comps, qsum, qnorm2)
+
+				tol := 1e-3 * (1 + float32(math.Abs(float64(want))))

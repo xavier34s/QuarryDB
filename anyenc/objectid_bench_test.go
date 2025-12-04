@@ -61,3 +61,6 @@ func BenchmarkObjectID_Hex(b *testing.B) {
 	id := NewObjectID()
 	b.ReportAllocs()
 	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		sinkHex = id.Hex()
+	}

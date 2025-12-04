@@ -51,3 +51,7 @@ shape:
   indexes, declaring the vector field, dim, metric (we already have L2/Cosine/Dot).
 - **A query stage, not a magic operator** — MongoDB's `$vectorSearch` aggregation
   stage: `{ queryVector, path, numCandidates, limit, filter, exact }`.
+  - `numCandidates` is MongoDB's name for the HNSW `efSearch` knob (recommended
+    ~10–20× `limit`). We expose `EfSearch` directly — same concept.
+  - `exact: true` falls back to **ENN** (brute force) for guaranteed-correct
+    results on small/filtered sets. **We already have `Brute` for exactly this** —
