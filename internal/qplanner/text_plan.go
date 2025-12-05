@@ -119,3 +119,6 @@ func buildTextPlan(params *PlanParams) *Plan {
 
 	var cands []textCandidate
 
+	// ---- Driver plan (always legal) ------------------------------------
+	{
+		accCost := stats.SumDF * CostFtsPosting

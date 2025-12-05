@@ -149,3 +149,5 @@ clause however many completions it holds. There is no cap on the expansion: a
 prefix covers every completion, and costs what the completions' posting lists
 cost. The expensive shape is a one-letter *stem*, whatever precedes it: `k*`,
 `mario k*` and `"mario k"*` all walk every posting of every `k…` term (9 ms for
+`m*` over 100k titles against 1.2 ms for `zel*`; a large share of a big body
+index), so an application decides the minimum stem length it searches.
