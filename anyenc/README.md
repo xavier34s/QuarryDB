@@ -34,3 +34,4 @@ Each serialized item starts with a byte that defines its type. Supported data ty
 
 ### Example Encodings
 
+- A string `"hello"`:  

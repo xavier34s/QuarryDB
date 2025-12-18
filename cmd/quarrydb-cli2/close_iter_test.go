@@ -43,3 +43,4 @@ func Test_CloseWithOpenIter(t *testing.T) {
 	// before db.Close(); without it, db.Close() never returns.
 	done := make(chan error, 1)
 	go func() {
+		conn.closeLastIter()
