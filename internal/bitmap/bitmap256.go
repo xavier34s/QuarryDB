@@ -29,3 +29,5 @@ func (v Bitmap256) Or(b Bitmap256) Bitmap256 {
 		v[1] | b[1],
 		v[2] | b[2],
 		v[3] | b[3],
+	}
+}

@@ -104,3 +104,6 @@ func TestKnnParse(t *testing.T) {
 				name:    "missing $query",
 				json:    `{"v":{"$knn":{"$k":10}}}`,
 				wantErr: `$knn requires $query`,
+			},
+			{
+				name:    "$query not numeric",
