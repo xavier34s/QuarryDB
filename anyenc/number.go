@@ -33,3 +33,4 @@ func AppendFloat64(b []byte, f float64) []byte {
 	return bytes
 }
 
+// AppendNumber encodes number

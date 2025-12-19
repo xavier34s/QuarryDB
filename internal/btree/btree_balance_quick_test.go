@@ -283,3 +283,4 @@ func reportFillStats(t *testing.T, mode string, s *leafFillStats, usable, nRows 
 //
 // Without the fast path, leafSplitPoint (btree.go:217) targets 2/3
 // fill on the left, freezing non-rightmost leaves at ~60.6% fill.
+// The fast path keeps the left page 100% full and puts only the new

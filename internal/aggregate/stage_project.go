@@ -66,3 +66,4 @@ type AddFieldsStage struct {
 	undoOverlay bool
 
 	prev  *anyenc.Value   // previous overlaid row, nil when nothing to undo
+	saved []*anyenc.Value // per-field original values (nil = was missing)
