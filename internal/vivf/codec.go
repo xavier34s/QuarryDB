@@ -58,3 +58,4 @@ type meta struct {
 	// the data distribution shifts away from the build-time centroids. reconBase is
 	// the mean squared residual norm (‖x−nearestCentroid‖²) over the build set;
 	// driftSum/driftN accumulate the same for inserts since the last build, so
+	// (driftSum/driftN)/reconBase is how much worse new data fits the centroids.

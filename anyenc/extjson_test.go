@@ -47,3 +47,5 @@ func TestExtJSON_Vector_RoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, TypeVectorF32, v.Get("e").Type())
 	assert.Equal(t, []float32{1, 2, 3}, v.GetVectorF32("e"))
+
+	assert.Equal(t, `{"e":{"$vector":[1,2,3]}}`, v.String())

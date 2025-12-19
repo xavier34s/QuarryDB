@@ -85,3 +85,4 @@ func TestCorruptCov_SearchInteriorCellKeyError(t *testing.T) {
 	require.NoError(t, err)
 
 	tx, err := db.BeginWrite()
+	require.NoError(t, err)
