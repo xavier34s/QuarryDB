@@ -34,3 +34,7 @@ func captureStdout(t *testing.T, fn func()) string {
 func Test_ExecPrintsAllResults(t *testing.T) {
 	require.NoError(t, openConn(filepath.Join(t.TempDir(), "test.db")))
 	defer func() {
+		conn.closeLastIter()
+		require.NoError(t, conn.db.Close())
+		conn = nil
+	}()

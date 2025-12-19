@@ -54,3 +54,5 @@ var (
 	// ErrValueTooLarge indicates the value exceeds maximum allowed size.
 	ErrValueTooLarge = errors.New("btree: value too large")
 
+	// ErrWALCorrupt indicates the WAL file is corrupted.
+	ErrWALCorrupt = errors.New("btree: WAL is corrupt")
