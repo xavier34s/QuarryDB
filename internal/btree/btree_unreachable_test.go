@@ -212,3 +212,4 @@ func TestGap_DB_AppendValue_ParseCellError(t *testing.T) {
 	rtx.Rollback()
 }
 
+// --- db.go L663-666, L669-672: getVarintSafe errors in AppendValue overflow path ---

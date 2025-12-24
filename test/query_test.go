@@ -63,3 +63,6 @@ func TestQueries(t *testing.T) {
 }
 
 func TestCollection_ReadUncommitted(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
