@@ -76,3 +76,7 @@ LBB0_10:
 	WORD $0x8944; BYTE $0xcb // movl	%r9d, %ebx
 	WORD $0xe383; BYTE $0x1f // andl	$31, %ebx
 	WORD $0x8944; BYTE $0xc9 // movl	%r9d, %ecx
+	WORD $0xe183; BYTE $0xe0 // andl	$-32, %ecx
+	LONG $0xc0eff9c5         // vpxor	%xmm0, %xmm0, %xmm0
+	WORD $0xc031             // xorl	%eax, %eax
+	LONG $0xc9eff1c5         // vpxor	%xmm1, %xmm1, %xmm1

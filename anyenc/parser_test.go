@@ -65,3 +65,7 @@ func BenchmarkParser_Parse(b *testing.B) {
 		}
 	})
 	b.Run("fastjson", func(b *testing.B) {
+		b.ReportAllocs()
+		b.ResetTimer()
+		for range b.N {
+			_, _ = fp.Parse(js)
