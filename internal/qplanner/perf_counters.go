@@ -41,3 +41,7 @@ var qpPerf struct {
 }
 
 func setPerfCountersEnabled(enabled bool) {
+	qpPerf.enabled.Store(enabled)
+}
+
+func perfCountersEnabled() bool {

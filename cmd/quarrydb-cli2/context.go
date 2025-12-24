@@ -18,3 +18,4 @@ type contextKeeper struct {
 }
 
 func (cc *contextKeeper) Ctx() context.Context {
+	cc.mu.Lock()

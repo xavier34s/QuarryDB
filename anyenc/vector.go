@@ -26,3 +26,7 @@ func bytesAsF32(b []byte) []float32 {
 		return nil
 	}
 	return unsafe.Slice((*float32)(unsafe.Pointer(&b[0])), len(b)/4)
+}
+
+// VectorF32 returns the embedding for a TypeVectorF32 value, or an error if the
+// value is not a vector. The result is a zero-copy view valid until the parser
