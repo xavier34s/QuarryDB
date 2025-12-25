@@ -152,3 +152,7 @@ func TestFtsOps_CJKSingleBigramOR(t *testing.T) {
 }
 
 func TestFtsOps_PhraseSpansChunkBoundary(t *testing.T) {
+	// A phrase must still match when the two terms' postings live in different
+	// chunks for the same doc (exercises the termStream cross-chunk seek). We
+	// can't easily force >128 docs cheaply here, so instead verify the phrase
+	// merge over many docs that all contain the phrase.

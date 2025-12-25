@@ -22,3 +22,5 @@ func SetVFS(vfs VFS) { btree.SetVFS(vfs) }
 // ResetVFS restores defaults. Panics unless built with -tags vfs
 // or GOOS=js GOARCH=wasm.
 func ResetVFS() { btree.ResetVFS() }
+
+// ResetOpenRegistry clears the process-global registry of open databases.

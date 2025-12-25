@@ -79,3 +79,7 @@ func TestController_StartStop(t *testing.T) {
 
 	err = controller.Start()
 	assert.Error(t, err)
+
+	err = controller.Stop()
+	require.NoError(t, err)
+	assert.False(t, flushCalled.Load())

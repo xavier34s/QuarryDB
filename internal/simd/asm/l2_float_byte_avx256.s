@@ -87,3 +87,5 @@ LBB0_6:
 	LONG $0xc82ae2c5               // vcvtsi2ss	%eax, %xmm3, %xmm1
 	LONG $0x1410fac5; BYTE $0x8f   // vmovss	(%rdi,%rcx,4), %xmm2            # xmm2 = mem[0],zero,zero,zero
 	LONG $0xc95ceac5               // vsubss	%xmm1, %xmm2, %xmm1
+	LONG $0x5410fac5; WORD $0x048f // vmovss	4(%rdi,%rcx,4), %xmm2           # xmm2 = mem[0],zero,zero,zero
+	LONG $0xc959f2c5               // vmulss	%xmm1, %xmm1, %xmm1
