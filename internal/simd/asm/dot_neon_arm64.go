@@ -15,3 +15,7 @@
 
 package asm
 
+import "unsafe"
+
+//go:noescape
+func dot_neon(a, b, res, len unsafe.Pointer)
