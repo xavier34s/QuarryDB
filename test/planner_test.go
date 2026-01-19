@@ -1023,3 +1023,2704 @@ func TestQPlanner_NoIndex_FullScan(t *testing.T) {
 		count, err := coll.Find(`{"a": 5}`).Count(ctx)
 		require.NoError(t, err)
 		assert.Equal(t, 10, count)
+
+		explain, err := coll.Find(`{"a": 5}`).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "FullScan")
+	})
+
+	t.Run("sort without index", func(t *testing.T) {
+		explain, err := coll.Find(nil).Sort("a").Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "Sort")
+	})
+}
+
+func TestQPlanner_IndexHint(t *testing.T) {
+	coll := setupTestCollection(t, 100,
+		quarrydb.IndexInfo{Fields: []string{"a"}},
+		quarrydb.IndexInfo{Fields: []string{"b"}},
+	)
+
+	t.Run("hint boosts index selection", func(t *testing.T) {
+		explain, err := coll.Find(`{"a": 1, "b": 2}`).
+			IndexHint(quarrydb.IndexHint{IndexName: "b", Boost: 100}).
+			Explain(ctx)
+		require.NoError(t, err)
+		// The boosted index should appear first
+		require.True(t, len(explain.Indexes) >= 2)
+		assert.Equal(t, "b", explain.Indexes[0].Name)
+	})
+}
+
+func TestQPlanner_ThreeFieldCompound(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a", "b", "c"}}))
+
+	for i := range 200 {
+		doc := anyenc.MustParseJson(fmt.Sprintf(
+			`{"id":%d,"a":%d,"b":%d,"c":%d}`, i, i%5, i%4, i%3,
+		))
+		require.NoError(t, coll.Insert(ctx, doc))
+	}
+
+	t.Run("all three fields", func(t *testing.T) {
+		count, err := coll.Find(`{"a":1,"b":2,"c":0}`).Count(ctx)
+		require.NoError(t, err)
+		assert.True(t, count > 0)
+	})
+
+	t.Run("first two fields", func(t *testing.T) {
+		count, err := coll.Find(`{"a":1,"b":2}`).Count(ctx)
+		require.NoError(t, err)
+		assert.True(t, count > 0)
+	})
+
+	t.Run("first field only", func(t *testing.T) {
+		count, err := coll.Find(`{"a":1}`).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, 40, count) // 200/5
+	})
+
+	t.Run("skip middle field", func(t *testing.T) {
+		count, err := coll.Find(`{"a":1,"c":0}`).Count(ctx)
+		require.NoError(t, err)
+		assert.True(t, count > 0)
+	})
+}
+
+func TestQPlanner_FilterAndSortSameIndex(t *testing.T) {
+	coll := setupTestCollection(t, 200, quarrydb.IndexInfo{Fields: []string{"a"}})
+
+	t.Run("filter and sort on same field", func(t *testing.T) {
+		vals := collectField(t, coll.Find(`{"a":{"$gte":3,"$lte":7}}`).Sort("a"), "a")
+		assert.True(t, len(vals) > 0)
+		for i := 1; i < len(vals); i++ {
+			assert.True(t, vals[i-1] <= vals[i])
+		}
+
+		explain, err := coll.Find(`{"a":{"$gte":3,"$lte":7}}`).Sort("a").Explain(ctx)
+		require.NoError(t, err)
+		// Should use index for both filter and sort — no SortIter, which
+		// renders as "-> Sort" (or "-> TopK(n)" when a Limit bounds it).
+		assert.NotContains(t, explain.Sql, "-> Sort", explain.Sql)
+		assert.NotContains(t, explain.Sql, "TopK", explain.Sql)
+	})
+}
+
+func TestQPlanner_OrFilter(t *testing.T) {
+	coll := setupTestCollection(t, 100, quarrydb.IndexInfo{Fields: []string{"a"}})
+
+	count, err := coll.Find(`{"$or":[{"a":1},{"a":2}]}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 20, count)
+}
+
+func TestQPlanner_NestedFieldIndex(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"meta.score"}}))
+
+	for i := range 50 {
+		doc := anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"meta":{"score":%d}}`, i, i*10))
+		require.NoError(t, coll.Insert(ctx, doc))
+	}
+
+	count, err := coll.Find(`{"meta.score":{"$gte":200,"$lt":400}}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 20, count) // scores 200-390
+}
+
+func TestQPlanner_EmptyResult(t *testing.T) {
+	coll := setupTestCollection(t, 50, quarrydb.IndexInfo{Fields: []string{"a"}})
+
+	t.Run("no match with index", func(t *testing.T) {
+		count, err := coll.Find(`{"a": 99}`).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, 0, count)
+	})
+
+	t.Run("no match with sort", func(t *testing.T) {
+		docs := collectDocs(t, coll.Find(`{"a": 99}`).Sort("a"))
+		assert.Len(t, docs, 0)
+	})
+}
+
+func TestQPlanner_SortById(t *testing.T) {
+	coll := setupTestCollection(t, 50)
+
+	t.Run("sort by id ascending", func(t *testing.T) {
+		vals := collectField(t, coll.Find(nil).Sort("id"), "id")
+		require.Len(t, vals, 50)
+		// IDs are integers stored as anyenc values; string comparison works
+		// for same-length numbers but not mixed lengths. Verify count only.
+		assert.Len(t, vals, 50)
+
+		explain, err := coll.Find(nil).Sort("id").Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "FullScan")
+	})
+
+	t.Run("sort by id descending", func(t *testing.T) {
+		vals := collectField(t, coll.Find(nil).Sort("-id"), "id")
+		require.Len(t, vals, 50)
+
+		explain, err := coll.Find(nil).Sort("-id").Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "FullScan")
+	})
+}
+
+func TestQPlanner_DeleteWithIndex(t *testing.T) {
+	coll := setupTestCollection(t, 100, quarrydb.IndexInfo{Fields: []string{"a"}})
+
+	res, err := coll.Find(`{"a": 5}`).Delete(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 10, res.Modified)
+
+	count, err := coll.Find(`{"a": 5}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 0, count)
+
+	count, err = coll.Find(nil).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 90, count)
+}
+
+func TestQPlanner_UpdateWithIndex(t *testing.T) {
+	coll := setupTestCollection(t, 100, quarrydb.IndexInfo{Fields: []string{"a"}})
+
+	res, err := coll.Find(`{"a": 5}`).Update(ctx, `{"$set":{"a":50}}`)
+	require.NoError(t, err)
+	assert.Equal(t, 10, res.Matched)
+	assert.Equal(t, 10, res.Modified)
+
+	count, err := coll.Find(`{"a": 50}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 10, count)
+
+	count, err = coll.Find(`{"a": 5}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 0, count)
+}
+
+func TestQPlanner_IndexScanCoveringFilter(t *testing.T) {
+	// Compound index (a, b) with filter on b and sort by a.
+	// IndexScan(a,b) with IndexFilterIter should filter b from the key
+	// without fetching documents for non-matching entries.
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a", "b"}}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"b"}}))
+
+	for i := range 1000 {
+		doc := anyenc.MustParseJson(fmt.Sprintf(
+			`{"id":%d,"a":%d,"b":%d}`, i, i%100, i%50,
+		))
+		require.NoError(t, coll.Insert(ctx, doc))
+	}
+
+	t.Run("covering filter correctness", func(t *testing.T) {
+		// Force IndexScan(a,b) with covering filter via IndexHint
+		q := coll.Find(`{"b": 25}`).Sort("a").IndexHint(
+			quarrydb.IndexHint{IndexName: "a,b", Boost: 1000000},
+		)
+		vals := collectField(t, q, "b")
+		assert.Equal(t, 20, len(vals)) // 1000/50
+		for _, v := range vals {
+			assert.Equal(t, "25", v)
+		}
+	})
+
+	t.Run("covering filter sorted order", func(t *testing.T) {
+		q := coll.Find(`{"b": 25}`).Sort("a").IndexHint(
+			quarrydb.IndexHint{IndexName: "a,b", Boost: 1000000},
+		)
+		aVals := collectField(t, q, "a")
+		for i := 1; i < len(aVals); i++ {
+			prev, _ := strconv.Atoi(aVals[i-1])
+			cur, _ := strconv.Atoi(aVals[i])
+			assert.True(t, prev <= cur, "not sorted: a[%d]=%d > a[%d]=%d", i-1, prev, i, cur)
+		}
+	})
+
+	t.Run("covering filter with limit", func(t *testing.T) {
+		q := coll.Find(`{"b": 25}`).Sort("a").Limit(5).IndexHint(
+			quarrydb.IndexHint{IndexName: "a,b", Boost: 1000000},
+		)
+		vals := collectField(t, q, "b")
+		assert.Equal(t, 5, len(vals))
+		for _, v := range vals {
+			assert.Equal(t, "25", v)
+		}
+	})
+
+	t.Run("same results as default plan", func(t *testing.T) {
+		// Default plan (IndexSeek(b) + Sort) and forced plan should return same results
+		defaultDocs := collectDocs(t, coll.Find(`{"b": 25}`).Sort("a"))
+		forcedDocs := collectDocs(t, coll.Find(`{"b": 25}`).Sort("a").IndexHint(
+			quarrydb.IndexHint{IndexName: "a,b", Boost: 1000000},
+		))
+		assert.Equal(t, defaultDocs, forcedDocs)
+	})
+
+	t.Run("explain shows IndexFilter", func(t *testing.T) {
+		explain, err := coll.Find(`{"b": 25}`).Sort("a").IndexHint(
+			quarrydb.IndexHint{IndexName: "a,b", Boost: 1000000},
+		).Explain(ctx)
+		require.NoError(t, err)
+		t.Log("Plan:", explain.Sql)
+		assert.Contains(t, explain.Sql, "IndexFilter")
+	})
+}
+
+func TestQPlanner_IdSortOffsetSkip(t *testing.T) {
+	coll := setupTestCollection(t, 200)
+
+	// Collect all IDs sorted ascending for reference.
+	allAsc := collectField(t, coll.Find(nil).Sort("id"), "id")
+	require.Equal(t, 200, len(allAsc))
+	// Collect all IDs sorted descending for reference.
+	allDesc := collectField(t, coll.Find(nil).Sort("-id"), "id")
+	require.Equal(t, 200, len(allDesc))
+
+	t.Run("forward offset+limit", func(t *testing.T) {
+		got := collectField(t, coll.Find(nil).Sort("id").Limit(10).Offset(50), "id")
+		require.Equal(t, allAsc[50:60], got)
+	})
+
+	t.Run("reverse offset+limit", func(t *testing.T) {
+		got := collectField(t, coll.Find(nil).Sort("-id").Limit(10).Offset(50), "id")
+		require.Equal(t, allDesc[50:60], got)
+	})
+
+	t.Run("offset past end", func(t *testing.T) {
+		got := collectField(t, coll.Find(nil).Sort("id").Limit(10).Offset(300), "id")
+		require.Empty(t, got)
+	})
+
+	t.Run("offset near end partial results", func(t *testing.T) {
+		got := collectField(t, coll.Find(nil).Sort("id").Limit(10).Offset(195), "id")
+		require.Equal(t, allAsc[195:200], got)
+	})
+
+	t.Run("filter+offset uses slow path correctly", func(t *testing.T) {
+		// With a filter, offset must not be batch-skipped.
+		allFiltered := collectField(t, coll.Find(`{"a": 3}`).Sort("id"), "id")
+		got := collectField(t, coll.Find(`{"a": 3}`).Sort("id").Limit(5).Offset(5), "id")
+		require.Equal(t, allFiltered[5:10], got)
+	})
+
+	t.Run("explain shows skip", func(t *testing.T) {
+		explain, err := coll.Find(nil).Sort("id").Limit(10).Offset(100).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "skip=100")
+	})
+
+	t.Run("explain no skip with filter", func(t *testing.T) {
+		explain, err := coll.Find(`{"a": 3}`).Sort("id").Limit(10).Offset(100).Explain(ctx)
+		require.NoError(t, err)
+		assert.NotContains(t, explain.Sql, "skip=")
+	})
+}
+
+// --- from pipeline_perf_test.go ---
+
+func TestProfile_IndexedSortPipeline(t *testing.T) {
+	ctx := context.Background()
+	quarrydb.EnablePipelinePerfCounters(true)
+	t.Cleanup(func() { quarrydb.EnablePipelinePerfCounters(false) })
+	db := newFixture(t)
+
+	coll, err := db.CreateCollection(ctx, "golden")
+	require.NoError(t, err)
+
+	// Build a representative dataset and indexes used by sort benchmarks.
+	a := &anyenc.Arena{}
+	batch := make([]*anyenc.Value, 0, 1000)
+	for i := range 100000 {
+		doc := a.NewObject()
+		doc.Set("id", a.NewNumberInt(i))
+		doc.Set("a", a.NewNumberInt(i%100))
+		doc.Set("b", a.NewNumberInt((i/100)%50))
+		doc.Set("c", a.NewNumberInt((i/5000)%10))
+		doc.Set("val", a.NewNumberInt(i*7%1000))
+		doc.Set("email", a.NewString(fmt.Sprintf("user%d@test.com", i)))
+		batch = append(batch, doc)
+		if len(batch) == cap(batch) {
+			require.NoError(t, coll.Insert(ctx, batch...))
+			batch = batch[:0]
+			a.Reset()
+		}
+	}
+	if len(batch) > 0 {
+		require.NoError(t, coll.Insert(ctx, batch...))
+	}
+	require.NoError(t, coll.CreateIndex(ctx,
+		quarrydb.IndexInfo{Fields: []string{"a"}},
+		quarrydb.IndexInfo{Fields: []string{"b"}},
+		quarrydb.IndexInfo{Fields: []string{"c"}},
+		quarrydb.IndexInfo{Fields: []string{"a", "b"}},
+		quarrydb.IndexInfo{Fields: []string{"a", "-b"}},
+		quarrydb.IndexInfo{Fields: []string{"email"}, Unique: true},
+	))
+
+	type tc struct {
+		name string
+		q    quarrydb.Query
+	}
+	cases := []tc{
+		{"Sort/WithIdx", coll.Find(nil).Sort("a").Limit(100)},
+		{"Sort/DescWithIdx", coll.Find(nil).Sort("-a").Limit(100)},
+		{"FilterSort/SimpleIdx", coll.Find(`{"a":{"$gte":40,"$lte":60}}`).Sort("a").Limit(100)},
+		{"FilterSort/CompoundIdx", coll.Find(`{"a":50}`).Sort("b").Limit(100)},
+	}
+
+	for _, c := range cases {
+		quarrydb.ResetPipelinePerfCounters()
+		start := time.Now()
+		var docs int
+
+		// Run enough iterations to smooth noise, but keep test runtime acceptable.
+		for range 200 {
+			it, ierr := c.q.Iter(ctx)
+			require.NoError(t, ierr)
+			for it.Next() {
+				_, derr := it.Doc()
+				require.NoError(t, derr)
+				docs++
+			}
+			require.NoError(t, it.Close())
+		}
+		elapsed := time.Since(start)
+		s := quarrydb.SnapshotPipelinePerfCounters()
+		p := s.Planner
+
+		t.Logf("[%s] elapsed=%s docs=%d", c.name, elapsed, docs)
+		t.Logf("[%s] index: calls=%d yields=%d ns=%d", c.name, p.IndexNextCalls, p.IndexYields, p.IndexNextNs)
+		t.Logf("[%s] fetch: calls=%d yields=%d total_ns=%d lookup_ns=%d parse_ns=%d",
+			c.name, p.FetchNextCalls, p.FetchYields, p.FetchNextNs, p.FetchLookupNs, p.FetchParseNs)
+		t.Logf("[%s] filter: calls=%d yields=%d total_ns=%d eval_ns=%d",
+			c.name, p.FilterNextCalls, p.FilterYields, p.FilterNextNs, p.FilterEvalNs)
+		t.Logf("[%s] doc: calls=%d parsed_hits=%d fallbacks=%d fallback_seek_ns=%d fallback_parse_ns=%d",
+			c.name, s.DocCalls, s.DocParsedHits, s.DocFallbacks, s.DocFallbackSeekNs, s.DocFallbackParseNs)
+
+		require.Greater(t, s.DocCalls, uint64(0))
+	}
+}
+
+func setupBenchCollection(b *testing.B, n int, indexes ...quarrydb.IndexInfo) quarrydb.Collection {
+	b.Helper()
+	fx := newFixture(b)
+	coll, err := fx.CreateCollection(ctx, "bench")
+	require.NoError(b, err)
+	for _, idx := range indexes {
+		require.NoError(b, coll.EnsureIndex(ctx, idx))
+	}
+
+	batchSize := 500
+	for start := 0; start < n; start += batchSize {
+		end := start + batchSize
+		if end > n {
+			end = n
+		}
+		var docs []*anyenc.Value
+		for i := start; i < end; i++ {
+			docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(
+				`{"id":%d,"a":%d,"b":%d,"c":%d,"val":%d}`,
+				i, i%100, i%50, i%10, i*7%1000,
+			)))
+		}
+		require.NoError(b, coll.Insert(ctx, docs...))
+	}
+	return coll
+}
+
+func benchCount(b *testing.B, coll quarrydb.Collection, filter string) {
+	b.Helper()
+	ctx := context.Background()
+	b.ResetTimer()
+	for range b.N {
+		var q quarrydb.Query
+		if filter == "" {
+			q = coll.Find(nil)
+		} else {
+			q = coll.Find(filter)
+		}
+		_, err := q.Count(ctx)
+		if err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func benchIter(b *testing.B, q quarrydb.Query) {
+	b.Helper()
+	ctx := context.Background()
+	b.ResetTimer()
+	for range b.N {
+		iter, err := q.Iter(ctx)
+		if err != nil {
+			b.Fatal(err)
+		}
+		for iter.Next() {
+			if _, err := iter.Doc(); err != nil {
+				b.Fatal(err)
+			}
+		}
+		if err := iter.Err(); err != nil {
+			b.Fatal(err)
+		}
+		iter.Close()
+	}
+}
+
+// --- Fullscan vs Index Filter Benchmarks ---
+
+func BenchmarkFilter_FullScan_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000)
+	benchCount(b, coll, `{"a": 50}`)
+}
+
+func BenchmarkFilter_SingleIndex_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"a"}})
+	benchCount(b, coll, `{"a": 50}`)
+}
+
+func BenchmarkFilter_CompoundIndex_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"a", "b"}})
+	benchCount(b, coll, `{"a": 50, "b": 25}`)
+}
+
+func BenchmarkFilter_CompoundIndex_PrefixOnly_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"a", "b"}})
+	benchCount(b, coll, `{"a": 50}`)
+}
+
+// --- Range Filter ---
+
+func BenchmarkRangeFilter_FullScan_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000)
+	benchCount(b, coll, `{"a": {"$gte": 40, "$lte": 60}}`)
+}
+
+func BenchmarkRangeFilter_Index_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"a"}})
+	benchCount(b, coll, `{"a": {"$gte": 40, "$lte": 60}}`)
+}
+
+// --- Presence Filter ---
+
+// setupSparseBenchCollection adds n documents of which one in a hundred
+// carries "opt", half of those as an explicit null.
+func setupSparseBenchCollection(b *testing.B, n int, indexes ...quarrydb.IndexInfo) quarrydb.Collection {
+	b.Helper()
+	coll := setupBenchCollection(b, 0, indexes...)
+	var docs []*anyenc.Value
+	for i := range n {
+		doc := fmt.Sprintf(`{"id":%d,"a":%d}`, i, i%100)
+		switch i % 200 {
+		case 0:
+			doc = fmt.Sprintf(`{"id":%d,"a":%d,"opt":%d}`, i, i%100, i)
+		case 100:
+			doc = fmt.Sprintf(`{"id":%d,"a":%d,"opt":null}`, i, i%100)
+		}
+		docs = append(docs, anyenc.MustParseJson(doc))
+		if len(docs) == 500 || i == n-1 {
+			require.NoError(b, coll.Insert(ctx, docs...))
+			docs = docs[:0]
+		}
+	}
+	return coll
+}
+
+func BenchmarkExists_FullScan_10k(b *testing.B) {
+	coll := setupSparseBenchCollection(b, 10000)
+	benchIter(b, coll.Find(`{"opt": {"$exists": true}}`))
+}
+
+func BenchmarkExists_SparseIndex_10k(b *testing.B) {
+	coll := setupSparseBenchCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"opt"}, Sparse: true})
+	benchIter(b, coll.Find(`{"opt": {"$exists": true}}`))
+}
+
+func BenchmarkExistsCount_FullScan_10k(b *testing.B) {
+	coll := setupSparseBenchCollection(b, 10000)
+	benchCount(b, coll, `{"opt": {"$exists": true}}`)
+}
+
+func BenchmarkExistsCount_SparseIndex_10k(b *testing.B) {
+	coll := setupSparseBenchCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"opt"}, Sparse: true})
+	benchCount(b, coll, `{"opt": {"$exists": true}}`)
+}
+
+// --- Sort Benchmarks ---
+
+func BenchmarkSort_FullScan_1k(b *testing.B) {
+	coll := setupBenchCollection(b, 1000)
+	benchIter(b, coll.Find(nil).Sort("a"))
+}
+
+func BenchmarkSort_Index_1k(b *testing.B) {
+	coll := setupBenchCollection(b, 1000, quarrydb.IndexInfo{Fields: []string{"a"}})
+	benchIter(b, coll.Find(nil).Sort("a"))
+}
+
+func BenchmarkSort_FullScan_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000)
+	benchIter(b, coll.Find(nil).Sort("a"))
+}
+
+func BenchmarkSort_Index_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"a"}})
+	benchIter(b, coll.Find(nil).Sort("a"))
+}
+
+// --- Filter + Sort Combined ---
+
+func BenchmarkFilterSort_FullScan_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000)
+	benchIter(b, coll.Find(`{"a": {"$gte": 40, "$lte": 60}}`).Sort("a"))
+}
+
+func BenchmarkFilterSort_Index_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"a"}})
+	benchIter(b, coll.Find(`{"a": {"$gte": 40, "$lte": 60}}`).Sort("a"))
+}
+
+// --- Limit with Sort ---
+
+func BenchmarkSortLimit_FullScan_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000)
+	benchIter(b, coll.Find(nil).Sort("a").Limit(10))
+}
+
+func BenchmarkSortLimit_Index_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"a"}})
+	benchIter(b, coll.Find(nil).Sort("a").Limit(10))
+}
+
+// --- Two Indexes: Filter + CoverFilter ---
+
+func BenchmarkTwoIndexFilter_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000,
+		quarrydb.IndexInfo{Fields: []string{"a"}},
+		quarrydb.IndexInfo{Fields: []string{"c"}},
+	)
+	benchCount(b, coll, `{"a": 50, "c": 5}`)
+}
+
+func BenchmarkOneIndexFilter_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000,
+		quarrydb.IndexInfo{Fields: []string{"a"}},
+	)
+	benchCount(b, coll, `{"a": 50, "c": 5}`)
+}
+
+// --- Unique Index Cover Lookup ---
+
+func BenchmarkUniqueLookup_10k(b *testing.B) {
+	fx := newFixture(b)
+	coll, _ := fx.CreateCollection(ctx, "bench")
+	coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"email"}, Unique: true})
+	var docs []*anyenc.Value
+	for i := range 10000 {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"email":"user%d@test.com"}`, i, i)))
+	}
+	require.NoError(b, coll.Insert(ctx, docs...))
+
+	b.ResetTimer()
+	for range b.N {
+		_, err := coll.Find(`{"email":"user5000@test.com"}`).Count(ctx)
+		if err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkFullScanLookup_10k(b *testing.B) {
+	fx := newFixture(b)
+	coll, _ := fx.CreateCollection(ctx, "bench")
+	var docs []*anyenc.Value
+	for i := range 10000 {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"email":"user%d@test.com"}`, i, i)))
+	}
+	require.NoError(b, coll.Insert(ctx, docs...))
+
+	b.ResetTimer()
+	for range b.N {
+		_, err := coll.Find(`{"email":"user5000@test.com"}`).Count(ctx)
+		if err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+// --- Unique vs Non-Unique Index Benchmarks ---
+
+// setupBenchUniqueCollection creates a collection with n documents having unique "uid" field.
+func setupBenchUniqueCollection(b *testing.B, n int, indexes ...quarrydb.IndexInfo) quarrydb.Collection {
+	b.Helper()
+	fx := newFixture(b)
+	coll, err := fx.CreateCollection(ctx, "bench")
+	require.NoError(b, err)
+	for _, idx := range indexes {
+		require.NoError(b, coll.EnsureIndex(ctx, idx))
+	}
+
+	batchSize := 500
+	for start := 0; start < n; start += batchSize {
+		end := start + batchSize
+		if end > n {
+			end = n
+		}
+		var docs []*anyenc.Value
+		for i := start; i < end; i++ {
+			docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(
+				`{"id":%d,"uid":%d,"val":%d}`,
+				i, i, i*7%1000,
+			)))
+		}
+		require.NoError(b, coll.Insert(ctx, docs...))
+	}
+	return coll
+}
+
+func BenchmarkFind_UniqueIndex_10k(b *testing.B) {
+	coll := setupBenchUniqueCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"uid"}, Unique: true})
+	b.ResetTimer()
+	for range b.N {
+		_, err := coll.Find(`{"uid": 5000}`).Count(ctx)
+		if err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkFind_NonUniqueIndex_10k(b *testing.B) {
+	coll := setupBenchUniqueCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"uid"}})
+	b.ResetTimer()
+	for range b.N {
+		_, err := coll.Find(`{"uid": 5000}`).Count(ctx)
+		if err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkInsert_NoIndex_1k(b *testing.B) {
+	fx := newFixture(b)
+	docs := make([]*anyenc.Value, 1000)
+	for i := range 1000 {
+		docs[i] = anyenc.MustParseJson(fmt.Sprintf(`{"id":"i_%d","uid":%d,"val":%d}`, i, i, i*7%1000))
+	}
+	b.ResetTimer()
+	for n := range b.N {
+		b.StopTimer()
+		name := fmt.Sprintf("bench_%d", n)
+		coll, err := fx.CreateCollection(ctx, name)
+		require.NoError(b, err)
+		b.StartTimer()
+		require.NoError(b, coll.Insert(ctx, docs...))
+	}
+}
+
+func BenchmarkInsert_UniqueIndex_1k(b *testing.B) {
+	fx := newFixture(b)
+	docs := make([]*anyenc.Value, 1000)
+	for i := range 1000 {
+		docs[i] = anyenc.MustParseJson(fmt.Sprintf(`{"id":"i_%d","uid":%d,"val":%d}`, i, i, i*7%1000))
+	}
+	b.ResetTimer()
+	for n := range b.N {
+		b.StopTimer()
+		name := fmt.Sprintf("bench_%d", n)
+		coll, err := fx.CreateCollection(ctx, name)
+		require.NoError(b, err)
+		require.NoError(b, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"uid"}, Unique: true}))
+		b.StartTimer()
+		require.NoError(b, coll.Insert(ctx, docs...))
+	}
+}
+
+func BenchmarkInsert_NonUniqueIndex_1k(b *testing.B) {
+	fx := newFixture(b)
+	docs := make([]*anyenc.Value, 1000)
+	for i := range 1000 {
+		docs[i] = anyenc.MustParseJson(fmt.Sprintf(`{"id":"i_%d","uid":%d,"val":%d}`, i, i, i*7%1000))
+	}
+	b.ResetTimer()
+	for n := range b.N {
+		b.StopTimer()
+		name := fmt.Sprintf("bench_%d", n)
+		coll, err := fx.CreateCollection(ctx, name)
+		require.NoError(b, err)
+		require.NoError(b, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"uid"}}))
+		b.StartTimer()
+		require.NoError(b, coll.Insert(ctx, docs...))
+	}
+}
+
+func BenchmarkUpdate_UniqueIndex_1k(b *testing.B) {
+	coll := setupBenchUniqueCollection(b, 1000, quarrydb.IndexInfo{Fields: []string{"uid"}, Unique: true})
+	b.ResetTimer()
+	for n := range b.N {
+		_, err := coll.Find(`{"uid": {"$lt": 100}}`).Update(ctx, fmt.Sprintf(`{"$set":{"val":%d}}`, n))
+		if err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkUpdate_NonUniqueIndex_1k(b *testing.B) {
+	coll := setupBenchUniqueCollection(b, 1000, quarrydb.IndexInfo{Fields: []string{"uid"}})
+	b.ResetTimer()
+	for n := range b.N {
+		_, err := coll.Find(`{"uid": {"$lt": 100}}`).Update(ctx, fmt.Sprintf(`{"$set":{"val":%d}}`, n))
+		if err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+// --- Selectivity: High vs Low ---
+
+func BenchmarkHighSelectivity_Index_10k(b *testing.B) {
+	// a%100 → 100 docs match (1% selectivity)
+	coll := setupBenchCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"a"}})
+	benchCount(b, coll, `{"a": 50}`)
+}
+
+func BenchmarkLowSelectivity_Index_10k(b *testing.B) {
+	// c%10 → 1000 docs match (10% selectivity)
+	coll := setupBenchCollection(b, 10000, quarrydb.IndexInfo{Fields: []string{"c"}})
+	benchCount(b, coll, `{"c": 5}`)
+}
+
+func BenchmarkLowSelectivity_FullScan_10k(b *testing.B) {
+	coll := setupBenchCollection(b, 10000)
+	benchCount(b, coll, `{"c": 5}`)
+}
+
+// --- FilterSort/SortNonPrefix: IndexSeek(b)+Sort vs IndexScan(a,b) with covering filter ---
+
+func BenchmarkFilterSort_SortNonPrefix_500k(b *testing.B) {
+	// Setup: 500k docs, compound index (a, b), single-field index (b).
+	// Query: Find({"b": 25}).Sort("a")
+	// b = i%50, so ~10k docs match (2% selectivity).
+	n := 500000
+	coll := setupBenchCollection(b, n,
+		quarrydb.IndexInfo{Fields: []string{"a", "b"}},
+		quarrydb.IndexInfo{Fields: []string{"b"}},
+	)
+
+	// Sub-benchmarks: default plan vs forced IndexScan with covering filter
+	b.Run("Default", func(b *testing.B) {
+		// CBO picks: IndexSeek(b) + Sort
+		benchIter(b, coll.Find(`{"b": 25}`).Sort("a"))
+	})
+
+	b.Run("IndexScan_CoverFilter", func(b *testing.B) {
+		// Force: IndexScan(a,b) with covering filter on b
+		benchIter(b, coll.Find(`{"b": 25}`).Sort("a").IndexHint(
+			quarrydb.IndexHint{IndexName: "a,b", Boost: 1000000},
+		))
+	})
+}
+
+func BenchmarkFilterSort_SortNonPrefix_10k(b *testing.B) {
+	// Smaller dataset for quick iteration
+	coll := setupBenchCollection(b, 10000,
+		quarrydb.IndexInfo{Fields: []string{"a", "b"}},
+		quarrydb.IndexInfo{Fields: []string{"b"}},
+	)
+
+	b.Run("Default", func(b *testing.B) {
+		benchIter(b, coll.Find(`{"b": 25}`).Sort("a"))
+	})
+
+	b.Run("IndexScan_CoverFilter", func(b *testing.B) {
+		benchIter(b, coll.Find(`{"b": 25}`).Sort("a").IndexHint(
+			quarrydb.IndexHint{IndexName: "a,b", Boost: 1000000},
+		))
+	})
+}
+
+func BenchmarkFilterSort_SortNonPrefix_Limit_500k(b *testing.B) {
+	// LIMIT query: Find({"b": 25}).Sort("a").Limit(10) with 500k docs.
+	// This is where covering filter + sorted index scan should shine:
+	// scan ~500 index entries to find 10 matches vs fetch+sort 10k docs.
+	n := 500000
+	coll := setupBenchCollection(b, n,
+		quarrydb.IndexInfo{Fields: []string{"a", "b"}},
+		quarrydb.IndexInfo{Fields: []string{"b"}},
+	)
+
+	b.Run("Default", func(b *testing.B) {
+		benchIter(b, coll.Find(`{"b": 25}`).Sort("a").Limit(10))
+	})
+
+	b.Run("IndexScan_CoverFilter", func(b *testing.B) {
+		benchIter(b, coll.Find(`{"b": 25}`).Sort("a").Limit(10).IndexHint(
+			quarrydb.IndexHint{IndexName: "a,b", Boost: 1000000},
+		))
+	})
+}
+
+// ── Planner-CBO audit (act-19/20/21/22/23/24) ──
+// act-19: $in multi-bound IndexScan Explain output and per-bound seek cost.
+func TestIndex_Planner_InOperator_MultipleBounds(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+
+	for i := range 100 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d}`, i, i))))
+	}
+
+	explain, err := coll.Find(`{"a":{"$in":[5,10,15,20]}}`).Explain(ctx)
+	require.NoError(t, err)
+	t.Log("Plan:", explain.Sql)
+	t.Log("Rich:\n", explain.Plan)
+
+	// Exactly 4 distinct fixed point bounds, one B-tree seek per value.
+	assert.Equal(t,
+		"IndexScan(a)[bounds=Bounds{['5','5'],['10','10'],['15','15'],['20','20']}] -> Fetch -> Filter -> Dedup(canonical)",
+		explain.Sql)
+	assert.NotContains(t, explain.Sql, "FullScan")
+	// 4 seeks in the cost breakdown.
+	assert.Contains(t, explain.Plan, "4×seek")
+
+	// Correctness: exactly 4 docs, one per $in value, ascending scan order.
+	count, err := coll.Find(`{"a":{"$in":[5,10,15,20]}}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 4, count)
+	assert.Equal(t, []string{"5", "10", "15", "20"},
+		collectField(t, coll.Find(`{"a":{"$in":[5,10,15,20]}}`), "a"))
+}
+
+// act-20: Compound index equality-prefix + descending sort on the non-prefix
+// field uses a reverse index scan, with no in-memory Sort.
+func TestIndex_Planner_CompoundEqualityPrefix_ReverseSort(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"c", "a"}}))
+
+	for i := range 100 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"c":%d,"a":%d}`, i, i%10, i))))
+	}
+
+	explain, err := coll.Find(`{"c":5}`).Sort("-a").Explain(ctx)
+	require.NoError(t, err)
+	t.Log("Plan:", explain.Sql)
+
+	assert.Contains(t, explain.Sql, "IndexScan(c,a)")
+	assert.Contains(t, explain.Sql, "(reverse)")
+	assert.Contains(t, explain.Sql, "[bounds=Bounds{['5','5']}]")
+	assert.NotContains(t, explain.Sql, "-> Sort")
+
+	// All c==5, a strictly descending.
+	cVals := collectField(t, coll.Find(`{"c":5}`).Sort("-a"), "c")
+	aVals := collectField(t, coll.Find(`{"c":5}`).Sort("-a"), "a")
+	require.Len(t, aVals, 10)
+	for _, cv := range cVals {
+		assert.Equal(t, "5", cv)
+	}
+	for i := 1; i < len(aVals); i++ {
+		prev, _ := strconv.Atoi(aVals[i-1])
+		cur, _ := strconv.Atoi(aVals[i])
+		assert.Greater(t, prev, cur, "a not strictly descending at %d", i)
+	}
+	assert.Equal(t, []string{"95", "85", "75", "65", "55", "45", "35", "25", "15", "5"}, aVals)
+}
+
+// act-21: No-filter no-sort query with usable indexes present still chooses FullScan.
+func TestIndex_Planner_NoFilterNoSort_WithIndexesUsesFullScan(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"b"}}))
+
+	for i := range 50 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d,"b":%d}`, i, i%10, i%7))))
+	}
+
+	explain, err := coll.Find(nil).Explain(ctx)
+	require.NoError(t, err)
+	t.Log("Plan:", explain.Sql)
+
+	assert.Contains(t, explain.Sql, "FullScan")
+	assert.NotContains(t, explain.Sql, "IndexScan")
+
+	// Both indexes reported, none used.
+	assert.Len(t, explain.Indexes, 2)
+	for _, idx := range explain.Indexes {
+		assert.False(t, idx.Used, "index %s should not be used", idx.Name)
+	}
+
+	count, err := coll.Find(nil).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 50, count)
+}
+
+// act-22: IndexHint on an index with neither bounds nor sort coverage is a silent no-op.
+func TestIndex_Planner_HintOnUnusableIndex_IsNoOp(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"b"}}))
+
+	for i := range 100 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d,"b":%d}`, i, i%10, i%7))))
+	}
+
+	explain, err := coll.Find(`{"a":5}`).
+		IndexHint(quarrydb.IndexHint{IndexName: "b", Boost: 1000000}).
+		Explain(ctx)
+	require.NoError(t, err)
+	t.Log("Plan:", explain.Sql)
+
+	// The hint on the unusable (b) index cannot conjure a candidate; (a) is used.
+	assert.Contains(t, explain.Sql, "IndexScan(a)")
+	assert.NotContains(t, explain.Sql, "IndexScan(b)")
+	require.NotEmpty(t, explain.Indexes)
+	assert.Equal(t, "a", explain.Indexes[0].Name)
+	assert.True(t, explain.Indexes[0].Used)
+
+	countHinted, err := coll.Find(`{"a":5}`).
+		IndexHint(quarrydb.IndexHint{IndexName: "b", Boost: 1000000}).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 10, countHinted)
+	countPlain, err := coll.Find(`{"a":5}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 10, countPlain)
+}
+
+// act-23: Partial-prefix query on a UNIQUE compound index uses range IndexScan,
+// not the CoverLookup point-lookup path.
+func TestIndex_Planner_UniqueCompound_PrefixUsesRangeScan(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a", "b"}, Unique: true}))
+
+	// Distinct (a,b) pairs: a=i%10, b=i -> 100 distinct pairs.
+	for i := range 100 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d,"b":%d}`, i, i%10, i))))
+	}
+
+	// Prefix-only: not a point lookup -> range IndexScan, returns all 10.
+	explainPrefix, err := coll.Find(`{"a":5}`).Explain(ctx)
+	require.NoError(t, err)
+	t.Log("Prefix plan:", explainPrefix.Sql)
+	assert.Contains(t, explainPrefix.Sql, "IndexScan(a,b)")
+	assert.NotContains(t, explainPrefix.Sql, "CoverLookup")
+
+	countPrefix, err := coll.Find(`{"a":5}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 10, countPrefix)
+
+	// Full equality -> CoverLookup point lookup, returns 1.
+	explainFull, err := coll.Find(`{"a":5,"b":5}`).Explain(ctx)
+	require.NoError(t, err)
+	t.Log("Full plan:", explainFull.Sql)
+	assert.Contains(t, explainFull.Sql, "CoverLookup(a,b)")
+
+	countFull, err := coll.Find(`{"a":5,"b":5}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 1, countFull)
+}
+
+// act-24: FullScan with no-sort + small limit uses the early-termination scan
+// estimate; the index seek gets the same credit, and on a 50% range its five
+// fetches price below the scan's ten reads.
+func TestIndex_Planner_FullScanLimit_EarlyTerminationCost(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+
+	for i := range 2000 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d}`, i, i%100))))
+	}
+
+	explain, err := coll.Find(`{"a":{"$gte":50}}`).Limit(5).Explain(ctx)
+	require.NoError(t, err)
+	t.Log("Plan:", explain.Sql)
+	t.Log("Rich:\n", explain.Plan)
+
+	assert.Equal(t, "IndexScan(a)[bounds=Bounds{['50','<string>')}] -> Fetch -> Filter -> Dedup(canonical) -> Limit(5)", explain.Sql)
+	assert.Contains(t, explain.Plan, "FullScan                  cost=35.1       est_rows=10", "ten reads find five matches at 50%%")
+	assert.Contains(t, explain.Plan, "IndexSeek(a)              cost=18.0       est_rows=5", "five fetches, not the thousand in range")
+
+	// Correctness: exactly 5 docs in the window.
+	docs := collectDocs(t, coll.Find(`{"a":{"$gte":50}}`).Limit(5))
+	assert.Len(t, docs, 5)
+}
+
+// setupBenchRangeDesc creates a collection with n docs carrying unique string
+// pks ("docNNNNNNNN"), the shape of the descending-range over-scan report:
+// with the End bound dropped, Find(id>lo AND id<hi).Sort("-id").Limit(k)
+// started the reverse cursor at the LAST key and filter-discarded every row
+// above hi — O(rows above hi) instead of O(k).
+func setupBenchRangeDesc(b *testing.B, n int) quarrydb.Collection {
+	b.Helper()
+	fx := newFixture(b)
+	coll, err := fx.CreateCollection(ctx, "rangedesc")
+	require.NoError(b, err)
+	docs := make([]*anyenc.Value, 0, 1000)
+	for i := 0; i < n; i++ {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":"doc%08d"}`, i)))
+		if len(docs) == 1000 {
+			require.NoError(b, coll.Insert(ctx, docs...))
+			docs = docs[:0]
+		}
+	}
+	if len(docs) > 0 {
+		require.NoError(b, coll.Insert(ctx, docs...))
+	}
+	return coll
+}
+
+// BenchmarkRangeDescLimit_200k: descending two-sided pk range with a limit,
+// near the bottom and near the top of the keyspace. With tight idBounds the
+// two are equivalent (seek to hi, walk k rows); with the End dropped the
+// near-bottom case scanned ~the whole collection per query.
+func BenchmarkRangeDescLimit_200k(b *testing.B) {
+	coll := setupBenchRangeDesc(b, 200_000)
+	run := func(b *testing.B, filter string) {
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			it, err := coll.Find(filter).Sort("-id").Limit(10).Iter(ctx)
+			require.NoError(b, err)
+			n := 0
+			for it.Next() {
+				n++
+			}
+			require.NoError(b, it.Err())
+			require.NoError(b, it.Close())
+			if n != 10 {
+				b.Fatalf("expected 10 rows, got %d", n)
+			}
+		}
+	}
+	b.Run("near_bottom", func(b *testing.B) {
+		run(b, `{"id":{"$gt":"doc00000100","$lt":"doc00001000"}}`)
+	})
+	b.Run("near_top", func(b *testing.B) {
+		run(b, `{"id":{"$gt":"doc00198000","$lt":"doc00199000"}}`)
+	})
+	b.Run("forward_count", func(b *testing.B) {
+		// Forward no-limit overrun: Count(lo<id<hi) must stop at hi.
+		b.ReportAllocs()
+		for i := 0; i < b.N; i++ {
+			n, err := coll.Find(`{"id":{"$gt":"doc00000100","$lt":"doc00001000"}}`).Count(ctx)
+			require.NoError(b, err)
+			if n != 899 {
+				b.Fatalf("expected 899, got %d", n)
+			}
+		}
+	})
+}
+
+// A cost tie resolves on the index name, not on the order the collection lists
+// its indexes in — creation order when live (EnsureIndex appends), catalog key
+// order after a reopen — so every session picks the same plan.
+func TestPlanner_PlanStableAcrossReopen(t *testing.T) {
+	skipIfInMemory(t, "the database is closed and reopened")
+	tmpDir, err := os.MkdirTemp("", "plan-order-*")
+	require.NoError(t, err)
+	defer os.RemoveAll(tmpDir)
+
+	fx1 := newFixturePath(t, tmpDir)
+	coll, err := fx1.CreateCollection(ctx, "objects")
+	require.NoError(t, err)
+	for _, name := range []string{"zzz", "mmm", "aaa"} {
+		require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: name, Fields: []string{name}}))
+	}
+	// Identical cardinality on every indexed field => a genuine cost tie.
+	for i := range 100 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(
+			fmt.Sprintf(`{"id":%d,"zzz":%d,"mmm":%d,"aaa":%d}`, i, i%10, i%10, i%10))))
+	}
+
+	const tiedCond = `{"zzz":1,"mmm":1,"aaa":1}`
+	freshNames := plannerIndexNames(coll)
+	freshExplain, err := coll.Find(tiedCond).Explain(ctx)
+	require.NoError(t, err)
+	freshCosts := map[string]float64{}
+	for _, ie := range freshExplain.Indexes {
+		freshCosts[ie.Name] = ie.Cost
+	}
+	freshCount, err := coll.Find(tiedCond).Count(ctx)
+	require.NoError(t, err)
+	require.NoError(t, fx1.Close())
+
+	fx2 := newFixturePath(t, tmpDir)
+	coll2, err := fx2.OpenCollection(ctx, "objects")
+	require.NoError(t, err)
+	reopenedNames := plannerIndexNames(coll2)
+	reopenedExplain, err := coll2.Find(tiedCond).Explain(ctx)
+	require.NoError(t, err)
+	reopenedCount, err := coll2.Find(tiedCond).Count(ctx)
+	require.NoError(t, err)
+
+	// This test only means something if the three seeks genuinely tie: the
+	// name rung fires on an exact cost tie and nothing else. Assert it, so a
+	// cost-model change that separates the costs fails loudly instead of
+	// turning the test into a silent no-op.
+	require.Len(t, freshCosts, 3)
+	for name, cost := range freshCosts {
+		assert.Equalf(t, freshCosts["aaa"], cost,
+			"index %s must tie with the others for this test to exercise the tie-break", name)
+	}
+
+	// The two sessions see the indexes in different orders — creation order
+	// live, catalog (name) order after a reopen. That is the input the planner
+	// must not be sensitive to. Logged rather than asserted: normalizing the
+	// load order is a legitimate future fix, and it must not fail this test.
+	assert.ElementsMatch(t, freshNames, reopenedNames)
+	t.Logf("index order: live=%v reopened=%v", freshNames, reopenedNames)
+
+	assert.Equal(t, freshCount, reopenedCount, "row count must not depend on the session")
+	assert.Equal(t, plannerUsedIndex(t, freshExplain), plannerUsedIndex(t, reopenedExplain),
+		"a tied plan must resolve identically on a fresh and a reopened collection")
+	assert.Equal(t, "aaa", plannerUsedIndex(t, freshExplain),
+		"an exact cost tie resolves on the lowest index name")
+	// The whole explain output — chosen plan, costs and the candidate listing —
+	// is reproducible across sessions.
+	assert.Equal(t, freshExplain.Plan, reopenedExplain.Plan)
+}
+
+func plannerIndexNames(coll quarrydb.Collection) []string {
+	var names []string
+	for _, idx := range coll.GetIndexes() {
+		names = append(names, idx.Info().Name)
+	}
+	return names
+}
+
+func plannerUsedIndex(t *testing.T, explain quarrydb.Explain) string {
+	t.Helper()
+	var used []string
+	for _, ie := range explain.Indexes {
+		if ie.Used {
+			used = append(used, ie.Name)
+		}
+	}
+	return strings.Join(used, ",")
+}
+
+func plannerIndexUsed(explain quarrydb.Explain, name string) bool {
+	for _, ie := range explain.Indexes {
+		if ie.Used && ie.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// A presence scan is priced, not preferred: it walks and fetches every entry
+// of the sparse index, so it loses to a full scan once most documents carry
+// the field.
+func TestPlanner_PresenceScanCostedAgainstFullScan(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		every     int // one document in `every` lacks the field
+		wantIndex bool
+	}{
+		{"dense", 400, false},
+		{"rare", 0, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fx := newFixture(t)
+			coll, err := fx.CreateCollection(ctx, "c")
+			require.NoError(t, err)
+			require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "p", Fields: []string{"p"}, Sparse: true}))
+			want := 0
+			for i := range 400 {
+				doc := fmt.Sprintf(`{"id":%d,"p":%d}`, i, i)
+				if (tc.every == 0 && i%40 != 0) || (tc.every != 0 && i%tc.every == 1) {
+					doc = fmt.Sprintf(`{"id":%d}`, i)
+				} else {
+					want++
+				}
+				require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(doc)))
+			}
+			q := coll.Find(`{"p":{"$exists":true}}`)
+			explain, err := q.Explain(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantIndex, plannerIndexUsed(explain, "p"), explain.Sql)
+			cnt, err := q.Count(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, want, cnt)
+		})
+	}
+}
+
+// The presence predicate is priced from the sparse index's population
+// in the combined selectivity, so a LIMIT does not make a full scan look
+// cheaper than the index that holds exactly the matching documents.
+func TestPlanner_PresenceScanUnderLimit(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx,
+		quarrydb.IndexInfo{Name: "opt", Fields: []string{"opt"}, Sparse: true},
+		quarrydb.IndexInfo{Name: "n", Fields: []string{"n"}},
+	))
+	var want []int
+	for i := range 2000 {
+		d := fmt.Sprintf(`{"id":%d,"n":%d}`, i, i%100)
+		if i%100 == 0 {
+			d = fmt.Sprintf(`{"id":%d,"n":%d,"opt":%d}`, i, i%100, i)
+			want = append(want, i)
+		}
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(d)))
+	}
+	for _, q := range []quarrydb.Query{
+		coll.Find(`{"opt":{"$exists":true}}`).Limit(5),
+		coll.Find(`{"opt":{"$exists":true}}`).Sort("n").Limit(5),
+		coll.Find(`{"opt":{"$exists":true},"n":{"$lt":50}}`).Limit(5),
+	} {
+		ex, err := q.Explain(ctx)
+		require.NoError(t, err)
+		assert.True(t, plannerIndexUsed(ex, "opt"), ex.Plan)
+		assert.Len(t, collectIntField(t, q, "id"), 5)
+	}
+	assert.Equal(t, want, collectIntField(t, coll.Find(`{"opt":{"$exists":true}}`).Sort("id"), "id"))
+}
+
+// fillRange inserts n docs {"id":i,"a":i} into a fresh collection with an
+// index on the given field spec.
+func fillRange(t *testing.T, fx *fixture, name, indexField string, n int) quarrydb.Collection {
+	t.Helper()
+	coll, err := fx.CreateCollection(ctx, name)
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "a", Fields: []string{indexField}}))
+	docs := make([]*anyenc.Value, 0, n)
+	for i := 0; i < n; i++ {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d}`, i, i)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+	return coll
+}
+
+// planSelectivity reads the filter-wide selectivity Explain prints
+// ("Selectivity: 0.02 (…)").
+func planSelectivity(t *testing.T, plan string) float64 {
+	t.Helper()
+	for _, l := range strings.Split(plan, "\n") {
+		var sel float64
+		if _, err := fmt.Sscanf(strings.TrimSpace(l), "Selectivity: %f", &sel); err == nil {
+			return sel
+		}
+	}
+	t.Fatalf("no selectivity line in plan:\n%s", plan)
+	return 0
+}
+
+// candidateEstRows reads the est_rows Explain prints for the named candidate
+// ("1. IndexSeek(tags)  cost=… est_rows=808").
+func candidateEstRows(t *testing.T, plan, candidate string) float64 {
+	t.Helper()
+	for _, l := range strings.Split(plan, "\n") {
+		if !strings.Contains(l, candidate+" ") {
+			continue
+		}
+		if i := strings.Index(l, "est_rows="); i >= 0 {
+			var rows float64
+			if _, err := fmt.Sscanf(l[i:], "est_rows=%f", &rows); err == nil {
+				return rows
+			}
+		}
+	}
+	t.Fatalf("no candidate %s in plan:\n%s", candidate, plan)
+	return 0
+}
+
+// TestCBO_TightBounds_TwoSidedRange: the estimation channel rates a two-sided
+// range by BOTH ends — (lo,hi), not the (lo,+inf) that And.IndexBounds keeps
+// for the seek on an unproven index — so a ~2%-selective query is priced as
+// such.
+func TestCBO_TightBounds_TwoSidedRange(t *testing.T) {
+	fx := newFixture(t)
+
+	run := func(t *testing.T, coll quarrydb.Collection) {
+		// a in (2000,2100) → ~2% of 5000 docs, mid-keyspace. Index must win.
+		explain, err := coll.Find(`{"a":{"$gt":2000,"$lt":2100}}`).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "Index",
+			"mid-keyspace two-sided range must use the index, got: %s", explain.Sql)
+		// The coarse per-field estimate (the "Selectivity:" header) is the
+		// interpolated two-sided fraction, not (lo,+inf) and not the default.
+		assert.Less(t, planSelectivity(t, explain.Plan), 0.1,
+			"two-sided range selectivity must be rated by both ends:\n%s", explain.Plan)
+
+		// Broad two-sided range (~98%) must still favor the full scan.
+		explain, err = coll.Find(`{"a":{"$gt":50,"$lt":4950}}`).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "FullScan",
+			"broad two-sided range must stay on full scan, got: %s", explain.Sql)
+	}
+
+	t.Run("ascending index", func(t *testing.T) {
+		run(t, fillRange(t, fx, "asc", "a", 5000))
+	})
+	t.Run("descending index", func(t *testing.T) {
+		// Reverse-flagged fields are stored bit-inverted; the estimation
+		// bounds must be transformed into stored-key space before ranking,
+		// or the fraction clamps to ~0 and the fix silently goes inert.
+		run(t, fillRange(t, fx, "desc", "-a", 5000))
+	})
+}
+
+// TestQuery_PkContradiction_Unsat: a contradictory constraint on the primary
+// key provably matches nothing — pk values are scalars by construction (array
+// pks are rejected on write), so all four verbs short-circuit to zero.
+func TestQuery_PkContradiction_Unsat(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "pkunsat")
+	require.NoError(t, err)
+	require.NoError(t, coll.Insert(ctx,
+		anyenc.MustParseJson(`{"id":1,"a":1}`),
+		anyenc.MustParseJson(`{"id":6,"a":2}`),
+	))
+
+	for _, filter := range []string{
+		`{"id":{"$gt":5,"$lt":3}}`,
+		`{"$and":[{"id":1},{"id":2}]}`,
+		`{"id":{"$in":[1,2],"$gte":5}}`,
+	} {
+		t.Run(filter, func(t *testing.T) {
+			assertQueryCount(t, coll.Find(filter), 0)
+
+			it, err := coll.Find(filter).Iter(ctx)
+			require.NoError(t, err)
+			assert.False(t, it.Next(), "Iter must be empty")
+			require.NoError(t, it.Err())
+			require.NoError(t, it.Close())
+
+			res, err := coll.Find(filter).Update(ctx, `{"$set":{"a":9}}`)
+			require.NoError(t, err)
+			assert.Equal(t, 0, res.Matched)
+
+			dres, err := coll.Find(filter).Delete(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, 0, dres.Modified)
+
+			// Explain deliberately bypasses the short-circuit and still
+			// produces a plan for debugging.
+			explain, err := coll.Find(filter).Explain(ctx)
+			require.NoError(t, err)
+			assert.NotEmpty(t, explain.Sql)
+		})
+	}
+	assertCollCount(t, coll, 2)
+}
+
+// TestQuery_ArrayContradiction_MustMatch pins the soundness boundary of the
+// unsat short-circuit: a "contradictory" range on a NON-pk field still matches
+// array values element-wise ({a:[6,1]}: 6>5 via one element, 1<3 via another),
+// so it must NOT be short-circuited — on any verb, with or without an index.
+func TestQuery_ArrayContradiction_MustMatch(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "arrunsat")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "a", Fields: []string{"a"}}))
+	require.NoError(t, coll.Insert(ctx,
+		anyenc.MustParseJson(`{"id":1,"a":[6,1]}`),
+		anyenc.MustParseJson(`{"id":2,"a":4}`),
+	))
+
+	const filter = `{"a":{"$gt":5,"$lt":3}}`
+	hint := quarrydb.IndexHint{IndexName: "a", Boost: 1_000_000}
+
+	// Sanity: the filter really matches the array doc.
+	f := query.MustParseCondition(filter)
+	require.True(t, f.Ok(anyenc.MustParseJson(`{"a":[6,1]}`), nil))
+
+	for _, q := range []func() quarrydb.Query{
+		func() quarrydb.Query { return coll.Find(filter) },
+		func() quarrydb.Query { return coll.Find(filter).IndexHint(hint) },
+	} {
+		assertQueryCount(t, q(), 1)
+
+		it, err := q().Iter(ctx)
+		require.NoError(t, err)
+		n := 0
+		for it.Next() {
+			n++
+		}
+		require.NoError(t, it.Err())
+		require.NoError(t, it.Close())
+		assert.Equal(t, 1, n, "Iter must yield the array doc")
+
+		res, err := q().Update(ctx, `{"$set":{"touched":true}}`)
+		require.NoError(t, err)
+		assert.Equal(t, 1, res.Matched, "Update must match the array doc")
+	}
+
+	dres, err := coll.Find(filter).Delete(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 1, dres.Modified, "Delete must remove the array doc")
+	assertCollCount(t, coll, 1)
+}
+
+// TestCBO_TightBounds_AscAndDescIndexesOneField pins calculateSelectivity's
+// usedFields dedup when BOTH an ascending and a descending index cover the
+// same field: whichever index enumerates first, the two-sided range is rated
+// by both ends (each index's tight estimation bounds go through its own
+// reverse-flag transform).
+func TestCBO_TightBounds_AscAndDescIndexesOneField(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "ascdesc")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx,
+		quarrydb.IndexInfo{Name: "asc", Fields: []string{"a"}},
+		quarrydb.IndexInfo{Name: "desc", Fields: []string{"-a"}},
+	))
+	docs := make([]*anyenc.Value, 0, 5000)
+	for i := 0; i < 5000; i++ {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d}`, i, i)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+
+	explain, err := coll.Find(`{"a":{"$gt":2000,"$lt":2100}}`).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "Index", "plan: %s", explain.Sql)
+	assert.Less(t, planSelectivity(t, explain.Plan), 0.1,
+		"two-sided range selectivity must be interpolated regardless of index order:\n%s", explain.Plan)
+}
+
+// TestCBO_RangeInterpolation_DenseIndex exercises the end-to-end plan-time
+// B-tree page interpolation: on a DENSE index (every doc indexed), a selective
+// range is rated at its measured ~1% and uses the index, while a broad range
+// is rated broad and stays on a full scan — neither at the unmeasured
+// default, which would also pick the index.
+func TestCBO_RangeInterpolation_DenseIndex(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+
+	// 5000 docs with a = 0..4999 (uniform, dense index).
+	const n = 5000
+	docs := make([]*anyenc.Value, 0, n)
+	for i := 0; i < n; i++ {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d}`, i, i)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+
+	t.Run("selective range uses index", func(t *testing.T) {
+		// a < 50  → ~1% of the collection. Index must win.
+		explain, err := coll.Find(`{"a":{"$lt":50}}`).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "Index",
+			"selective range must use the index, got: %s", explain.Sql)
+		assert.Less(t, planSelectivity(t, explain.Plan), 0.05, "measured, not the default:\n%s", explain.Plan)
+	})
+
+	t.Run("selective high range uses index", func(t *testing.T) {
+		// a > 4950 → ~1% of the collection (one-sided $gt). Index must win.
+		explain, err := coll.Find(`{"a":{"$gt":4950}}`).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "Index",
+			"selective one-sided range must use the index, got: %s", explain.Sql)
+		assert.Less(t, planSelectivity(t, explain.Plan), 0.05, "measured, not the default:\n%s", explain.Plan)
+	})
+
+	t.Run("broad range stays full scan", func(t *testing.T) {
+		// a > 50 → ~99% of the collection. Random-fetching ~all docs via the index
+		// is far costlier than a sequential scan; full scan must win.
+		explain, err := coll.Find(`{"a":{"$gt":50}}`).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "FullScan",
+			"broad range must stay on full scan, got: %s", explain.Sql)
+	})
+}
+
+// TestCBO_RangeInterpolation_MultikeyIndex: a range over an ARRAY field is
+// priced from the interpolated entry fraction too. A multikey index holds one
+// entry per element, and the seek fetches once per in-range entry, so the
+// fraction times the entry count prices the seek exactly and bounds the
+// matched documents from above; the unmeasured default would price it at a
+// quarter of the collection.
+func TestCBO_RangeInterpolation_MultikeyIndex(t *testing.T) {
+	fx := newFixture(t)
+	const n = 5000
+
+	run := func(t *testing.T, coll quarrydb.Collection, index, selective, broad string, want int) {
+		explain, err := coll.Find(selective).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "IndexScan("+index+")",
+			"selective range over an array field must use the index, got: %s", explain.Sql)
+		assert.Less(t, planSelectivity(t, explain.Plan), 0.1,
+			"selectivity must be interpolated, not the default:\n%s", explain.Plan)
+		// One in-range element per matching doc: the seek's rows are the
+		// in-range entries, within interpolation error.
+		rows := candidateEstRows(t, explain.Plan, "IndexSeek("+index+")")
+		assert.Greater(t, rows, float64(want)/2, "est_rows far below the in-range entries:\n%s", explain.Plan)
+		assert.Less(t, rows, float64(want)*2, "est_rows far above the in-range entries:\n%s", explain.Plan)
+		count, err := coll.Find(selective).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, want, count)
+
+		explain, err = coll.Find(broad).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "FullScan",
+			"broad range over an array field must stay on full scan, got: %s", explain.Sql)
+	}
+
+	t.Run("top-level array", func(t *testing.T) {
+		coll, err := fx.CreateCollection(ctx, "tags")
+		require.NoError(t, err)
+		require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "tags", Fields: []string{"tags"}}))
+		docs := make([]*anyenc.Value, 0, n)
+		for i := 0; i < n; i++ {
+			// Three entries per doc over [0, 3n): the top 1.3% of entries
+			// belong to the 200 docs with i >= 4800.
+			docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"tags":[%d,%d,%d]}`, i, i, i+n, i+2*n)))
+		}
+		require.NoError(t, coll.Insert(ctx, docs...))
+		run(t, coll, "tags", `{"tags":{"$gt":14799}}`, `{"tags":{"$gt":1000}}`, 200)
+	})
+
+	t.Run("array of objects path", func(t *testing.T) {
+		coll, err := fx.CreateCollection(ctx, "items")
+		require.NoError(t, err)
+		require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "items.v", Fields: []string{"items.v"}}))
+		docs := make([]*anyenc.Value, 0, n)
+		for i := 0; i < n; i++ {
+			docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"items":[{"v":%d},{"v":%d}]}`, i, i, i+n)))
+		}
+		require.NoError(t, coll.Insert(ctx, docs...))
+		run(t, coll, "items.v", `{"items.v":{"$gt":9899}}`, `{"items.v":{"$gt":500}}`, 100)
+	})
+}
+
+// TestCBO_ElemMatch_RangeOnArrayIndex: a value-form $elemMatch binds its
+// operators to one element, so a two-sided range inside it seeks the array
+// index with BOTH ends — the plain {$gte,$lt} spelling can only seek one end,
+// because each operator may be satisfied by a different element.
+func TestCBO_ElemMatch_RangeOnArrayIndex(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "toks")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx,
+		quarrydb.IndexInfo{Name: "toks", Fields: []string{"toks"}},
+		quarrydb.IndexInfo{Name: "rtoks", Fields: []string{"-toks"}},
+	))
+	const n = 5000
+	docs := make([]*anyenc.Value, 0, n)
+	for i := 0; i < n; i++ {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"toks":["w%05d","x%05d"]}`, i, i, i)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+	hint := func(name string, boost int) quarrydb.IndexHint {
+		return quarrydb.IndexHint{IndexName: name, Boost: boost}
+	}
+	countWith := func(q string, hints ...quarrydb.IndexHint) int {
+		c, err := coll.Find(q).IndexHint(hints...).Count(ctx)
+		require.NoError(t, err)
+		return c
+	}
+
+	q := `{"toks":{"$elemMatch":{"$gte":"w04900","$lt":"w04950"}}}`
+	explain, err := coll.Find(q).IndexHint(hint("toks", 1000000)).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan(toks)", "plan: %s", explain.Sql)
+	assert.Contains(t, explain.Sql, `['"w04900"','"w04950"')`, "both ends must bound the seek: %s", explain.Sql)
+	assert.Equal(t, 50, countWith(q, hint("toks", 1000000)))
+	// The reverse-declared index seeks the same range in inverted key space.
+	explain, err = coll.Find(q).IndexHint(hint("rtoks", 1000000)).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan(rtoks)", "plan: %s", explain.Sql)
+	assert.Equal(t, 50, countWith(q, hint("rtoks", 1000000)))
+	// Unhinted, the planner's own choice seeks one of them.
+	explain, err = coll.Find(q).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan(", "plan: %s", explain.Sql)
+	assert.Equal(t, 50, countWith(q))
+	scan, err := coll.Find(q).IndexHint(hint("toks", -1000000), hint("rtoks", -1000000)).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, scan.Sql, "FullScan", "plan: %s", scan.Sql)
+	assert.Equal(t, 50, countWith(q, hint("toks", -1000000), hint("rtoks", -1000000)))
+
+	// No element can satisfy an empty intersection: nothing to seek, no match.
+	empty := `{"toks":{"$elemMatch":{"$gt":"w04950","$lt":"w04900"}}}`
+	assert.Equal(t, 0, countWith(empty))
+	assert.Equal(t, 0, countWith(empty, hint("toks", 1000000)))
+
+	// Without $elemMatch the operators range over different elements: every
+	// doc's "x…" token satisfies $gte, and the "w…" token of every doc below
+	// 4950 satisfies $lt. The seek keeps the first operator's half-open range
+	// and the residual does the rest, so the index agrees with the scan.
+	plain := `{"toks":{"$gte":"w04900","$lt":"w04950"}}`
+	assert.Equal(t, 4950, countWith(plain))
+	assert.Equal(t, 4950, countWith(plain, hint("toks", 1000000)))
+	assert.Equal(t, 4950, countWith(plain, hint("rtoks", 1000000)))
+}
+
+// TestCBO_FanOutIndex_RatesSeekBounds: on an index whose entries outnumber
+// the documents, a conjunction's intersection describes no document set (each
+// operator may hold through a different element), so the filter-wide
+// selectivity comes from the wide bounds the seek uses. Rating the
+// intersection there would call a ~99% filter ~1% and send a LIMIT'd ordered
+// scan on another index to a full scan of everything.
+func TestCBO_FanOutIndex_RatesSeekBounds(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "toks")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx,
+		quarrydb.IndexInfo{Name: "toks", Fields: []string{"toks"}},
+		quarrydb.IndexInfo{Name: "n", Fields: []string{"n"}},
+	))
+	const n = 5000
+	docs := make([]*anyenc.Value, 0, n)
+	for i := 0; i < n; i++ {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"n":%d,"toks":["w%05d","x%05d"]}`, i, i, i, i)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+
+	plain := `{"toks":{"$gte":"w04900","$lt":"w04950"}}`
+	explain, err := coll.Find(plain).Explain(ctx)
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, planSelectivity(t, explain.Plan), 0.5,
+		"a two-sided range over an array field matches through different elements:\n%s", explain.Plan)
+
+	explain, err = coll.Find(plain).Sort("n").Limit(50).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan(n)",
+		"an ordered scan that stops after ~50 rows must beat a full scan: %s", explain.Sql)
+}
+
+// TestCBO_PkRange_CreditsFullScan: a primary-key range restricts the scan
+// itself, so it is priced at the fraction it covers — a 2% id range with a
+// 30% indexed range is a short scan, not an index seek over 30%.
+func TestCBO_PkRange_CreditsFullScan(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "pk")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "s", Fields: []string{"s"}}))
+	const n = 20000
+	docs := make([]*anyenc.Value, 0, n)
+	for i := 0; i < n; i++ {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"s":%d}`, i, (i*7)%100)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+
+	q := `{"id":{"$gt":19599},"s":{"$gte":70}}`
+	explain, err := coll.Find(q).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "FullScan", "plan: %s", explain.Sql)
+	assert.Contains(t, explain.Sql, "idBounds=", "the scan must carry the pk range: %s", explain.Sql)
+	count, err := coll.Find(q).Count(ctx)
+	require.NoError(t, err)
+	seek, err := coll.Find(q).IndexHint(quarrydb.IndexHint{IndexName: "s", Boost: 1000000}).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, seek, count)
+	assert.Equal(t, 120, count)
+
+	// Without the pk range the 30% seek loses to the scan of everything.
+	explain, err = coll.Find(`{"s":{"$gte":70}}`).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan(s)", "plan: %s", explain.Sql)
+}
+
+// TestCBO_MeasuredEmptyRange: a range the index holds nothing of is a
+// measurement (a few entries at most), not an unmeasured range, so a LIMIT'd
+// query seeks instead of scanning the collection for rows that are not there.
+func TestCBO_MeasuredEmptyRange(t *testing.T) {
+	fx := newFixture(t)
+	coll := fillRange(t, fx, "empty", "a", 5000)
+	explain, err := coll.Find(`{"a":{"$gt":100000}}`).Limit(10).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan(a)", "plan: %s", explain.Sql)
+	count, err := coll.Find(`{"a":{"$gt":100000}}`).Limit(10).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 0, count)
+}
+
+// TestCBO_KnnRangeResidualMeasured: the $knn driver/probe decision prices a
+// range residual from the same interpolation as every other plan. A selective
+// range probes the few candidates exactly; a broad one lets the ANN driver
+// run. An unmeasured default would send both to the driver.
+func TestCBO_KnnRangeResidualMeasured(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "knn_range")
+	require.NoError(t, err)
+	require.NoError(t, coll.CreateIndex(ctx, quarrydb.IndexInfo{
+		Name: "emb", Kind: quarrydb.IndexKindVector,
+		Vector: &quarrydb.VectorParams{Field: "v", Dim: 3, Metric: quarrydb.VectorL2, EfSearch: 64},
+	}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "a", Fields: []string{"a"}}))
+	const n = 3000
+	docs := make([]*anyenc.Value, 0, n)
+	for i := 0; i < n; i++ {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"v":[%d,1,2],"a":%d}`, i, i%50, i)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+
+	knn := `"v":{"$knn":{"$query":[3,1,2],"$k":4}}`
+	explain, err := coll.Find(`{` + knn + `,"a":{"$gt":2970}}`).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "VectorScore(", "a one-percent range probes its candidates: %s", explain.Sql)
+
+	explain, err = coll.Find(`{` + knn + `,"a":{"$gt":300}}`).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "KnnSearch(", "a ninety-percent range lets the driver run: %s", explain.Sql)
+}
+
+// queryIdsHinted runs Find(filter).Sort(sortSpec).Limit(limit).Offset(offset)
+// forcing the named index so the IndexScan/IndexSeek path (the one the
+// offset fast-skip optimizes) is exercised regardless of the cost model.
+func queryIdsHinted(t *testing.T, coll quarrydb.Collection, idxName string, filter any, sortSpec string, limit, offset int) []int {
+	t.Helper()
+	q := coll.Find(filter).Sort(sortSpec)
+	if idxName != "" {
+		q = q.IndexHint(quarrydb.IndexHint{IndexName: idxName, Boost: 1_000_000})
+	}
+	if limit > 0 {
+		q = q.Limit(uint(limit))
+	}
+	if offset > 0 {
+		q = q.Offset(uint(offset))
+	}
+	iter, err := q.Iter(ctx)
+	require.NoError(t, err)
+	defer iter.Close()
+	var ids []int
+	for iter.Next() {
+		d, derr := iter.Doc()
+		require.NoError(t, derr)
+		ids = append(ids, int(d.Value().GetInt("id")))
+	}
+	require.NoError(t, iter.Err())
+	return ids
+}
+
+// TestOffsetSkip_IndexOrdered_PrefixSkip is the focused correctness proof for
+// the indexed-sort OFFSET streaming-skip optimization. It asserts the core
+// contract: applying Offset(O)[+Limit(L)] to an index-ordered scan yields
+// EXACTLY full[O:O+L], where `full` is the same query's ordered output with
+// no offset (so the fast-skip is disengaged for the baseline). This validates
+// that the cursor-level skip is a pure prefix-skip of the deduped logical-row
+// stream — including across btree page boundaries and through the
+// scalar->multi-key transition for mixed/array single-field indexes.
+func TestOffsetSkip_IndexOrdered_PrefixSkip(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "golden")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a"}}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"b"}}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a", "b"}}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"tags"}}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"m"}}))
+
+	// 1500 docs: large enough that the (a)/(m)/(tags) indexes span many btree
+	// pages, so high offsets cross page boundaries inside the cursor skip.
+	const N = 1500
+	for i := 0; i < N; i++ {
+		// m: half scalar, half a 2-element array. A single-field index over m
+		// therefore mixes scalar (multiKey=false) and array (multiKey=true)
+		// entries, exercising the fast-skip's stop-at-first-multiKey fallback.
+		var mField string
+		if i%2 == 0 {
+			mField = fmt.Sprintf(`"m":%d`, i%50)
+		} else {
+			mField = fmt.Sprintf(`"m":[%d,%d]`, i%50, (i%50)+1000)
+		}
+		doc := anyenc.MustParseJson(fmt.Sprintf(
+			`{"id":%d,"a":%d,"b":%d,"tags":["tag-%d","cat-%d"],%s}`,
+			i, i%100, (i/100)%50, i%20, i%10, mField))
+		require.NoError(t, coll.Insert(ctx, doc))
+	}
+
+	offsets := []int{0, 1, 2, 7, 99, 100, 101, 250, 999, 1000, 1499, 1500, 1501, 3000}
+	limits := []int{0, 1, 10, 137}
+
+	cases := []struct {
+		name string
+		idx  string // forced index
+		sort string
+	}{
+		{"single_scalar_a_asc", "a", "a"},         // single-field scalar — fast-skip ENGAGED
+		{"single_scalar_a_desc", "a", "-a"},       // reverse fast-skip
+		{"single_scalar_b_asc", "b", "b"},         // another scalar field
+		{"single_array_tags_asc", "tags", "tags"}, // every doc multi-key — fast-skip bails immediately
+		{"single_mixed_m_asc", "m", "m"},          // scalar->multiKey transition mid-skip
+		{"single_mixed_m_desc", "m", "-m"},        // reverse, mixed
+		{"compound_ab_a_asc", "a,b", "a"},         // compound index, scalar — fast-skip ENGAGED (1 entry/doc)
+	}
+
+	for _, c := range cases {
+		c := c
+		t.Run(c.name, func(t *testing.T) {
+			// Baseline ordered stream with NO offset (fast-skip disengaged).
+			full := queryIdsHinted(t, coll, c.idx, nil, c.sort, 0, 0)
+			require.Lenf(t, full, N, "baseline must return all %d docs", N)
+
+			for _, off := range offsets {
+				for _, lim := range limits {
+					got := queryIdsHinted(t, coll, c.idx, nil, c.sort, lim, off)
+
+					lo := off
+					if lo > len(full) {
+						lo = len(full)
+					}
+					hi := len(full)
+					if lim > 0 && lo+lim < hi {
+						hi = lo + lim
+					}
+					want := append([]int(nil), full[lo:hi]...)
+
+					require.Equalf(t, want, got,
+						"case=%s off=%d lim=%d: Offset must be a pure prefix-skip of the index-ordered stream",
+						c.name, off, lim)
+				}
+			}
+		})
+	}
+
+	// Prove the optimization actually FIRES for the scalar single-field case:
+	// Sort(a).Limit(10).Offset(1000) must fetch+parse only ~limit docs, not
+	// ~limit+offset. The skipped 1000 rows are advanced at the index cursor
+	// without any data-namespace fetch. For the array case (tags), every entry
+	// is multi-key so the fast-skip bails immediately and the fetch count
+	// stays ~limit+offset (slow-but-correct path preserved).
+	t.Run("perf_proof_scalar_skips_fetch", func(t *testing.T) {
+		quarrydb.EnablePipelinePerfCounters(true)
+		defer quarrydb.EnablePipelinePerfCounters(false)
+
+		const limit, offset = 10, 1000
+
+		quarrydb.ResetPipelinePerfCounters()
+		_ = queryIdsHinted(t, coll, "a", nil, "a", limit, offset)
+		scalar := quarrydb.SnapshotPipelinePerfCounters().Planner
+
+		quarrydb.ResetPipelinePerfCounters()
+		_ = queryIdsHinted(t, coll, "tags", nil, "tags", limit, offset)
+		array := quarrydb.SnapshotPipelinePerfCounters().Planner
+
+		t.Logf("scalar(a): FetchYields=%d FetchNextCalls=%d", scalar.FetchYields, scalar.FetchNextCalls)
+		t.Logf("array(tags): FetchYields=%d FetchNextCalls=%d", array.FetchYields, array.FetchNextCalls)
+
+		// Scalar path: only the limit window is fetched (a small constant slack
+		// well under the offset). Decisive proof the 1000 skipped rows are not
+		// fetched.
+		require.Lessf(t, int(scalar.FetchYields), limit+50,
+			"scalar fast-skip must fetch ~limit docs, got %d (offset=%d)", scalar.FetchYields, offset)
+
+		// Array path: the multi-key fallback still fetches across the offset
+		// window (~limit+offset, scaled by the 2 entries/doc dedup), proving we
+		// did NOT wrongly fast-skip a multi-key index.
+		require.Greaterf(t, int(array.FetchYields), offset,
+			"array index must keep the fetch-then-skip path, got %d fetches", array.FetchYields)
+	})
+}
+
+func TestIndexScanCoveringFilterElision(t *testing.T) {
+	newColl := func(t *testing.T, fx *fixture, arrayB bool) quarrydb.Collection {
+		coll, err := fx.CreateCollection(ctx, "test")
+		require.NoError(t, err)
+		require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"a", "b"}}))
+		var docs []*anyenc.Value
+		for i := 0; i < 500; i++ {
+			var doc string
+			if arrayB {
+				doc = fmt.Sprintf(`{"id":%d,"a":%d,"b":[%d,%d],"pad":"%s"}`, i, (7*i)%500, i%10, (i+3)%10, sortPad)
+			} else {
+				doc = fmt.Sprintf(`{"id":%d,"a":%d,"b":%d,"pad":"%s"}`, i, (7*i)%500, i%10, sortPad)
+			}
+			docs = append(docs, anyenc.MustParseJson(doc))
+		}
+		require.NoError(t, coll.Insert(ctx, docs...))
+		return coll
+	}
+
+	for _, arrayB := range []bool{false, true} {
+		name := "scalar-b"
+		if arrayB {
+			name = "multikey-b" // per-entry equality + DocDedup must stand in for the residual
+		}
+		t.Run(name, func(t *testing.T) {
+			fx := newFixture(t)
+			coll := newColl(t, fx, arrayB)
+
+			elided := coll.Find(`{"b":5}`).Sort("a").Limit(100)
+			shadow := coll.Find(`{"$and":[{"b":5},{"id":{"$exists":true}}]}`).Sort("a").Limit(100)
+			got := collectIds(t, elided)
+			want := collectIds(t, shadow)
+			require.NotEmpty(t, want)
+			assert.Equal(t, want, got)
+
+			// No duplicate ids (multikey entries must still dedup without the
+			// residual filter).
+			seen := map[int]bool{}
+			for _, id := range got {
+				assert.False(t, seen[id], "duplicate id %d", id)
+				seen[id] = true
+			}
+
+			// The covered scalar plan must have IndexFilter and no residual
+			// Filter. A multikey (a,b) index gets no sort-service scan
+			// candidate at all (array order is plan-dependent), so the elided
+			// chain is unreachable there — only the differential equality
+			// above applies.
+			ex, err := elided.Explain(ctx)
+			require.NoError(t, err)
+			if !arrayB && assert.Contains(t, ex.Sql, "IndexFilter") {
+				assert.NotContains(t, ex.Sql, "-> Filter ", "residual filter must be elided: %s", ex.Sql)
+				assert.False(t, strings.HasSuffix(ex.Sql, "-> Filter") || strings.Contains(ex.Sql, "-> Filter -"),
+					"residual filter must be elided: %s", ex.Sql)
+			}
+		})
+	}
+
+	t.Run("negative gates keep the residual", func(t *testing.T) {
+		fx := newFixture(t)
+		coll := newColl(t, fx, false)
+
+		for _, tc := range []struct{ name, filter string }{
+			{"uncovered extra field", `{"b":5,"pad":{"$exists":true}}`},
+			{"two predicates on b", `{"b":{"$gte":5,"$lte":5}}`},
+			{"in with two values", `{"b":{"$in":[5,6]}}`},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				ex, err := coll.Find(tc.filter).Sort("a").Limit(100).Explain(ctx)
+				require.NoError(t, err)
+				if strings.Contains(ex.Sql, "IndexFilter") {
+					assert.Contains(t, ex.Sql, "-> Filter", "residual must stay for %s: %s", tc.filter, ex.Sql)
+				}
+			})
+		}
+	})
+}
+
+// The tests below differentially verify the two sort fast paths against
+// equivalent queries that cannot take them:
+//   - a filterless full scan + sort hands decoded bytes to SortIter
+//     (Plan.DocRaw + RawSort) instead of parsing every row;
+//   - an ordered index scan whose IndexFilterIter equality checks fully cover
+//     the filter elides the post-fetch FilterIter.
+// The shadow query carries an extra $exists conjunct on the pk, which every
+// document satisfies but no index covers — forcing the parsed/filtered path
+// while selecting the same documents.
+
+// pad pushes every document above the 256-byte compression threshold so the
+// raw path exercises s2-decoded bytes, matching production-shaped documents.
+var sortPad = strings.Repeat("x", 300)
+
+func sortFastpathFixture(t *testing.T, arrayVal bool) (*fixture, quarrydb.Collection) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	// 7i mod 101 permutes 0..100: unique scalar sort keys, insertion order
+	// decorrelated from key order.
+	var docs []*anyenc.Value
+	for i := 0; i < 101; i++ {
+		v := (7 * i) % 101
+		var doc string
+		if arrayVal {
+			doc = fmt.Sprintf(`{"id":%d,"val":[%d,%d],"pad":"%s"}`, i, v, (v+13)%101, sortPad)
+		} else {
+			doc = fmt.Sprintf(`{"id":%d,"val":%d,"pad":"%s"}`, i, v, sortPad)
+		}
+		docs = append(docs, anyenc.MustParseJson(doc))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+	return fx, coll
+}
+
+func collectIds(t *testing.T, q quarrydb.Query) []int {
+	iter, err := q.Iter(ctx)
+	require.NoError(t, err)
+	defer iter.Close()
+	var ids []int
+	for iter.Next() {
+		doc, err := iter.Doc()
+		require.NoError(t, err)
+		ids = append(ids, doc.Value().GetInt("id"))
+	}
+	require.NoError(t, iter.Err())
+	return ids
+}
+
+func TestSortRawScan_MatchesParsedPath(t *testing.T) {
+	for _, arrayVal := range []bool{false, true} {
+		name := "scalar"
+		if arrayVal {
+			name = "array" // array sort field: raw path must fall back to parse
+		}
+		t.Run(name, func(t *testing.T) {
+			_, coll := sortFastpathFixture(t, arrayVal)
+
+			cases := []struct {
+				sort          string
+				limit, offset uint
+			}{
+				{"val", 10, 0},
+				{"-val", 10, 0},
+				{"val", 10, 25},
+				{"val", 0, 0},  // full sort (TopK disabled)
+				{"-val", 0, 0}, // full sort desc
+			}
+			for _, tc := range cases {
+				t.Run(fmt.Sprintf("sort=%s limit=%d offset=%d", tc.sort, tc.limit, tc.offset), func(t *testing.T) {
+					raw := coll.Find(nil).Sort(tc.sort)
+					shadow := coll.Find(`{"id":{"$exists":true}}`).Sort(tc.sort)
+					if tc.limit > 0 {
+						raw, shadow = raw.Limit(tc.limit), shadow.Limit(tc.limit)
+					}
+					if tc.offset > 0 {
+						raw, shadow = raw.Offset(tc.offset), shadow.Offset(tc.offset)
+					}
+					got := collectIds(t, raw)
+					want := collectIds(t, shadow)
+					require.NotEmpty(t, want)
+					assert.Equal(t, want, got)
+				})
+			}
+
+			// The fast path must actually be planned: filterless scan + sort.
+			ex, err := coll.Find(nil).Sort("val").Limit(10).Explain(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, "FullScan -> TopK(10) -> Limit(10)", ex.Sql)
+		})
+	}
+}
+
+// The unique-index CoverIter branch elides the residual FilterIter for
+// covering counts (bounds fully represent the filter). These tests pin the
+// Count == Iter parity on that branch: the elision must never change the
+// counted set — including the gate-rejection shapes that must keep the
+// residual, and the multikey dedup a unique array index needs.
+
+func uniqueInColl(t *testing.T, n int) (fixture *fixture, coll quarrydb.Collection) {
+	fx := newFixture(t)
+	c, err := fx.CreateCollection(ctx, "users")
+	require.NoError(t, err)
+	require.NoError(t, c.CreateIndex(ctx, quarrydb.IndexInfo{Fields: []string{"email"}, Unique: true}))
+	for i := 0; i < n; i++ {
+		require.NoError(t, c.Insert(ctx, anyenc.MustParseJson(
+			fmt.Sprintf(`{"id":%d,"email":"user%d@test.com","grp":%d}`, i, i, i%2))))
+	}
+	return fx, c
+}
+
+func countAndIterLen(t *testing.T, coll quarrydb.Collection, filter string) (int, int) {
+	t.Helper()
+	cnt, err := coll.Find(filter).Count(ctx)
+	require.NoError(t, err)
+	iterN := 0
+	iter, err := coll.Find(filter).Iter(ctx)
+	require.NoError(t, err)
+	for iter.Next() {
+		iterN++
+	}
+	require.NoError(t, iter.Err())
+	require.NoError(t, iter.Close())
+	return cnt, iterN
+}
+
+func TestUniqueInCountCovering(t *testing.T) {
+	_, coll := uniqueInColl(t, 5000)
+
+	var vals []string
+	for i := 0; i < 100; i++ {
+		vals = append(vals, fmt.Sprintf(`"user%d@test.com"`, i*7))
+	}
+	// Half the values miss (beyond the population): count = hits only.
+	for i := 0; i < 50; i++ {
+		vals = append(vals, fmt.Sprintf(`"missing%d@test.com"`, i))
+	}
+	in := fmt.Sprintf(`{"email":{"$in":[%s]}}`, strings.Join(vals, ","))
+
+	cnt, iterN := countAndIterLen(t, coll, in)
+	assert.Equal(t, 100, cnt)
+	assert.Equal(t, cnt, iterN, "covering count must equal Iter cardinality")
+
+	// Single-value Eq takes the same branch.
+	cnt, iterN = countAndIterLen(t, coll, `{"email":"user42@test.com"}`)
+	assert.Equal(t, 1, cnt)
+	assert.Equal(t, cnt, iterN)
+
+	// Duplicate $in values must not double-count the doc.
+	cnt, _ = countAndIterLen(t, coll,
+		`{"email":{"$in":["user7@test.com","user7@test.com"]}}`)
+	assert.Equal(t, 1, cnt)
+}
+
+func TestUniqueInCountKeepsResidualWhenNotCovering(t *testing.T) {
+	_, coll := uniqueInColl(t, 2000)
+
+	// Second predicate on the bounded field: bounds over-approximate, the
+	// residual must stay — $nin removes one of the $in hits.
+	f := `{"email":{"$in":["user1@test.com","user2@test.com","user3@test.com"],"$nin":["user2@test.com"]}}`
+	cnt, iterN := countAndIterLen(t, coll, f)
+	assert.Equal(t, 2, cnt)
+	assert.Equal(t, cnt, iterN)
+
+	// Uncovered second field: the filter reaches beyond the index, residual
+	// must stay — grp halves the hits.
+	f = `{"email":{"$in":["user1@test.com","user2@test.com","user3@test.com","user4@test.com"]},"grp":0}`
+	cnt, iterN = countAndIterLen(t, coll, f)
+	assert.Equal(t, 2, cnt)
+	assert.Equal(t, cnt, iterN)
+}
+
+// A unique index over an array field is still multikey: one doc fans out to
+// one entry per element, uniqueness enforced per entry. A $in matching two
+// elements of the SAME doc must count it once — the elision relies on the
+// CoverIter multiKey tagging + DocDedupIter for this.
+func TestUniqueInCountMultikeyDedup(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "docs")
+	require.NoError(t, err)
+	require.NoError(t, coll.CreateIndex(ctx, quarrydb.IndexInfo{Fields: []string{"aliases"}, Unique: true}))
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"aliases":["a","b","c"]}`)))
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":2,"aliases":["d"]}`)))
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":3,"aliases":["e","f"]}`)))
+
+	// "a" and "b" hit doc 1 through two of its entries; "d" hits doc 2.
+	cnt, iterN := countAndIterLen(t, coll, `{"aliases":{"$in":["a","b","d"]}}`)
+	assert.Equal(t, 2, cnt, "same-doc multi-element hits must dedup")
+	assert.Equal(t, cnt, iterN)
+}
+
+// TestPlannerRegression_SameFieldConjunctsSeekMostSelective: a field several
+// conjuncts constrain ($all, the $and spelling, {$in,$eq}, a two-sided range)
+// seeds its seek with the most selective conjunct, whichever is listed first;
+// the rest stays residual, so every spelling returns the same rows.
+func TestPlannerRegression_SameFieldConjunctsSeekMostSelective(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "indexed")
+	require.NoError(t, err)
+	oracle, err := fx.CreateCollection(ctx, "oracle")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"tags"}}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"nums"}}))
+
+	// tags: common 5000, a 2500, c 1000, rare 50; nums: two consecutive
+	// values per doc, plus one doc whose elements straddle every range below.
+	var docs []*anyenc.Value
+	for i := range 5000 {
+		tags := `"common"`
+		if i%2 == 0 {
+			tags += `,"a"`
+		}
+		if i%5 == 0 {
+			tags += `,"c"`
+		}
+		if i%100 == 0 {
+			tags += `,"rare"`
+		}
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(
+			`{"id":%d,"tags":[%s],"nums":[%d,%d]}`, i, tags, i, i+1)))
+	}
+	docs = append(docs, anyenc.MustParseJson(`{"id":"straddle","tags":["common"],"nums":[50000,-5]}`))
+	require.NoError(t, coll.Insert(ctx, docs...))
+	require.NoError(t, oracle.Insert(ctx, docs...))
+
+	cases := []struct {
+		query  string
+		index  string
+		bound  string
+		expect string
+	}{
+		{`{"tags":{"$all":["rare","common"]}}`, "tags", `'"rare"'`, "rare listed first"},
+		{`{"tags":{"$all":["common","rare"]}}`, "tags", `'"rare"'`, "rare listed second"},
+		{`{"$and":[{"tags":"common"},{"tags":"rare"}]}`, "tags", `'"rare"'`, "$and spelling"},
+		{`{"tags":{"$in":["common","a"],"$eq":"rare"}}`, "tags", `'"rare"'`, "$in then $eq"},
+		{`{"tags":{"$all":["nosuch","a"]}}`, "tags", `'"nosuch"'`, "absent value first"},
+		{`{"tags":{"$all":["a","nosuch"]}}`, "tags", `'"nosuch"'`, "absent value second"},
+		{`{"tags":{"$all":["c","a"]}}`, "tags", `'"c"'`, "rarer value first"},
+		{`{"tags":{"$all":["a","c"]}}`, "tags", `'"c"'`, "rarer value second"},
+		{`{"nums":{"$gt":-1,"$lt":10}}`, "nums", `'10')`, "upper side narrower"},
+		{`{"nums":{"$gt":4990,"$lt":100000}}`, "nums", `('4990'`, "lower side narrower"},
+	}
+	for _, c := range cases {
+		explain, err := coll.Find(c.query).Explain(ctx)
+		require.NoError(t, err, c.expect)
+		assert.Contains(t, explain.Sql, "IndexScan("+c.index+")", "%s: %s", c.expect, explain.Sql)
+		assert.Contains(t, explain.Sql, c.bound, "%s: %s", c.expect, explain.Sql)
+
+		want, err := oracle.Find(c.query).Count(ctx)
+		require.NoError(t, err)
+		got, err := coll.Find(c.query).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, want, got, "%s: rows must not depend on the seeding conjunct", c.expect)
+	}
+
+	// The straddling document matches each range through a different
+	// element; whichever side seeds the seek must still find it.
+	for _, q := range []string{`{"nums":{"$gt":-1,"$lt":10}}`, `{"nums":{"$lt":10,"$gt":-1}}`} {
+		doc, err := coll.Find(q).Iter(ctx)
+		require.NoError(t, err)
+		ids := map[string]bool{}
+		for doc.Next() {
+			d, err := doc.Doc()
+			require.NoError(t, err)
+			ids[d.Value().GetString("id")] = true
+		}
+		require.NoError(t, doc.Close())
+		assert.True(t, ids["straddle"], "%s: %v", q, ids)
+	}
+
+	// The selectivity estimate follows the chosen conjunct too: a LIMIT does
+	// not talk the planner into a FullScan priced as if every doc matched.
+	explain, err := coll.Find(`{"tags":{"$all":["common","rare"]}}`).Limit(5).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan(tags)", explain.Sql)
+
+	// A sort on the field: the seek-best side may cut on the sort side,
+	// which loses the index order for a scan over possibly multikey data,
+	// so the other side is a second candidate of the same index. The ordered
+	// scan is priced for the stretch it walks before the pick's cut, so it
+	// wins only when that stretch is short: with a LIMIT, when the pick's
+	// cut sits near the scan's entry side. Over these two-element arrays a
+	// descending scan enters through every whole-array entry, which sort
+	// above the numbers, so it never wins there. Both candidates return the
+	// oracle's rows in order, and Explain lists the index once.
+	sorted := func(q quarrydb.Query) []string {
+		it, err := q.Iter(ctx)
+		require.NoError(t, err)
+		var ids []string
+		for it.Next() {
+			d, err := it.Doc()
+			require.NoError(t, err)
+			ids = append(ids, d.Value().GetString("id"))
+		}
+		require.NoError(t, it.Close())
+		return ids
+	}
+	orderedCases := []struct {
+		query, sort string
+		expect      string // plan string fragments
+		ordered     bool
+	}{
+		// Descending: the $lt pick cuts above; the $gt side enters at +inf,
+		// through the whole-array entries.
+		{`{"nums":{"$gt":-1,"$lt":4990}}`, "-nums", "", false},
+		{`{"nums":{"$lt":300,"$gt":-1}}`, "-nums", "", false},
+		// Ascending: the $gt pick cuts below; the $lt side enters at -inf.
+		{`{"nums":{"$gt":10,"$lt":100000}}`, "nums", "'100000')", true},
+		{`{"nums":{"$gt":4990,"$lt":100000}}`, "nums", "('4990'", false},
+	}
+	for _, c := range orderedCases {
+		explain, err := coll.Find(c.query).Sort(c.sort).Limit(3).Explain(ctx)
+		require.NoError(t, err, c.query)
+		assert.Contains(t, explain.Sql, c.expect, "%s: %s", c.query, explain.Sql)
+		if c.ordered {
+			assert.Contains(t, explain.Sql, "IndexScan(nums)", "%s: %s", c.query, explain.Sql)
+			assert.NotContains(t, explain.Sql, "Sort", "%s: %s", c.query, explain.Sql)
+			assert.NotContains(t, explain.Sql, "TopK", "%s: %s", c.query, explain.Sql)
+			assert.Contains(t, explain.Plan, "[ordered]", "%s: %s", c.query, explain.Plan)
+		} else {
+			assert.Contains(t, explain.Sql, "TopK(3)", "%s: %s", c.query, explain.Sql)
+		}
+		assert.Equal(t, sorted(oracle.Find(c.query).Sort(c.sort).Limit(3)), sorted(coll.Find(c.query).Sort(c.sort).Limit(3)), c.query)
+		names := map[string]int{}
+		for _, ie := range explain.Indexes {
+			names[ie.Name]++
+		}
+		assert.Equal(t, 1, names["nums"], "%s: %v", c.query, explain.Indexes)
+	}
+
+	// Without a LIMIT the ordered scan walks everything: the narrower seek
+	// plus an in-memory sort wins.
+	desc := `{"nums":{"$gt":-1,"$lt":1500}}`
+	explain, err = coll.Find(desc).Sort("-nums").Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "'1500')", explain.Sql)
+	assert.Contains(t, explain.Sql, "-> Sort", explain.Sql)
+	assert.Equal(t, sorted(oracle.Find(desc).Sort("-nums")), sorted(coll.Find(desc).Sort("-nums")))
+
+	// Over scalar entries (the multikey flag set by an array document since
+	// deleted) a descending scan enters right at the top: with the pick's
+	// cut near it, the ordered scan wins.
+	scalar, err := fx.CreateCollection(ctx, "scalar")
+	require.NoError(t, err)
+	scalarOracle, err := fx.CreateCollection(ctx, "scalar_oracle")
+	require.NoError(t, err)
+	require.NoError(t, scalar.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"nums"}}))
+	docs = docs[:0]
+	for i := range 5000 {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"nums":%d}`, i, i)))
+	}
+	require.NoError(t, scalar.Insert(ctx, docs...))
+	require.NoError(t, scalarOracle.Insert(ctx, docs...))
+	require.NoError(t, scalar.Insert(ctx, anyenc.MustParseJson(`{"id":"arr","nums":[1,2]}`)))
+	require.NoError(t, scalar.DeleteId(ctx, "arr"))
+	explain, err = scalar.Find(`{"nums":{"$gt":-1,"$lt":4990}}`).Sort("-nums").Limit(3).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "IndexScan(nums)(reverse)", explain.Sql)
+	assert.Contains(t, explain.Sql, "('-1'", explain.Sql)
+	assert.NotContains(t, explain.Sql, "TopK", explain.Sql)
+	assert.Contains(t, explain.Plan, "[ordered]", explain.Plan)
+	assert.Equal(t, sorted(scalarOracle.Find(`{"nums":{"$gt":-1,"$lt":4990}}`).Sort("-nums").Limit(3)),
+		sorted(scalar.Find(`{"nums":{"$gt":-1,"$lt":4990}}`).Sort("-nums").Limit(3)))
+	explain, err = scalar.Find(`{"nums":{"$gt":-1,"$lt":300}}`).Sort("-nums").Limit(3).Explain(ctx)
+	require.NoError(t, err)
+	assert.Contains(t, explain.Sql, "TopK(3)", "the cut sits far from the top: %s", explain.Sql)
+}
+
+// TestPlannerRegression_OrderedLeadInMultiPointPick: the ordered candidate's
+// walk is charged up to the point of a multi-point pick at which the points'
+// counts add up to the LIMIT — the gaps between points are crossed too.
+func TestPlannerRegression_OrderedLeadInMultiPointPick(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "indexed")
+	require.NoError(t, err)
+	oracle, err := fx.CreateCollection(ctx, "oracle")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"v"}}))
+	var docs []*anyenc.Value
+	for i := range 20000 {
+		v := i
+		if i >= 15000 {
+			v = 19000
+		}
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"v":%d}`, i, v)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+	require.NoError(t, oracle.Insert(ctx, docs...))
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":"arr","v":[1,2]}`)))
+	require.NoError(t, coll.DeleteId(ctx, "arr"))
+	const q = `{"v":{"$in":[5,19000],"$lt":1000000000}}`
+	for _, limit := range []uint{3, 10, 100} {
+		explain, err := coll.Find(q).Sort("v").Limit(limit).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "TopK(", "limit %d: the walk from 5 to 19000 crosses 15000 entries: %s", limit, explain.Sql)
+		assert.Equal(t, collectSortedIDs(t, oracle.Find(q).Sort("v").Limit(limit)), collectSortedIDs(t, coll.Find(q).Sort("v").Limit(limit)))
+	}
+}
+
+// TestPlannerRegression_SparseIndexNeverRatesOverAPlainOne: a sparse index
+// holds no entry for a document missing the field, so it under-counts null
+// and absence; a plain index leading with the field rates the conjuncts
+// before it, whatever its arity.
+func TestPlannerRegression_SparseIndexNeverRatesOverAPlainOne(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "indexed")
+	require.NoError(t, err)
+	oracle, err := fx.CreateCollection(ctx, "oracle")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "a_sparse", Fields: []string{"a"}, Sparse: true}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "a_b", Fields: []string{"a", "b"}}))
+	var docs []*anyenc.Value
+	for i := range 20000 {
+		if i < 2000 {
+			docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d,"b":%d}`, i, i, i%7)))
+		} else {
+			docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"b":%d}`, i, i%7)))
+		}
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+	require.NoError(t, oracle.Insert(ctx, docs...))
+	for _, q := range []string{
+		`{"a":{"$gte":1900,"$in":[null,50]}}`,
+		`{"a":{"$in":[null,50],"$gte":1900}}`,
+	} {
+		explain, err := coll.Find(q).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "IndexScan(a_b)", "%s: %s", q, explain.Sql)
+		assert.Contains(t, explain.Sql, "'1900'", "%s: the $gte side, rated by the plain index: %s", q, explain.Sql)
+		want, err := oracle.Find(q).Count(ctx)
+		require.NoError(t, err)
+		got, err := coll.Find(q).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, want, got, q)
+	}
+}
+
+// collectSortedIDs drains a query and returns its ids in iteration order.
+func collectSortedIDs(t *testing.T, q quarrydb.Query) []string {
+	t.Helper()
+	it, err := q.Iter(ctx)
+	require.NoError(t, err)
+	var ids []string
+	for it.Next() {
+		d, err := it.Doc()
+		require.NoError(t, err)
+		ids = append(ids, d.Value().GetString("id"))
+	}
+	require.NoError(t, it.Close())
+	return ids
+}
+
+// TestPlannerRegression_SameFieldConjunctsReverseIndex: the conjunct pick,
+// the ordered candidate and its lead-in pricing hold on a reverse-declared
+// index, whose keys are stored inverted and whose scan direction flips.
+func TestPlannerRegression_SameFieldConjunctsReverseIndex(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "indexed")
+	require.NoError(t, err)
+	oracle, err := fx.CreateCollection(ctx, "oracle")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "nums_desc", Fields: []string{"-nums"}}))
+	var docs []*anyenc.Value
+	for i := range 5000 {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"nums":[%d,%d]}`, i, i, i+1)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+	require.NoError(t, oracle.Insert(ctx, docs...))
+
+	// Stored keys are inverted, so the plan string shows no readable values;
+	// the plan shape and the rows are what is pinned. A descending sort is a
+	// forward scan here and still enters through the whole-array entries.
+	for _, c := range []struct {
+		query, sort string
+		ordered     bool
+	}{
+		{`{"nums":{"$gt":-1,"$lt":10}}`, "", false},
+		{`{"nums":{"$gt":4990,"$lt":100000}}`, "", false},
+		{`{"nums":{"$gt":-1,"$lt":4990}}`, "-nums", false},
+		{`{"nums":{"$lt":300,"$gt":-1}}`, "-nums", false},
+		{`{"nums":{"$gt":10,"$lt":100000}}`, "nums", true},
+		{`{"nums":{"$gt":4990,"$lt":100000}}`, "nums", false},
+	} {
+		q := coll.Find(c.query)
+		oq := oracle.Find(c.query)
+		if c.sort != "" {
+			q = q.Sort(c.sort).Limit(3)
+			oq = oq.Sort(c.sort).Limit(3)
+		}
+		explain, err := q.Explain(ctx)
+		require.NoError(t, err, c.query)
+		if c.sort == "" || c.ordered {
+			assert.Contains(t, explain.Sql, "IndexScan(nums_desc)", "%s: %s", c.query, explain.Sql)
+		}
+		if c.sort != "" {
+			if c.ordered {
+				assert.NotContains(t, explain.Sql, "Sort", "%s: %s", c.query, explain.Sql)
+				assert.NotContains(t, explain.Sql, "TopK", "%s: %s", c.query, explain.Sql)
+				assert.Contains(t, explain.Plan, "[ordered]", "%s: %s", c.query, explain.Plan)
+			} else {
+				assert.Contains(t, explain.Sql, "TopK(3)", "%s: %s", c.query, explain.Sql)
+			}
+		}
+		assert.Equal(t, collectSortedIDs(t, oq), collectSortedIDs(t, q), c.query)
+	}
+}
+
+// TestPlannerRegression_SameFieldConjunctsUnratedField: a field only a
+// compound index leads INTO is not rated; its first conjunct seeds the seek
+// in every spelling, and rows do not depend on it.
+func TestPlannerRegression_SameFieldConjunctsUnratedField(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "indexed")
+	require.NoError(t, err)
+	oracle, err := fx.CreateCollection(ctx, "oracle")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "x_tags", Fields: []string{"x", "tags"}}))
+	var docs []*anyenc.Value
+	for i := range 2000 {
+		tags := `"common"`
+		if i%50 == 0 {
+			tags += `,"rare"`
+		}
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"x":%d,"tags":[%s]}`, i, i%4, tags)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+	require.NoError(t, oracle.Insert(ctx, docs...))
+	for _, c := range []struct{ query, seeds string }{
+		{`{"x":0,"tags":{"$all":["rare","common"]}}`, `/"rare"'`},
+		{`{"x":0,"tags":{"$all":["common","rare"]}}`, `/"common"'`},
+	} {
+		explain, err := coll.Find(c.query).IndexHint(quarrydb.IndexHint{IndexName: "x_tags", Boost: 1_000_000}).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "IndexScan(x_tags)", explain.Sql)
+		assert.Contains(t, explain.Sql, c.seeds, "%s: %s", c.query, explain.Sql)
+		want, err := oracle.Find(c.query).Count(ctx)
+		require.NoError(t, err)
+		got, err := coll.Find(c.query).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, want, got, c.query)
+	}
+}
+
+// TestPlannerRegression_ConjunctRatingIndexIsOrderIndependent: two indexes
+// lead with the field; a live collection lists them in creation order, a
+// reopened one in name order. The rating index — and so the plan — must not
+// depend on that: a non-sparse index rates before a sparse one, which holds
+// no entry for documents missing the field.
+func TestPlannerRegression_ConjunctRatingIndexIsOrderIndependent(t *testing.T) {
+	skipIfInMemory(t, "the collection is reopened from disk")
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "reopen")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "a_sparse", Fields: []string{"a"}, Sparse: true}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "a_plain", Fields: []string{"a"}}))
+	var docs []*anyenc.Value
+	for i := range 2000 {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d}`, i)))
+	}
+	for i := range 200 {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":"a%d","a":%d}`, i, i)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":"arr","a":[1,2]}`)))
+	require.NoError(t, coll.DeleteId(ctx, "arr"))
+
+	const q = `{"a":{"$in":[null,50],"$gte":40}}`
+	live, err := coll.Find(q).Explain(ctx)
+	require.NoError(t, err)
+	liveCount, err := coll.Find(q).Count(ctx)
+	require.NoError(t, err)
+	require.NoError(t, fx.Close())
+
+	fx2 := newFixturePath(t, fx.tmpDir)
+	coll2, err := fx2.OpenCollection(ctx, "reopen")
+	require.NoError(t, err)
+	reopened, err := coll2.Find(q).Explain(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, live.Sql, reopened.Sql)
+	assert.Contains(t, reopened.Sql, "IndexScan(a_plain)", reopened.Sql)
+	reopenedCount, err := coll2.Find(q).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, liveCount, reopenedCount)
+	assert.Equal(t, 1, reopenedCount, "$in admits null and 50, $gte 40 keeps only 50")
+}
+
+// TestPlannerRegression_CountVerifyChainMultiPredicateField: Count may verify
+// an uncovered field through its own index only when ONE predicate
+// constrains it. A field's bounds are one of its conjuncts — the planner's
+// pick — so verifying that point alone would drop the others from the count.
+func TestPlannerRegression_CountVerifyChainMultiPredicateField(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "indexed")
+	require.NoError(t, err)
+	oracle, err := fx.CreateCollection(ctx, "oracle")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "x", Fields: []string{"x"}}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "tags", Fields: []string{"tags"}}))
+	cycle := []string{`["a","c"]`, `["b"]`, `["a","b"]`, `["c"]`}
+	var docs []*anyenc.Value
+	for i := range 2000 {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"x":%d,"tags":%s}`, i, i%100, cycle[i%4])))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+	require.NoError(t, oracle.Insert(ctx, docs...))
+	hint := quarrydb.IndexHint{IndexName: "x", Boost: 1_000_000}
+	for _, q := range []string{
+		`{"x":1,"tags":{"$in":["a","c"],"$eq":"b"}}`,
+		`{"x":1,"$and":[{"tags":{"$in":["a","c"]}},{"tags":"b"}]}`,
+		`{"x":3,"tags":{"$all":["a","b"]}}`,
+		`{"x":3,"tags":{"$all":["b","a"]}}`,
+		`{"x":2,"tags":{"$in":["a","b"],"$ne":"c"}}`,
+	} {
+		want, err := oracle.Find(q).Count(ctx)
+		require.NoError(t, err)
+		got, err := coll.Find(q).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, want, got, q)
+		got, err = coll.Find(q).IndexHint(hint).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, want, got, "%s (hinted)", q)
+	}
+}
+
+// TestPlannerRegression_ArrayBracketNeverProvidesOrder: a bound reaching
+// into the array type bracket selects whole-array entries, where a document
+// surfaces regardless of its extreme element; such a bound never lets the
+// index provide the sort, whichever conjunct it rides in on.
+func TestPlannerRegression_ArrayBracketNeverProvidesOrder(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "indexed")
+	require.NoError(t, err)
+	oracle, err := fx.CreateCollection(ctx, "oracle")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "ix", Fields: []string{"tags"}}))
+	docs := []*anyenc.Value{
+		anyenc.MustParseJson(`{"id":"a","tags":[1,9]}`),
+		anyenc.MustParseJson(`{"id":"b","tags":[2,"y"]}`),
+		anyenc.MustParseJson(`{"id":"c","tags":[3]}`),
+		anyenc.MustParseJson(`{"id":"o1","tags":[{"k":5},{"k":0}]}`),
+		anyenc.MustParseJson(`{"id":"o2","tags":[{"k":1}]}`),
+	}
+	for i := range 600 {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":"f%d","tags":[%d,%d]}`, i, 100+2*i, 101+2*i)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+	require.NoError(t, oracle.Insert(ctx, docs...))
+	for _, c := range []struct {
+		query, sort string
+		limit       int
+	}{
+		{`{"tags":{"$lte":30,"$type":"array"}}`, "-tags", 1},
+		{`{"tags":{"$type":"array","$lte":30}}`, "-tags", 1},
+		{`{"tags":{"$ne":"zz","$type":"array"}}`, "tags", 0},
+		{`{"tags":{"$type":"array"}}`, "-tags", 2},
+		{`{"tags":{"$type":"array"}}`, "tags", 3},
+	} {
+		q := coll.Find(c.query).Sort(c.sort)
+		oq := oracle.Find(c.query).Sort(c.sort)
+		if c.limit > 0 {
+			q, oq = q.Limit(uint(c.limit)), oq.Limit(uint(c.limit))
+		}
+		explain, err := q.Explain(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, collectSortedIDs(t, oq), collectSortedIDs(t, q), "%s %s: %s", c.query, c.sort, explain.Sql)
+	}
+}
+
+// TestPlannerRegression_EqualitySelectivityStoredSpace: the selectivity of an
+// equality is read from the sketch in the index's stored key space — a
+// reverse-declared index stores its keys inverted — and a multi-point $in
+// matches the sum of its points, so the FullScan yield and the LIMIT pricing
+// see the same count the seek estimate does.
+func TestPlannerRegression_EqualitySelectivityStoredSpace(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "sel")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "a_fwd", Fields: []string{"a"}}))
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: "b_rev", Fields: []string{"-b"}}))
+	var docs []*anyenc.Value
+	for i := range 5000 {
+		v := "cold" + fmt.Sprint(i)
+		if i%10 == 0 {
+			v = "hot"
+		}
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%q,"b":%q,"t":%d}`, i, v, v, i%50)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+
+	selectivity := func(q string) string {
+		explain, err := coll.Find(q).Explain(ctx)
+		require.NoError(t, err)
+		for _, line := range strings.Split(explain.Plan, "\n") {
+			if strings.Contains(line, "Selectivity:") {
+				return strings.TrimSpace(line)
+			}
+		}
+		t.Fatalf("no selectivity line: %s", explain.Plan)
+		return ""
+	}
+	// Sketch buckets collide differently in the two key spaces, so the counts
+	// agree to within the hash noise, not exactly.
+	assert.Contains(t, selectivity(`{"a":"hot"}`), "Selectivity: 0.10 (")
+	assert.Contains(t, selectivity(`{"b":"hot"}`), "Selectivity: 0.10 (", "a reverse index rates the value in its stored space")
+	assert.Contains(t, selectivity(`{"a":{"$in":["hot","cold1","cold2"]}}`), "Selectivity: 0.10 (", "hot plus two single docs, not the first point alone")
+	assert.Contains(t, selectivity(`{"b":{"$in":["hot","cold1","cold2"]}}`), "Selectivity: 0.10 (")
+	assert.Contains(t, selectivity(`{"a":{"$in":["cold1","cold2","hot"]}}`), "Selectivity: 0.10 (", "whichever point sorts first")
+
+	// With the count right, a LIMIT'd unsorted seek is priced for the rows
+	// the LimitIter lets it fetch, as the full scan is for the rows it reads.
+	for _, q := range []string{`{"b":"hot"}`, `{"a":{"$in":["cold1","hot"]}}`, `{"b":{"$in":["cold1","hot"]}}`} {
+		explain, err := coll.Find(q).Limit(5).Explain(ctx)
+		require.NoError(t, err)
+		assert.Contains(t, explain.Sql, "IndexScan(", "%s: %s", q, explain.Sql)
+		assert.Contains(t, explain.Sql, "-> Limit(5)", "%s: %s", q, explain.Sql)
+	}
+}
