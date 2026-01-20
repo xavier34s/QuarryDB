@@ -35,3 +35,38 @@ func TestVerifyIter_AllocFree_OnHotCache(t *testing.T) {
 		hits[i] = fakeHit{
 			key:   []byte(fmt.Sprintf("k%02d", i)),
 			docId: []byte(fmt.Sprintf("doc%02d", i)),
+		}
+	}
+
+	upstream := &fakeIter{hits: hits}
+	it := &VerifyIter{
+		Source:   upstream,
+		Tx:       rtx,
+		VerifyNs: verifyNs,
+		Prefix:   nil, // verify key == docId for this test
+	}
+
+	// Warm: drain once to grow keyBuf and load pages into pcache.
+	for {
+		_, docId, _, err := it.Next()
+		require.NoError(t, err)
+		if docId == nil {
+			break
+		}
+	}
+
+	// Measure: per-iteration allocs across a full drain. Reset the
+	// upstream cursor in-place (no allocation) so each run does the
+	// same work.
+	allocs := testing.AllocsPerRun(20, func() {
+		upstream.i = 0
+		for {
+			_, docId, _, err := it.Next()
+			if err != nil || docId == nil {
+				return
+			}
+		}
+	})
+	assert.Zero(t, allocs,
+		"VerifyIter must be alloc-free on hot cache (was tx.Get → cell.value copy per match)")
+}
