@@ -63,3 +63,48 @@ func NewMemAccount(limit int) *MemAccount {
 func (m *MemAccount) Add(n int) error {
 	if m == nil {
 		return nil
+	}
+	m.used += n
+	if m.limit > 0 && m.used > m.limit {
+		return ErrMemoryLimitExceeded
+	}
+	return nil
+}
+
+// Used returns the currently accounted retained bytes.
+func (m *MemAccount) Used() int {
+	if m == nil {
+		return 0
+	}
+	return m.used
+}
+
+// Limits bounds the memory-unbounded parts of a pipeline. Zero values mean
+// "use default"; negative values mean "unlimited".
+type Limits struct {
+	// MaxGroups caps the number of unique $group keys.
+	MaxGroups int
+	// MaxAccumArrayLen caps $push / $addToSet result arrays.
+	MaxAccumArrayLen int
+	// MaxMemoryBytes caps retained bytes across all blocking stages.
+	MaxMemoryBytes int
+}
+
+const (
+	DefaultGroupLimit      = 50_000
+	DefaultAccumArrayLimit = 10_000
+	DefaultMemoryLimit     = 256 << 20
+)
+
+func (l Limits) WithDefaults() Limits {
+	if l.MaxGroups == 0 {
+		l.MaxGroups = DefaultGroupLimit
+	}
+	if l.MaxAccumArrayLen == 0 {
+		l.MaxAccumArrayLen = DefaultAccumArrayLimit
+	}
+	if l.MaxMemoryBytes == 0 {
+		l.MaxMemoryBytes = DefaultMemoryLimit
+	}
+	return l
+}
