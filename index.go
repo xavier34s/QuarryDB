@@ -331,3 +331,794 @@ type index struct {
 	reverse    []bool
 
 	// sketch is the WRITER-OWNED live selectivity sketch. It is mutated in place
+	// ONLY by the single writer (putEntries/deleteEntries, a savepoint's
+	// restoreImages, the writer's reloadSketch, serialized by the btree
+	// writeMu and the cross-process WAL write lock) and marshaled by
+	// persistSketches. No reader ever swaps or mutates it, so a concurrent
+	// read-tx reload can never lose the writer's accumulated increments. Inside a
+	// write tx it is also the planner's view (reflects this tx's own uncommitted
+	// inserts).
+	sketch *qplanner.IndexSketch
+
+	// sketchPub is the READER-VISIBLE published sketch — the per-index
+	// analog of the collection's index set. The query/Stats path reads it lock-free via
+	// loadPubSketch(); the advisory staleness tier decodes the disk bytes into
+	// it on a stale READ (in place while it is a reader-owned object, a fresh
+	// one while it is the live sketch — never into live); the writer
+	// republishes its live object into it at commit (a pointer Store, no
+	// clone). Non-nil once the index is published to readers.
+	sketchPub atomic.Pointer[qplanner.IndexSketch]
+
+	sketchBuf []byte
+	// sketchImaged is the version of the savepoint whose scope holds the
+	// newest pre-image of the live sketch (savepointTx.journalSketch), 0 for
+	// none. Versions are never reused, so the marker of an ended savepoint
+	// matches no open one and needs no reset.
+	sketchImaged uint64
+
+	cboInfo *qplanner.IndexInfo // cached CBO index info, built once during init
+
+	// nsName and catalogKey are the identity of the generation this handle was
+	// built from, captured at construction and immutable: the loader carries
+	// a handle over to another version only under the same names
+	// (loadRangeIndex). Rename clones carry the renamed identity
+	// (cloneWithNs); handles from before a rename keep the old one.
+	nsName     string
+	catalogKey []byte
+	// mkKey is the multikey-flag record's key, fixed with the namespace.
+	mkKey []byte
+	// format is the index format stamp of the catalog record this handle was
+	// built from (indexFormatVersion at build). Part of the identity the
+	// loader checks: a rebuild for a newer format keeps the name and
+	// definition and may land on the same root page, so only the stamp tells
+	// an older snapshot's index from the rebuilt one.
+	format int
+	// outdated: the stamp is not the current format and a later change
+	// affects this index (indexFormatOutdated). Open rebuilds such indexes;
+	// one seen afterwards (adopted from a peer, or left by a rebuild the
+	// data defeated) is maintained but never planned (plannableIndexes).
+	outdated bool
+	// sketchModified flags the live sketch as holding unpersisted deltas
+	// (markSketchModified).
+	sketchModified bool
+
+	rebound bool // some field was rebound for this document: keys dedup whole
+	skipped bool // the sparse rule dropped a key of this document
+	keyBuf  anyenc.Tuple
+	keysBuf []anyenc.Tuple
+	// keyBoundsBuf is parallel to keysBuf: keyBoundsBuf[k][L] is the byte offset
+	// in keysBuf[k] just past field L's encoding, so keysBuf[k][:keyBoundsBuf[k][L]]
+	// is the level-L prefix fed to the multi-level sketch.
+	keyBoundsBuf [][]int
+	// prevKeysBuf and prevKeyBoundsBuf hold the previous version's keys while
+	// updateKeys compares them with keysBuf; read nowhere else.
+	prevKeysBuf      []anyenc.Tuple
+	prevKeyBoundsBuf [][]int
+	// fields is writeValues' per-field scratch, indexed by field position and
+	// reset once per document (resetFields).
+	fields      []fieldScratch
+	rebinds     []rebind        // stack of rebound fields across nested fan-outs
+	shared      int             // later fields currently rebound: level dedup is off
+	valBuf      []*anyenc.Value // stack of a leaf array's index values
+	fullKeyBuf  anyenc.Tuple    // reusable buffer for full keys (key+docId)
+	seekBuf     anyenc.Tuple    // reusable buffer for unique constraint seek results
+	uniqSeekBuf anyenc.Tuple    // reusable buffer for the padded unique-probe seek key
+	mkBuf       []byte          // reusable buffer for the multikey-flag check-and-put read
+}
+
+// loadPubSketch returns the published reader snapshot. Lock-free; the pointer
+// stays valid for the caller's transaction. A concurrent reload may decode
+// newer bytes into this object or swap a new one in: plan-time estimates
+// only, see IndexSketch. Mirrors collection.loadIndexes().
+func (idx *index) loadPubSketch() *qplanner.IndexSketch { return idx.sketchPub.Load() }
+
+// storePubSketch publishes a reader snapshot. Callers hold c.mu (publisher
+// serialisation, like storeIndexes) or the btree write lock
+// (commonTx.settleSketches); readers need no lock.
+func (idx *index) storePubSketch(s *qplanner.IndexSketch) { idx.sketchPub.Store(s) }
+
+// markSketchModified flags the live sketch as holding unpersisted deltas and
+// lists the collection for the commit persist and the begin-time rebase.
+func (idx *index) markSketchModified() {
+	idx.sketchModified = true
+	idx.c.markSketchDirty()
+}
+
+// sketchWrite precedes the sketch mutations of one entry write (putEntries,
+// deleteEntries): inside a savepoint it journals the live sketch, so the
+// savepoint's rollback restores it, then flags it modified. A write
+// transaction of the db carries itself in the btree transaction's Aux
+// slot; a bare btree transaction journals nothing.
+func (idx *index) sketchWrite(tx *btree.WriteTx) {
+	if t, _ := tx.Aux().(*commonTx); t != nil {
+		t.journalSketch(idx)
+	}
+	idx.markSketchModified()
+}
+
+// cloneWithNs returns a copy of the index bound to a different namespace
+// handle; Rename publishes clones copy-on-write (via storeIndexes) because
+// concurrent readers access idx.ns lock-free, so the field can't be mutated
+// in place. Field-by-field, not a struct copy (sketchPub is an atomic).
+// The live sketch pointer is SHARED with the original: the single writer is
+// the only mutator, and after storeIndexes the writer path loads the clone.
+// Scratch buffers start zero and regrow lazily.
+func (idx *index) cloneWithNs(ns *btree.Namespace, nsName string, catalogKey []byte) *index {
+	n := &index{
+		c:              idx.c,
+		info:           idx.info,
+		ns:             ns,
+		nsName:         nsName,
+		catalogKey:     catalogKey,
+		mkKey:          multikeyKey(ns.Name()),
+		format:         idx.format,
+		outdated:       idx.outdated,
+		fieldNames:     idx.fieldNames,
+		fieldPaths:     idx.fieldPaths,
+		reverse:        idx.reverse,
+		sketch:         idx.sketch,
+		sketchModified: idx.sketchModified,
+		sketchImaged:   idx.sketchImaged,
+	}
+	n.initScratch()
+	// cboInfo embeds the namespace handle — rebuild it around the new one.
+	cbo := *idx.cboInfo
+	cbo.Ns = ns
+	n.cboInfo = &cbo
+	n.sketchPub.Store(idx.loadPubSketch())
+	return n
+}
+
+func validateIndexField(s string) (err error) {
+	if s == "" || s == "-" {
+		return fmt.Errorf("index field is empty")
+	}
+	if strings.HasPrefix(s, "$") {
+		return fmt.Errorf("invalid index field name: %s", s)
+	}
+	return nil
+}
+
+func parseIndexField(s string) (fields []string, reverse bool) {
+	if strings.HasPrefix(s, "-") {
+		return strings.Split(s[1:], "."), true
+	}
+	return strings.Split(s, "."), false
+}
+
+func (idx *index) init() (err error) {
+	for _, field := range idx.info.Fields {
+		fields, reverse := parseIndexField(field)
+		if slices.Contains(fields, "") {
+			return fmt.Errorf("invalid index field: '%s'", field)
+		}
+		idx.fieldNames = append(idx.fieldNames, strings.Join(fields, "."))
+		idx.fieldPaths = append(idx.fieldPaths, fields)
+		idx.reverse = append(idx.reverse, reverse)
+	}
+	idx.initScratch()
+
+	// Build cached CBO index info once (avoids per-query allocation)
+	sharedFrom := len(idx.fieldPaths)
+	for j := 1; j < len(idx.fieldPaths) && sharedFrom == len(idx.fieldPaths); j++ {
+		for i := 0; i < j; i++ {
+			if idx.fieldPaths[i][0] == idx.fieldPaths[j][0] {
+				sharedFrom = j
+				break
+			}
+		}
+	}
+	idx.cboInfo = &qplanner.IndexInfo{
+		Name:       idx.info.Name,
+		FieldNames: idx.fieldNames,
+		FieldPaths: idx.fieldPaths,
+		Reverse:    idx.reverse,
+		Unique:     idx.info.Unique,
+		Sparse:     idx.info.Sparse,
+		Ns:         idx.ns,
+		SharedFrom: sharedFrom,
+	}
+	return nil
+}
+
+func (idx *index) Info() IndexInfo {
+	return idx.info
+}
+
+// Len counts the entries of the index of this name as the transaction of ctx
+// has it: an Index stands for a name, not for the trees one schema version
+// bound to it.
+func (idx *index) Len(ctx context.Context) (count int, err error) {
+	err = idx.c.db.doReadTx(ctx, func(tx *btree.ReadTx) error {
+		s, txErr := idx.c.resolve(tx)
+		if txErr != nil {
+			return txErr
+		}
+		for _, cur := range s.indexes {
+			if cur.info.Name == idx.info.Name {
+				count, txErr = tx.Count(cur.ns)
+				return txErr
+			}
+		}
+		return ErrIndexNotFound
+	})
+	return
+}
+
+// insertKeys inserts index entries for the given item into the index namespace.
+func (idx *index) insertKeys(tx *btree.WriteTx, it item) error {
+	idx.fillKeysBuf(it)
+	return idx.putEntries(tx, idx.c.appendId(nil, it.Value()))
+}
+
+// putEntries writes the entries of the document whose keys fill keysBuf; id
+// is its primary key. Both unique and non-unique indexes use
+// key=Tuple(fields..., docId). For unique indexes, a single-shot SeekKey +
+// prefix check enforces the constraint.
+//
+// Per-entry value (1 byte bitmask, see qplanner.IndexEntryFlagMultiKey):
+//   - len(idx.keysBuf) > 1 → IndexValueMultiKey (this doc has >1 entries here)
+//   - len(idx.keysBuf) == 1 → IndexValueScalar  (this is this doc's only entry)
+//
+// Lets the multi-bound covering-count fast path stream-count scalar entries
+// without a hash set; only multi-key entries pay the dedup cost. Reversible
+// per-doc: an array shrinking from 3 elements to 1 next time round will see
+// its single new entry written with IndexValueScalar.
+func (idx *index) putEntries(tx *btree.WriteTx, id []byte) error {
+	if idx.sketch != nil {
+		idx.sketchWrite(tx)
+	}
+	entryValue := qplanner.IndexValueScalar
+	if len(idx.keysBuf) > 1 {
+		entryValue = qplanner.IndexValueMultiKey
+	}
+	// Persist the sticky INDEX-LEVEL multikey flag in this same tx, so any
+	// snapshot that can see these entries sees the flag. entryValue above is
+	// per entry and stays Scalar for the lone key a sparse index kept of a
+	// fanning-out doc: it is still this doc's only one.
+	if idx.fansOut() {
+		if err := idx.markMultiKey(tx); err != nil {
+			return err
+		}
+	}
+
+	prevKi := -1
+	for ki, key := range idx.keysBuf {
+		idx.fullKeyBuf = append(idx.fullKeyBuf[:0], key...)
+		idx.fullKeyBuf = append(idx.fullKeyBuf, id...)
+
+		if idx.info.Unique {
+			// Escape-aware duplicate probe: a bare HasPrefix would match an
+			// entry whose last field value extends this key's value with an
+			// escaped NUL ("a" vs "a\x00b") and report a false
+			// ErrUniqueConstraint; for an inverted tail field those
+			// continuation entries (key+0x00...) also sort BEFORE a real
+			// duplicate (key+docIdTag, tag >= 0x01) and would shadow it, so
+			// the seek starts at key+0x01 to hop over them.
+			lastInverted := len(idx.reverse) > 0 && idx.reverse[len(idx.reverse)-1]
+			seekKey := key
+			if lastInverted {
+				idx.uniqSeekBuf = append(append(idx.uniqSeekBuf[:0], key...), 0x01)
+				seekKey = idx.uniqSeekBuf
+			}
+			var err error
+			idx.seekBuf, err = tx.AppendSeekKey(idx.ns, seekKey, idx.seekBuf[:0])
+			if err == nil && qplanner.HasExactFieldPrefix(idx.seekBuf, key, lastInverted) {
+				if !bytes.Equal(idx.seekBuf, idx.fullKeyBuf) {
+					return ErrUniqueConstraint
+				}
+				continue // same doc, idempotent: leave prevKi (sketch already counted it)
+			}
+		}
+
+		if err := tx.Put(idx.ns, idx.fullKeyBuf, entryValue); err != nil {
+			return err
+		}
+		if idx.sketch != nil {
+			idx.applySketch(idx.keysBuf, idx.keyBoundsBuf, ki, prevKi, true)
+		}
+		prevKi = ki
+	}
+	if idx.sketch != nil {
+		idx.sketch.IncrementDocCount()
+	}
+	return nil
+}
+
+// fansOut reports whether the document whose keys fill keysBuf has several
+// values at an indexed field: several keys (a non-empty array there), or the
+// single key a sparse index kept while it dropped the other elements' keys.
+// Either way the index is not scalar any more (markMultiKey).
+func (idx *index) fansOut() bool {
+	return len(idx.keysBuf) > 1 || (idx.skipped && len(idx.keysBuf) == 1)
+}
+
+// markMultiKey persists the sticky one-way index-level multikey flag in the
+// SAME write tx that commits this doc's fan-out entries: any snapshot that can
+// see the entries sees the flag, which is what lets plan-time tight-bounds
+// gating read it from the query's own read tx with no coherence protocol.
+//
+// Check-and-put against the tx's own view — deliberately NO in-memory latch:
+// a commit-time latch goes stale under savepoint partial rollback (the nested
+// tx's record write reverts while the outer tx commits) and under peer
+// drop+recreate with live-object reuse, silently leaving a scalar record over
+// committed fan-out entries. The record itself rolls back with the entries,
+// which is exactly the consistent outcome. deleteKeys never clears the flag
+// (older snapshots may still hold fanned-out entries); drop+recreate resets.
+func (idx *index) markMultiKey(tx *btree.WriteTx) error {
+	key := idx.mkKey
+	var err error
+	idx.mkBuf, err = tx.AppendValue(idx.c.db.systemNS, key, idx.mkBuf[:0])
+	if err == nil && len(idx.mkBuf) == 1 && idx.mkBuf[0] == mkValMultiKey[0] {
+		return nil // already flagged in this tx's view
+	}
+	return tx.Put(idx.c.db.systemNS, key, mkValMultiKey)
+}
+
+// isScalarProven reports whether this index provably contains no fan-out
+// (multi-key) entries IN THE GIVEN SNAPSHOT: an explicit scalar-so-far marker
+// written at index creation and never flipped by a fan-out write. An absent
+// record (index built before the flag existed) or a multikey value means
+// "assume fan-out" — tight seek bounds must not be used. The flag travels in
+// the same tx as the entries (markMultiKey), so reading it through the query's
+// read tx is exact for that snapshot, including across processes.
+func (idx *index) isScalarProven(tx *btree.ReadTx) bool {
+	// The record is one byte; read it into a stack buffer, no copy.
+	var buf [1]byte
+	v, err := tx.AppendValue(idx.c.db.systemNS, idx.mkKey, buf[:0])
+	return err == nil && len(v) == 1 && v[0] == mkValScalar[0]
+}
+
+// deleteKeys deletes index entries for the given item from the index namespace.
+// Both unique and non-unique indexes use key=Tuple(fields..., docId).
+func (idx *index) deleteKeys(tx *btree.WriteTx, it item) error {
+	idx.fillKeysBuf(it)
+	return idx.deleteEntries(tx, idx.keysBuf, idx.keyBoundsBuf, idx.c.appendId(nil, it.Value()))
+}
+
+// deleteEntries deletes the entries of the document with primary key id whose
+// keys and sketch bounds are given: a filled key set, live or previous.
+func (idx *index) deleteEntries(tx *btree.WriteTx, keys []anyenc.Tuple, bounds [][]int, id []byte) error {
+	if idx.sketch != nil {
+		idx.sketchWrite(tx)
+	}
+	prevKi := -1
+	for ki, key := range keys {
+		idx.fullKeyBuf = append(idx.fullKeyBuf[:0], key...)
+		idx.fullKeyBuf = append(idx.fullKeyBuf, id...)
+		if err := tx.Delete(idx.ns, idx.fullKeyBuf); err != nil {
+			if !errors.Is(err, btree.ErrKeyNotFound) {
+				return err
+			}
+			// An absent key was never counted: leave the sketch alone. A
+			// sparse index holding no entry for an explicit null is the
+			// shape this happens on.
+			continue
+		}
+		if idx.sketch != nil {
+			idx.applySketch(keys, bounds, ki, prevKi, false)
+		}
+		prevKi = ki
+	}
+	if idx.sketch != nil {
+		idx.sketch.DecrementDocCount()
+	}
+	return nil
+}
+
+// updateKeys moves a document's entries from the keys of its previous
+// version, prevIt, to those of it; id is the primary key both share (update
+// rejects a change of it first). An index whose key sequence the update
+// leaves unchanged is not written: no entry is deleted or put, the sketch
+// keeps its counts and the collection does not join db.sketchDirty.
+//
+// SQLite's UPDATE skips such an index the same way: sqlite3Update (update.c)
+// leaves aRegIdx[i] zero for an index none of whose columns the statement
+// assigns (indexColumnIsBeingUpdated), unless the key changes or a foreign
+// key or a partial-index clause depends on the assignment, and
+// sqlite3GenerateRowIndexDelete (delete.c), sqlite3GenerateConstraintChecks
+// and sqlite3CompleteInsertion (insert.c) pass it by. The test differs on
+// purpose: update receives whole documents and a query.Modifier is
+// arbitrary code, so there are no assigned columns to inspect; the keys are
+// compared instead, as vectorIndex.update compares the embedding and
+// ftsIndex.updateDoc the token streams. It is exact where SQLite's is
+// conservative: a field set to the value it held writes nothing.
+//
+// The sequences are compared in order, so a reordered array takes the
+// delete-and-put path. Bounds are not compared: they are the field
+// boundaries of the key bytes. Nor is skipped: it changes no entry, only
+// whether the document fans out, so the multikey marker is checked here as
+// putEntries checks it. Nothing is repaired on this path: a missing entry or
+// a legacy entry without its value byte stays until an update changes the
+// keys or the index is rebuilt.
+func (idx *index) updateKeys(tx *btree.WriteTx, prevIt, it item, id []byte) (err error) {
+	idx.fillKeysBuf(prevIt)
+	// Swap the headers only: writeKey copies each key into the entry's own
+	// slice, so the two sets never share entries.
+	idx.keysBuf, idx.prevKeysBuf = idx.prevKeysBuf, idx.keysBuf
+	idx.keyBoundsBuf, idx.prevKeyBoundsBuf = idx.prevKeyBoundsBuf, idx.keyBoundsBuf
+	idx.fillKeysBuf(it)
+	if idx.keysUnchanged() {
+		if idx.fansOut() {
+			err = idx.markMultiKey(tx)
+		}
+	} else if err = idx.deleteEntries(tx, idx.prevKeysBuf, idx.prevKeyBoundsBuf, id); err == nil {
+		// Delete first: a key both versions hold is deleted and put back;
+		// the other order would delete the entry just put.
+		err = idx.putEntries(tx, id)
+	}
+	// fillKeysBuf polices only the live slot.
+	if cap(idx.prevKeysBuf) > keysBufKeep {
+		idx.prevKeysBuf, idx.prevKeyBoundsBuf = nil, nil
+	}
+	return err
+}
+
+// keysUnchanged reports whether the previous and the live key sets are the
+// same sequence.
+func (idx *index) keysUnchanged() bool {
+	if len(idx.prevKeysBuf) != len(idx.keysBuf) {
+		return false
+	}
+	for i, key := range idx.keysBuf {
+		if !bytes.Equal(key, idx.prevKeysBuf[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// applySketch increments (inc) or decrements the multi-level sketch for entry
+// ki of the key set keys/bounds, deduping each prefix level it shares with the
+// previously processed entry prevKi (-1 = none). writeValues' DFS emits keys
+// with equal shallow prefixes contiguously, so a deeper multikey (array) field
+// that fans one document into several entries does not inflate the shallow
+// levels — the level it diverges at and below are bumped, the unchanged
+// shallow prefixes are skipped. A missed duplicate could only over-count,
+// never under-count, matching the sketch's existing collision bias.
+func (idx *index) applySketch(keys []anyenc.Tuple, bounds [][]int, ki, prevKi int, inc bool) {
+	key := keys[ki]
+	kb := bounds[ki]
+	for L := 0; L < len(kb); L++ {
+		if prevKi >= 0 {
+			pe := bounds[prevKi][L]
+			if pe == kb[L] && bytes.Equal(key[:kb[L]], keys[prevKi][:pe]) {
+				continue // same level-L prefix as previous entry: already applied
+			}
+		}
+		if inc {
+			idx.sketch.Increment(L, key[:kb[L]])
+		} else {
+			idx.sketch.Decrement(L, key[:kb[L]])
+		}
+	}
+}
+
+// writeKey appends the key being built and reports whether it was written:
+// a sparse index skips a key whose fields are all missing.
+func (idx *index) writeKey() bool {
+	if idx.info.Sparse {
+		any := false
+		for i := range idx.fields {
+			if idx.fields[i].present {
+				any = true
+				idx.fields[i].seen = true
+			}
+		}
+		if !any {
+			idx.skipped = true
+			return false
+		}
+	}
+	if idx.rebound {
+		for _, k := range idx.keysBuf {
+			if bytes.Equal(k, idx.keyBuf) {
+				return true
+			}
+		}
+	}
+	nl := len(idx.keysBuf) + 1
+	idx.keysBuf = slices.Grow(idx.keysBuf, nl)[:nl]
+	idx.keysBuf[nl-1] = append(idx.keysBuf[nl-1][:0], idx.keyBuf...)
+	idx.keyBoundsBuf = slices.Grow(idx.keyBoundsBuf, nl)[:nl]
+	bounds := idx.keyBoundsBuf[nl-1][:0]
+	for i := range idx.fields {
+		bounds = append(bounds, idx.fields[i].curBound)
+	}
+	idx.keyBoundsBuf[nl-1] = bounds
+	return true
+}
+
+// writeValues appends, for field i, one key per value the field stores for
+// this document, each continued into field i+1 depth-first, and reports
+// whether any full key was written. A sparse index skips a key whose fields
+// are all missing, and drops the document when some field is missing in
+// every key (fillKeysBuf).
+//
+// Field i resolves from fields[i].root at segment .consumed (the whole document
+// at segment 0 unless an earlier field rebound it — see resolveField): a
+// path through an array of objects fans out one entry per element, like a
+// leaf array does, and fields that run through the SAME array iterate it
+// together, one key per element, never as a cross product.
+func (idx *index) writeValues(i int) bool {
+	if i == len(idx.fieldPaths) {
+		return idx.writeKey()
+	}
+	idx.fields[i].keyPrefix = len(idx.keyBuf)
+	root, seg := idx.fields[i].root, idx.fields[i].consumed
+	// One scalar leaf — the common field — needs no fan-out bookkeeping.
+	if leaf, single := root.GetLeaf(idx.fieldPaths[i][seg:]...); single && (leaf == nil || leaf.Type() != anyenc.TypeArray) {
+		idx.fields[i].dedup = false
+		return idx.emitLeaf(i, anyenc.Leaf{Value: leaf})
+	}
+	// Several values under one prefix (an array, or fan-out) may repeat —
+	// {"a":[{"b":1},{"b":1}]} — and must yield one entry.
+	idx.fields[i].dedup = true
+	idx.fields[i].uniq = idx.fields[i].uniq[:0]
+	return idx.resolveField(i, root, seg)
+}
+
+// resolveField walks field i's path from segment seg at v and emits every
+// leaf (anyenc.Value.AppendLeaves semantics). At an array met by a
+// non-numeric segment, every later field whose path reaches this same array
+// is rebound to the element being visited, so its own walk continues inside
+// that element — MongoDB's key generation for fields sharing an array. A
+// non-object element is a missing leaf for all of them, as in path matching.
+func (idx *index) resolveField(i int, v *anyenc.Value, seg int) bool {
+	path := idx.fieldPaths[i]
+	for ; seg < len(path); seg++ {
+		if v == nil {
+			return idx.emitLeaf(i, anyenc.Leaf{})
+		}
+		switch v.Type() {
+		case anyenc.TypeObject:
+			v = v.Get(path[seg])
+		case anyenc.TypeArray:
+			arr, _ := v.Array()
+			if n, ok := anyenc.ParseIndexSegment(path[seg]); ok {
+				if n < 0 || n >= len(arr) {
+					return idx.emitLeaf(i, anyenc.Leaf{})
+				}
+				v = arr[n]
+				if seg == len(path)-1 {
+					return idx.emitLeaf(i, anyenc.Leaf{Value: v, Positional: true})
+				}
+				continue
+			}
+			if len(arr) == 0 {
+				return idx.emitLeaf(i, anyenc.Leaf{})
+			}
+			mark := len(idx.rebinds)
+			shared := 0
+			for j := i + 1; j < len(idx.fieldPaths); j++ {
+				if idx.sharesArray(j, i, seg) {
+					idx.rebinds = append(idx.rebinds, rebind{j, idx.fields[j].root, idx.fields[j].consumed})
+					shared++
+				}
+			}
+			// Field i's own context moves into the element too, so a deeper
+			// fan-out compares later fields against where this walk stands.
+			idx.rebinds = append(idx.rebinds, rebind{i, idx.fields[i].root, idx.fields[i].consumed})
+			idx.shared += shared
+			if shared > 0 {
+				idx.rebound = true
+			}
+			wrote := false
+			for _, el := range arr {
+				// An element that cannot carry the path (scalar, null, nested
+				// array) is a missing leaf for every field bound to it: a nil
+				// root keeps a later field from walking into a nested array.
+				isObj := el.Type() == anyenc.TypeObject
+				elRoot := el
+				if !isObj {
+					elRoot = nil
+				}
+				for _, rb := range idx.rebinds[mark:] {
+					idx.fields[rb.field].root, idx.fields[rb.field].consumed = elRoot, seg
+				}
+				var ok bool
+				if isObj {
+					ok = idx.resolveField(i, el, seg)
+				} else {
+					ok = idx.emitLeaf(i, anyenc.Leaf{})
+				}
+				wrote = wrote || ok
+			}
+			for _, rb := range idx.rebinds[mark:] {
+				idx.fields[rb.field].root, idx.fields[rb.field].consumed = rb.root, rb.consumed
+			}
+			clear(idx.rebinds[mark:])
+			idx.rebinds = idx.rebinds[:mark]
+			idx.shared -= shared
+			return wrote
+		default:
+			return idx.emitLeaf(i, anyenc.Leaf{})
+		}
+	}
+	return idx.emitLeaf(i, anyenc.Leaf{Value: v})
+}
+
+// fieldScratch is one index field's state while writeValues builds a
+// document's keys. Laid out widest first — pointer, slice header, ints, then
+// the bools — so it packs into 64 bytes with no interior padding.
+type fieldScratch struct {
+	root      *anyenc.Value  // value the field resolves from (rebound inside a shared array)
+	uniq      []anyenc.Tuple // values already written under the current prefix, each with a trailing presence byte
+	consumed  int            // path segments already resolved by root
+	keyPrefix int            // len(keyBuf) at this field's level
+	curBound  int            // len(keyBuf) past this field's value in the key being built
+	dedup     bool           // the values under one prefix may repeat
+	present   bool           // the leaf behind the key being built exists
+	seen      bool           // some key of this document had the field present
+}
+
+// rebind records a later field's root before an array fan-out rebinds it to
+// the element under visit.
+type rebind struct {
+	field    int
+	root     *anyenc.Value
+	consumed int
+}
+
+// sharesArray reports whether field j, resolved from the same root and
+// segment as field i, reaches the array field i fans out on at segment seg
+// and continues into its elements (a numeric segment there would index the
+// array instead, and a path ending at the array names the array itself).
+// Field i's root is never nil here: writeValues emits a nil root's missing
+// leaf without a walk, so two nil roots never compare as one array.
+func (idx *index) sharesArray(j, i, seg int) bool {
+	pj, pi := idx.fieldPaths[j], idx.fieldPaths[i]
+	if len(pj) <= seg || idx.fields[j].root != idx.fields[i].root || idx.fields[j].consumed != idx.fields[i].consumed {
+		return false
+	}
+	for k := idx.fields[i].consumed; k < seg; k++ {
+		if pj[k] != pi[k] {
+			return false
+		}
+	}
+	_, numeric := anyenc.ParseIndexSegment(pj[seg])
+	return !numeric
+}
+
+// emitLeaf writes field i's index values for one leaf — the value, or each
+// element followed by the array itself for a non-positional array leaf
+// (anyenc.AppendIndexValues) — each continued into field i+1.
+func (idx *index) emitLeaf(i int, l anyenc.Leaf) bool {
+	var one [1]*anyenc.Value
+	vals := one[:]
+	one[0] = l.Value
+	vb := len(idx.valBuf)
+	if l.Value != nil && l.Value.Type() == anyenc.TypeArray && !l.Positional {
+		if arr, _ := l.Value.Array(); len(arr) > 0 {
+			idx.valBuf = append(idx.valBuf, arr...)
+			idx.valBuf = append(idx.valBuf, l.Value)
+			vals = idx.valBuf[vb:]
+		}
+	}
+
+	// Reverse-flagged fields are stored bitwise-inverted so a single forward
+	// index scan yields the field's declared (descending) order; readers skip
+	// such fields via the inverted-tag length path in anyenc.parseValue. The
+	// docId suffix appended later (putEntries/deleteEntries) and the per-entry
+	// value flag are NEVER inverted. Inversion is a bijection, so the unique
+	// dedup (isUnique) and unique-constraint seek still compare correctly.
+	reverse := i < len(idx.reverse) && idx.reverse[i]
+	k := idx.keyBuf[:idx.fields[i].keyPrefix]
+	wrote := false
+	for _, v := range vals {
+		if reverse {
+			idx.keyBuf = anyenc.Tuple(k).AppendInverted(v)
+		} else {
+			idx.keyBuf = v.MarshalTo(k)
+		}
+		// Presence is the leaf's existence: an explicit null is present, and
+		// an element of a present array leaf is one of its entries.
+		present := l.Value != nil
+		// A value's subtree is fixed by the value alone only while no later
+		// field is rebound (it then resolves from its own root either way);
+		// under a rebind two equal values can head different keys, and
+		// writeKey dedups the whole key instead.
+		if idx.fields[i].dedup && idx.shared == 0 {
+			switch idx.noteValue(i, idx.keyBuf, present) {
+			case valueRepeat:
+				continue
+			case valueNowPresent:
+				// The keys under this value may exist already, written
+				// through another field's presence: dedup them whole.
+				idx.rebound = true
+			}
+		}
+		idx.fields[i].present = present
+		idx.fields[i].curBound = len(idx.keyBuf)
+		if idx.writeValues(i + 1) {
+			wrote = true
+		}
+	}
+	// Clear the frame before cutting it: the buffer outlives the document.
+	clear(idx.valBuf[vb:])
+	idx.valBuf = idx.valBuf[:vb]
+	return wrote
+}
+
+// keysBufKeep bounds the entry buffers kept between documents: a document
+// that fans out into more entries than this hands its buffers back.
+const keysBufKeep = 4096
+
+func (idx *index) fillKeysBuf(it item) {
+	if cap(idx.keysBuf) > keysBufKeep {
+		idx.keysBuf, idx.keyBoundsBuf = nil, nil
+	}
+	idx.keysBuf = idx.keysBuf[:0]
+	idx.keyBoundsBuf = idx.keyBoundsBuf[:0]
+	idx.keyBuf = idx.keyBuf[:0]
+	doc := it.Value()
+	idx.rebound = false
+	idx.skipped = false
+	idx.resetFields(doc)
+	wrote := idx.writeValues(0)
+	if wrote && idx.info.Sparse {
+		// A sparse index holds a document only when every field exists
+		// somewhere in it.
+		for i := range idx.fields {
+			wrote = wrote && idx.fields[i].seen
+		}
+	}
+	if !wrote {
+		idx.keysBuf = idx.keysBuf[:0]
+		idx.keyBoundsBuf = idx.keyBoundsBuf[:0]
+	}
+	idx.resetFields(nil)
+}
+
+// initScratch sizes the per-field scratch (indexed by field position, never
+// appended).
+func (idx *index) initScratch() {
+	idx.fields = make([]fieldScratch, len(idx.fieldPaths))
+}
+
+// resetFields starts every field at doc, segment 0, with nothing seen and
+// no dedup set; the dedup buffers keep their capacity.
+func (idx *index) resetFields(doc *anyenc.Value) {
+	for i := range idx.fields {
+		f := &idx.fields[i]
+		*f = fieldScratch{root: doc, uniq: f.uniq[:0]}
+	}
+}
+
+// noteValue outcomes.
+const (
+	valueNew        = iota // first occurrence under the current prefix
+	valueRepeat            // seen before: its keys are already built
+	valueNowPresent        // seen before only through missing leaves, now through one that exists
+)
+
+// noteValue records field i's encoded value k under the current prefix. A
+// missing leaf and an explicit null encode alike, yet only the null makes a
+// sparse index hold the key, so a value first met through a missing leaf is
+// built again when a leaf that exists carries it. Each recorded value ends in
+// a presence byte.
+func (idx *index) noteValue(i int, k anyenc.Tuple, present bool) int {
+	f := &idx.fields[i]
+	for _, ek := range f.uniq {
+		last := len(ek) - 1
+		if bytes.Equal(k, ek[:last]) {
+			if idx.info.Sparse && present && ek[last] == 0 {
+				ek[last] = 1
+				return valueNowPresent
+			}
+			return valueRepeat
+		}
+	}
+	var flag byte
+	if present {
+		flag = 1
+	}
+	nl := len(f.uniq) + 1
+	f.uniq = slices.Grow(f.uniq, nl)[:nl]
+	f.uniq[nl-1] = append(append(f.uniq[nl-1][:0], k...), flag)
+	return valueNew
+}
+
+func (idx *index) Close() (err error) {
+	return
+}

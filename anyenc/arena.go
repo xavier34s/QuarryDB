@@ -47,3 +47,162 @@ func (a *Arena) NewObject() *Value {
 
 // NewArray returns new empty array value.
 //
+// New entries may be added to the returned array via Set* calls.
+//
+// The returned array is valid until Reset is called on a.
+func (a *Arena) NewArray() *Value {
+	v := a.c.getValue()
+	v.t = TypeArray
+	v.a = v.a[:0]
+	return v
+}
+
+// NewString returns new string value containing s.
+//
+// The returned string is valid until Reset is called on a.
+func (a *Arena) NewString(s string) *Value {
+	v := a.c.getValue()
+	v.t = TypeString
+	v.v = append(v.v[:0], s...)
+	return v
+}
+
+// NewStringBytes returns new string value containing s.
+//
+// The returned string is valid until Reset is called on a.
+func (a *Arena) NewStringBytes(s []byte) *Value {
+	v := a.c.getValue()
+	v.t = TypeString
+	v.v = append(v.v[:0], s...)
+	return v
+}
+
+// NewBinary returns new binary value containing b.
+//
+// The returned value is valid until Reset is called on a.
+func (a *Arena) NewBinary(b []byte) *Value {
+	v := a.c.getValue()
+	v.t = TypeBinary
+	v.v = append(v.v[:0], b...)
+	return v
+}
+
+// NewVectorF32 returns a new vector value holding a copy of vec, packed as
+// little-endian float32 bytes.
+//
+// The returned value is valid until Reset is called on a.
+func (a *Arena) NewVectorF32(vec []float32) *Value {
+	v := a.c.getValue()
+	v.t = TypeVectorF32
+	v.v = appendVectorF32LE(v.v[:0], vec)
+	return v
+}
+
+// NewObjectID returns a new objectID value holding id.
+//
+// The returned value is valid until Reset is called on a.
+func (a *Arena) NewObjectID(id ObjectID) *Value {
+	v := a.c.getValue()
+	v.t = TypeObjectID
+	v.v = append(v.v[:0], id[:]...)
+	return v
+}
+
+// NewDateTime returns a new dateTime value holding t, truncated to millisecond
+// precision (the storage granularity).
+//
+// The returned value is valid until Reset is called on a.
+func (a *Arena) NewDateTime(t time.Time) *Value {
+	return a.NewDateTimeMillis(t.UnixMilli())
+}
+
+// NewDateTimeMillis returns a new dateTime value holding the Unix-millisecond
+// timestamp ms.
+//
+// The returned value is valid until Reset is called on a.
+func (a *Arena) NewDateTimeMillis(ms int64) *Value {
+	v := a.c.getValue()
+	v.t = TypeDateTime
+	v.v = appendDateTimeMillis(v.v[:0], ms)
+	return v
+}
+
+// NewNumberFloat64 returns new number value containing f.
+//
+// The returned number is valid until Reset is called on a.
+func (a *Arena) NewNumberFloat64(f float64) *Value {
+	v := a.c.getValue()
+	v.t = TypeNumber
+	v.n = f
+	return v
+}
+
+// NewNumberInt returns new number value containing n.
+//
+// The returned number is valid until Reset is called on a.
+func (a *Arena) NewNumberInt(n int) *Value {
+	v := a.c.getValue()
+	v.t = TypeNumber
+	v.n = float64(n)
+	return v
+}
+
+// NewNull returns null value.
+func (a *Arena) NewNull() *Value {
+	return valueNull
+}
+
+// NewTrue returns true value.
+func (a *Arena) NewTrue() *Value {
+	return valueTrue
+}
+
+// NewFalse return false value.
+func (a *Arena) NewFalse() *Value {
+	return valueFalse
+}
+
+// NewBool returns true or false value based on v.
+func (a *Arena) NewBool(v bool) *Value {
+	if v {
+		return valueTrue
+	}
+	return valueFalse
+}
+
+// NewFromFastJson creates Value from passed fastjson.Value
+func (a *Arena) NewFromFastJson(jv *fastjson.Value) *Value {
+	switch jv.Type() {
+	case fastjson.TypeNull:
+		return a.NewNull()
+	case fastjson.TypeTrue:
+		return a.NewTrue()
+	case fastjson.TypeFalse:
+		return a.NewFalse()
+	case fastjson.TypeNumber:
+		return a.NewNumberFloat64(jv.GetFloat64())
+	case fastjson.TypeString:
+		return a.NewStringBytes(jv.GetStringBytes())
+	case fastjson.TypeArray:
+		arr := a.NewArray()
+		for i, av := range jv.GetArray() {
+			arr.SetArrayItem(i, a.NewFromFastJson(av))
+		}
+		return arr
+	case fastjson.TypeObject:
+		o := jv.GetObject()
+		// A single-key object whose key is a known tag and whose payload is
+		// well-formed is an Extended-JSON typed value, not a plain object.
+		if o.Len() == 1 {
+			if tv := a.extValueFromFastJson(o); tv != nil {
+				return tv
+			}
+		}
+		obj := a.NewObject()
+		o.Visit(func(key []byte, v *fastjson.Value) {
+			obj.Set(string(key), a.NewFromFastJson(v))
+		})
+		return obj
+	}
+	return nil
+}
