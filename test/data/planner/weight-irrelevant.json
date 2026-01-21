@@ -83,3 +83,42 @@
     {
       "id": 15,
       "a": 15,
+      "b": 30
+    },
+    {
+      "id": 16,
+      "a": 16,
+      "b": 32
+    },
+    {
+      "id": 17,
+      "a": 17,
+      "b": 34
+    },
+    {
+      "id": 18,
+      "a": 18,
+      "b": 36
+    },
+    {
+      "id": 19,
+      "a": 19,
+      "b": 38
+    }
+  ],
+  "tests": [
+    {
+      "name": "irrelevant index fullscan",
+      "cond": {
+        "a": 5
+      },
+      "expectedPlanContains": [
+        "FullScan"
+      ],
+      "expectedPlanNotContains": [
+        "IndexScan"
+      ],
+      "expectedCount": 1
+    }
+  ]
+}

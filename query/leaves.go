@@ -69,3 +69,123 @@ func okLeaves(f Filter, leaves []anyenc.Leaf, docBuf *syncpool.DocBuffer) bool {
 	return false
 }
 
+// OkLeaves: $ne is a negation — no leaf may equal the operand (a leaf array
+// is checked whole and per element by Ok); every other op is positive.
+func (e *Comp) OkLeaves(leaves []anyenc.Leaf, docBuf *syncpool.DocBuffer) bool {
+	if e.CompOp == CompOpNe {
+		for _, l := range leaves {
+			if !okLeaf(e, l, docBuf) {
+				return false
+			}
+		}
+		return true
+	}
+	for _, l := range leaves {
+		if okLeaf(e, l, docBuf) {
+			return true
+		}
+	}
+	return false
+}
+
+// OkElem compares the value whole: no element iteration for an array.
+func (e *Comp) OkElem(v *anyenc.Value, docBuf *syncpool.DocBuffer) bool {
+	if e.isOrderingOp() && e.eqIsVector() {
+		return false
+	}
+	if v == nil {
+		return e.comp(encodedNull)
+	}
+	return e.okScalar(v, docBuf)
+}
+
+// OkElem: membership of the value itself.
+func (e In) OkElem(v *anyenc.Value, docBuf *syncpool.DocBuffer) bool {
+	if v == nil {
+		_, ok := e.Values[string(encodedNull)]
+		return ok
+	}
+	if docBuf == nil {
+		docBuf = &syncpool.DocBuffer{}
+	}
+	return e.containsValue(v, docBuf)
+}
+
+// OkElem: the value must be a string.
+func (r Regexp) OkElem(v *anyenc.Value, docBuf *syncpool.DocBuffer) bool {
+	if v == nil || v.Type() != anyenc.TypeString {
+		return false
+	}
+	exp, _ := v.StringBytes()
+	return r.Regexp.Match(exp)
+}
+
+// OkElem: the value's own type.
+func (e TypeFilter) OkElem(v *anyenc.Value, docBuf *syncpool.DocBuffer) bool {
+	return v != nil && v.Type() == e.Type
+}
+
+// OkLeaves quantifies each conjunct independently.
+func (e And) OkLeaves(leaves []anyenc.Leaf, docBuf *syncpool.DocBuffer) bool {
+	for _, f := range e {
+		if !okLeaves(f, leaves, docBuf) {
+			return false
+		}
+	}
+	return true
+}
+
+func (e And) OkElem(v *anyenc.Value, docBuf *syncpool.DocBuffer) bool {
+	for _, f := range e {
+		if !okElem(f, v, docBuf) {
+			return false
+		}
+	}
+	return true
+}
+
+func (e Or) OkLeaves(leaves []anyenc.Leaf, docBuf *syncpool.DocBuffer) bool {
+	for _, f := range e {
+		if okLeaves(f, leaves, docBuf) {
+			return true
+		}
+	}
+	return false
+}
+
+func (e Or) OkElem(v *anyenc.Value, docBuf *syncpool.DocBuffer) bool {
+	for _, f := range e {
+		if okElem(f, v, docBuf) {
+			return true
+		}
+	}
+	return false
+}
+
+// OkLeaves: no leaf satisfies any branch.
+func (e Nor) OkLeaves(leaves []anyenc.Leaf, docBuf *syncpool.DocBuffer) bool {
+	for _, f := range e {
+		if okLeaves(f, leaves, docBuf) {
+			return false
+		}
+	}
+	return true
+}
+
+func (e Nor) OkElem(v *anyenc.Value, docBuf *syncpool.DocBuffer) bool {
+	for _, f := range e {
+		if okElem(f, v, docBuf) {
+			return false
+		}
+	}
+	return true
+}
+
+// OkLeaves: no leaf satisfies the inner filter.
+func (e Not) OkLeaves(leaves []anyenc.Leaf, docBuf *syncpool.DocBuffer) bool {
+	return !okLeaves(e.Filter, leaves, docBuf)
+}
+
+func (e Not) OkElem(v *anyenc.Value, docBuf *syncpool.DocBuffer) bool {
+	return !okElem(e.Filter, v, docBuf)
+}
