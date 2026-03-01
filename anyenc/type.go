@@ -42,3 +42,53 @@ const (
 	iTypeNumber             = ^Type(2)
 	iTypeString             = ^Type(3)
 	iTypeFalse              = ^Type(4)
+	iTypeTrue               = ^Type(5)
+	iTypeArray              = ^Type(6)
+	iTypeObject             = ^Type(7)
+	iTypeBinary             = ^Type(8)
+	iTypeCompressedObjectS2 = ^Type(9)
+	// iTypeVectorF32 (^Type(10) = 0xF5) and iTypeObjectID (^Type(11) = 0xF4) are
+	// the inverted tags for reverse index keys. A vector IS index-keyed: a
+	// descending index on a vector-valued field AppendInverted's it into the key
+	// (see index.go writeValues), so 0xF5 must parse — when it did not, the
+	// reader failed to extract the docId from such a key and silently dropped
+	// every vector-valued row from a reverse-index scan.
+	iTypeVectorF32 = ^Type(10)
+	iTypeObjectID  = ^Type(11)
+	iTypeDateTime  = ^Type(12)
+)
+
+const (
+	emptyKey = 0x1F
+)
+
+func (t Type) String() string {
+	switch t {
+	case TypeNull:
+		return "null"
+	case TypeNumber:
+		return "number"
+	case TypeString:
+		return "string"
+	case TypeFalse:
+		return "false"
+	case TypeTrue:
+		return "true"
+	case TypeArray:
+		return "array"
+	case TypeObject:
+		return "object"
+	case TypeBinary:
+		return "binary"
+	case TypeCompressedObjectS2:
+		return "compressedObjectS2"
+	case TypeVectorF32:
+		return "vectorF32"
+	case TypeObjectID:
+		return "objectID"
+	case TypeDateTime:
+		return "dateTime"
+	default:
+		return fmt.Sprintf("unknown type: %d", t)
+	}
+}

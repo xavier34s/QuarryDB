@@ -18,3 +18,8 @@ func TestApplyProjection_PrimaryKey(t *testing.T) {
 	}
 	if out.Get("name") == nil {
 		t.Fatalf("'name' must be included")
+	}
+	if out.Get("extra") != nil {
+		t.Fatalf("'extra' must be excluded")
+	}
+}
