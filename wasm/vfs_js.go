@@ -51,3 +51,30 @@ func awaitIDBRequest(req js.Value) (js.Value, error) {
 			reqErr = fmt.Errorf("indexeddb: unknown error")
 		}
 		close(ch)
+		return nil
+	})
+
+	req.Set("onsuccess", onSuccess)
+	req.Set("onerror", onError)
+	<-ch
+	onSuccess.Release()
+	onError.Release()
+	return result, reqErr
+}
+
+// goSliceToJS copies a Go []byte into a new JS Uint8Array.
+func goSliceToJS(data []byte) js.Value {
+	arr := js.Global().Get("Uint8Array").New(len(data))
+	js.CopyBytesToJS(arr, data)
+	return arr
+}
+
+// jsToGoSlice copies a JS Uint8Array or ArrayBuffer into a Go []byte.
+func jsToGoSlice(arr js.Value, length int) []byte {
+	buf := make([]byte, length)
+	if arr.Get("constructor").Get("name").String() == "ArrayBuffer" {
+		arr = js.Global().Get("Uint8Array").New(arr)
+	}
+	js.CopyBytesToGo(buf, arr)
+	return buf
+}

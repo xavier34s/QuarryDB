@@ -26,3 +26,36 @@ var pipePerf struct {
 	docFallbackSeekNs  atomic.Uint64
 	docFallbackParseNs atomic.Uint64
 }
+
+func resetPipelinePerfCounters() {
+	pipePerf.docCalls.Store(0)
+	pipePerf.docParsedHits.Store(0)
+	pipePerf.docFallbacks.Store(0)
+	pipePerf.docFallbackSeekNs.Store(0)
+	pipePerf.docFallbackParseNs.Store(0)
+	qplanner.ResetPerfCounters()
+}
+
+func setPipelinePerfEnabled(enabled bool) {
+	pipePerf.enabled.Store(enabled)
+	qplanner.EnablePerfCounters(enabled)
+}
+
+func pipelinePerfEnabled() bool {
+	return pipePerf.enabled.Load()
+}
+
+func snapshotPipelinePerfCounters() PipelinePerfCounters {
+	return PipelinePerfCounters{
+		Planner:            qplanner.SnapshotPerfCounters(),
+		DocCalls:           pipePerf.docCalls.Load(),
+		DocParsedHits:      pipePerf.docParsedHits.Load(),
+		DocFallbacks:       pipePerf.docFallbacks.Load(),
+		DocFallbackSeekNs:  pipePerf.docFallbackSeekNs.Load(),
+		DocFallbackParseNs: pipePerf.docFallbackParseNs.Load(),
+	}
+}
+
+func perfSinceNs(start time.Time) uint64 {
+	return uint64(time.Since(start).Nanoseconds())
+}
