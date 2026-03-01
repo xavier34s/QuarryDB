@@ -143,3 +143,420 @@ func TestSqlite_Savepoint7_3(t *testing.T) {
 			// ROLLBACK TO twoB -> undoes the 10 inserts
 			require.NoError(t, tx.RollbackToSavepoint(spTwoB))
 
+			// RELEASE one
+			require.NoError(t, tx.ReleaseSavepoint(spOne))
+
+			// COMMIT
+			require.NoError(t, tx.Commit())
+
+			// Verify final count == i
+			finalCount := countKeys(t, db, "t1")
+			require.Equal(t, i, finalCount, "final count after commit")
+
+			// Integrity check
+			require.NoError(t, db.IntegrityCheck())
+		})
+	}
+}
+
+// Port of savepoint6-1.2 (lines 215-233 in savepoint6.test)
+// Original: Insert 44 specific x values into t1, then perform nested
+// savepoint operations: savepoint one, insert 858, delete 930, savepoint two,
+// PRAGMA incremental_vacuum, savepoint three, insert 144, rollback three,
+// rollback two, release one. Verify count == 44.
+func TestSqlite_Savepoint6_1_2(t *testing.T) {
+	db := tempDB(t)
+
+	// savepoint6-1.1: Create namespace (adapted from DATABASE_SCHEMA)
+	// DEVIATION: Original schema uses PRAGMA auto_vacuum = incremental,
+	// CREATE UNIQUE INDEX, CREATE INDEX. We use a plain namespace.
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	_, err = tx.CreateNamespace("t1")
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit())
+
+	// insert_rows with the 44 specific x values from the test
+	initialKeys := []uint32{
+		497, 166, 230, 355, 779, 588, 394, 317, 290, 475, 362, 193, 805, 851, 564,
+		763, 44, 930, 389, 819, 765, 760, 966, 280, 538, 414, 500, 18, 25, 287, 320,
+		30, 382, 751, 87, 283, 981, 429, 630, 974, 421, 270, 810, 405,
+	}
+	require.Equal(t, 44, len(initialKeys), "should have 44 initial keys")
+
+	tx, err = db.BeginWrite()
+	require.NoError(t, err)
+	ns, err := db.getNamespaceLocked("t1")
+	require.NoError(t, err)
+	for _, x := range initialKeys {
+		key := binary.BigEndian.AppendUint32(nil, x)
+		// DEVIATION: Original uses x_to_y() which generates 250-500 char
+		// random strings. We use fixed 300-byte values.
+		val := make([]byte, 300)
+		binary.BigEndian.PutUint32(val, x)
+		require.NoError(t, tx.Put(ns, key, val))
+	}
+	require.NoError(t, tx.Commit())
+
+	// Main savepoint test sequence
+	tx, err = db.BeginWrite()
+	require.NoError(t, err)
+	ns, err = db.getNamespaceLocked("t1")
+	require.NoError(t, err)
+
+	// savepoint one
+	spOne, err := tx.Savepoint()
+	require.NoError(t, err)
+
+	// insert_rows 858
+	key858 := binary.BigEndian.AppendUint32(nil, 858)
+	require.NoError(t, tx.Put(ns, key858, make([]byte, 300)))
+
+	// delete_rows 930
+	key930 := binary.BigEndian.AppendUint32(nil, 930)
+	require.NoError(t, tx.Delete(ns, key930))
+
+	// savepoint two
+	spTwo, err := tx.Savepoint()
+	require.NoError(t, err)
+
+	// DEVIATION: PRAGMA incremental_vacuum skipped (no-op in our system)
+
+	// savepoint three
+	spThree, err := tx.Savepoint()
+	require.NoError(t, err)
+
+	// insert_rows 144
+	key144 := binary.BigEndian.AppendUint32(nil, 144)
+	require.NoError(t, tx.Put(ns, key144, make([]byte, 300)))
+
+	// rollback three -> undoes insert of 144
+	require.NoError(t, tx.RollbackToSavepoint(spThree))
+
+	// rollback two -> back to state at savepoint two (858 inserted, 930 deleted)
+	require.NoError(t, tx.RollbackToSavepoint(spTwo))
+
+	// release one -> commits the changes since savepoint one (858 in, 930 out)
+	require.NoError(t, tx.ReleaseSavepoint(spOne))
+
+	require.NoError(t, tx.Commit())
+
+	// SELECT count(*) FROM t1 -> expect 44
+	// Original 44 - 1 (deleted 930) + 1 (inserted 858) = 44
+	finalCount := countKeys(t, db, "t1")
+	assert.Equal(t, 44, finalCount, "count should be 44 after nested savepoint operations")
+
+	// Verify specific keys
+	rtx, err := db.BeginRead()
+	require.NoError(t, err)
+	ns, err = db.getNamespaceLocked("t1")
+	require.NoError(t, err)
+
+	// key 858 should exist (inserted before savepoint two, not rolled back)
+	_, err = rtx.Get(ns, key858)
+	assert.NoError(t, err, "key 858 should exist")
+
+	// key 930 should NOT exist (deleted before savepoint two, not rolled back)
+	_, err = rtx.Get(ns, key930)
+	assert.ErrorIs(t, err, ErrKeyNotFound, "key 930 should be deleted")
+
+	// key 144 should NOT exist (inserted inside savepoint three, rolled back)
+	_, err = rtx.Get(ns, key144)
+	assert.ErrorIs(t, err, ErrKeyNotFound, "key 144 should be rolled back")
+
+	require.NoError(t, rtx.Rollback())
+
+	// Integrity check
+	require.NoError(t, db.IntegrityCheck())
+}
+
+// snapshotNS takes a snapshot of all key-value pairs in a namespace within
+// a write transaction. Returns a map of key (hex) -> value copy.
+func snapshotNS(t *testing.T, tx *WriteTx, ns *Namespace) map[string][]byte {
+	t.Helper()
+	snap := make(map[string][]byte)
+	cur := tx.NewCursor(ns)
+	for err := cur.First(); err == nil && cur.Valid(); err = cur.Next() {
+		k, err := cur.Key()
+		require.NoError(t, err)
+		v, err := cur.Value()
+		require.NoError(t, err)
+		// Make copies since page buffers may be invalidated
+		kCopy := make([]byte, len(k))
+		copy(kCopy, k)
+		vCopy := make([]byte, len(v))
+		copy(vCopy, v)
+		snap[string(kCopy)] = vCopy
+	}
+	return snap
+}
+
+// verifySnapshot checks that the current namespace state matches a snapshot.
+func verifySnapshot(t *testing.T, tx *WriteTx, ns *Namespace, snap map[string][]byte) {
+	t.Helper()
+	current := snapshotNS(t, tx, ns)
+	require.Equal(t, len(snap), len(current), "snapshot size mismatch")
+	for k, v := range snap {
+		cv, ok := current[k]
+		require.True(t, ok, "key %x missing after rollback", []byte(k))
+		require.Equal(t, v, cv, "value mismatch for key %x", []byte(k))
+	}
+}
+
+// Port of savepoint2-$ii.* (lines 76-149 in savepoint2.test, loop ii=2..21)
+// Original: 20-iteration nested savepoint stress test. Each iteration:
+//  1. Record signature (count + md5sum)
+//  2. SAVEPOINT one; mutate (SQL1); ROLLBACK TO one; verify signature
+//  3. Mutate (SQL1); record sig(two); SAVEPOINT two; mutate (SQL2);
+//     ROLLBACK TO two; verify sig(two)
+//  4. Mutate (SQL2); SAVEPOINT three; mutate (SQL3); RELEASE three;
+//     ROLLBACK TO one; verify original signature
+//  5. Small mutation (SQL4); COMMIT
+//
+// DEVIATION: Mutations adapted from random SQL expressions (random()%10,
+// randstr, md5sum) to deterministic patterns. State verification uses full
+// key-value snapshot comparison instead of md5sum. The alternating BEGIN
+// pattern (every odd iteration wraps in explicit BEGIN) is adapted: our API
+// always requires explicit transactions, so we always use BeginWrite.
+func TestSqlite_Savepoint2_NestedRollback(t *testing.T) {
+	db := tempDB(t)
+
+	// Setup: savepoint2-1 (lines 26-46)
+	// Create namespace "t3" and insert 1024 rows with random-sized values
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	_, err = tx.CreateNamespace("t3")
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit())
+
+	// Insert 1024 rows: original uses randstr(10,400) doubled 9 times from 2 initial rows
+	rng := rand.New(rand.NewSource(42))
+	tx, err = db.BeginWrite()
+	require.NoError(t, err)
+	ns, err := db.getNamespaceLocked("t3")
+	require.NoError(t, err)
+	for i := 1; i <= 1024; i++ {
+		key := binary.BigEndian.AppendUint32(nil, uint32(i))
+		size := 10 + rng.Intn(391) // random size 10..400
+		val := make([]byte, size)
+		rng.Read(val)
+		require.NoError(t, tx.Put(ns, key, val))
+	}
+	require.NoError(t, tx.Commit())
+
+	// Verify count == 1024
+	count := countKeys(t, db, "t3")
+	require.Equal(t, 1024, count, "initial insert count")
+
+	nextKey := uint32(1025) // track next available key for new inserts
+
+	iterations := 20
+
+	for ii := 0; ii < iterations; ii++ {
+		t.Run(fmt.Sprintf("iter=%d", ii), func(t *testing.T) {
+			// Begin transaction
+			tx, err := db.BeginWrite()
+			require.NoError(t, err)
+			ns, err := db.getNamespaceLocked("t3")
+			require.NoError(t, err)
+
+			// Record signature (snapshot of current state)
+			sigOne := snapshotNS(t, tx, ns)
+
+			// SAVEPOINT one
+			spOne, err := tx.Savepoint()
+			require.NoError(t, err)
+
+			// --- Mutation set 1 (adapted from SQL(1)) ---
+			// Original: DELETE FROM t3 WHERE random()%10!=0 (~90% deleted)
+			//           INSERT INTO t3 SELECT randstr(10,10)||x FROM t3 (double remaining)
+			//           INSERT INTO t3 SELECT randstr(10,10)||x FROM t3 (double again)
+			// DEVIATION: We delete every 3rd key and insert 10 new keys
+			{
+				cur := tx.NewCursor(ns)
+				var keysToDelete [][]byte
+				idx := 0
+				for err := cur.First(); err == nil && cur.Valid(); err = cur.Next() {
+					if idx%3 == 0 {
+						k, _ := cur.Key()
+						kCopy := make([]byte, len(k))
+						copy(kCopy, k)
+						keysToDelete = append(keysToDelete, kCopy)
+					}
+					idx++
+				}
+				for _, k := range keysToDelete {
+					require.NoError(t, tx.Delete(ns, k))
+				}
+				for j := 0; j < 10; j++ {
+					key := binary.BigEndian.AppendUint32(nil, nextKey)
+					nextKey++
+					val := make([]byte, 50+rng.Intn(100))
+					rng.Read(val)
+					require.NoError(t, tx.Put(ns, key, val))
+				}
+			}
+
+			// ROLLBACK TO one
+			require.NoError(t, tx.RollbackToSavepoint(spOne))
+
+			// savepoint2-$ii.2: Verify signature matches sigOne
+			verifySnapshot(t, tx, ns, sigOne)
+
+			// integrity_check savepoint2-$ii.2.1
+			// DEVIATION: IntegrityCheck requires no active write tx in some
+			// implementations. We verify count consistency instead and do
+			// integrity check after commit.
+
+			// --- Mutation set 1 again (creates new state for sig_two) ---
+			// Same mutation pattern, creating new state
+			{
+				cur := tx.NewCursor(ns)
+				var keysToDelete [][]byte
+				idx := 0
+				for err := cur.First(); err == nil && cur.Valid(); err = cur.Next() {
+					if idx%4 == 0 {
+						k, _ := cur.Key()
+						kCopy := make([]byte, len(k))
+						copy(kCopy, k)
+						keysToDelete = append(keysToDelete, kCopy)
+					}
+					idx++
+				}
+				for _, k := range keysToDelete {
+					require.NoError(t, tx.Delete(ns, k))
+				}
+				for j := 0; j < 8; j++ {
+					key := binary.BigEndian.AppendUint32(nil, nextKey)
+					nextKey++
+					val := make([]byte, 30+rng.Intn(150))
+					rng.Read(val)
+					require.NoError(t, tx.Put(ns, key, val))
+				}
+			}
+
+			// Record sig(two)
+			sigTwo := snapshotNS(t, tx, ns)
+
+			// SAVEPOINT two
+			spTwo, err := tx.Savepoint()
+			require.NoError(t, err)
+
+			// --- Mutation set 2 (adapted from SQL(2)) ---
+			// Original: DELETE, INSERT, DELETE, INSERT pattern
+			// DEVIATION: We delete every 5th key and insert 5 new keys
+			{
+				cur := tx.NewCursor(ns)
+				var keysToDelete [][]byte
+				idx := 0
+				for err := cur.First(); err == nil && cur.Valid(); err = cur.Next() {
+					if idx%5 == 0 {
+						k, _ := cur.Key()
+						kCopy := make([]byte, len(k))
+						copy(kCopy, k)
+						keysToDelete = append(keysToDelete, kCopy)
+					}
+					idx++
+				}
+				for _, k := range keysToDelete {
+					require.NoError(t, tx.Delete(ns, k))
+				}
+				for j := 0; j < 5; j++ {
+					key := binary.BigEndian.AppendUint32(nil, nextKey)
+					nextKey++
+					val := make([]byte, 40+rng.Intn(80))
+					rng.Read(val)
+					require.NoError(t, tx.Put(ns, key, val))
+				}
+			}
+
+			// ROLLBACK TO two
+			require.NoError(t, tx.RollbackToSavepoint(spTwo))
+
+			// savepoint2-$ii.4: Verify signature matches sigTwo
+			verifySnapshot(t, tx, ns, sigTwo)
+
+			// --- savepoint2-$ii.5 ---
+			// Mutation set 2 again, then SAVEPOINT three, mutation set 3,
+			// RELEASE three, ROLLBACK TO one, verify sigOne
+			{
+				cur := tx.NewCursor(ns)
+				var keysToDelete [][]byte
+				idx := 0
+				for err := cur.First(); err == nil && cur.Valid(); err = cur.Next() {
+					if idx%6 == 0 {
+						k, _ := cur.Key()
+						kCopy := make([]byte, len(k))
+						copy(kCopy, k)
+						keysToDelete = append(keysToDelete, kCopy)
+					}
+					idx++
+				}
+				for _, k := range keysToDelete {
+					require.NoError(t, tx.Delete(ns, k))
+				}
+			}
+
+			// SAVEPOINT three
+			spThree, err := tx.Savepoint()
+			require.NoError(t, err)
+
+			// --- Mutation set 3 (adapted from SQL(3)) ---
+			// Original: UPDATE, INSERT WHERE random, DELETE WHERE random
+			// DEVIATION: Update some keys, insert a few
+			{
+				cur := tx.NewCursor(ns)
+				var keysToUpdate [][]byte
+				idx := 0
+				for err := cur.First(); err == nil && cur.Valid(); err = cur.Next() {
+					if idx%7 == 0 {
+						k, _ := cur.Key()
+						kCopy := make([]byte, len(k))
+						copy(kCopy, k)
+						keysToUpdate = append(keysToUpdate, kCopy)
+					}
+					idx++
+				}
+				for _, k := range keysToUpdate {
+					val := make([]byte, 20+rng.Intn(200))
+					rng.Read(val)
+					require.NoError(t, tx.Put(ns, k, val))
+				}
+				for j := 0; j < 3; j++ {
+					key := binary.BigEndian.AppendUint32(nil, nextKey)
+					nextKey++
+					val := make([]byte, 60)
+					rng.Read(val)
+					require.NoError(t, tx.Put(ns, key, val))
+				}
+			}
+
+			// RELEASE three -> makes mutation set 3 permanent within the tx
+			require.NoError(t, tx.ReleaseSavepoint(spThree))
+
+			// ROLLBACK TO one -> undoes everything back to sigOne
+			require.NoError(t, tx.RollbackToSavepoint(spOne))
+
+			// savepoint2-$ii.5: Verify signature matches sigOne
+			verifySnapshot(t, tx, ns, sigOne)
+
+			// --- savepoint2-$ii.6 ---
+			// Small mutation (adapted from SQL(4)) and COMMIT
+			// Original: INSERT INTO t3 SELECT randstr(10,400) FROM t3 WHERE (random()%10 == 0)
+			// DEVIATION: Insert 3 new keys to evolve the dataset
+			for j := 0; j < 3; j++ {
+				key := binary.BigEndian.AppendUint32(nil, nextKey)
+				nextKey++
+				val := make([]byte, 10+rng.Intn(391))
+				rng.Read(val)
+				require.NoError(t, tx.Put(ns, key, val))
+			}
+
+			// COMMIT
+			require.NoError(t, tx.Commit())
+
+			// integrity_check savepoint2-$ii.6.1
+			require.NoError(t, db.IntegrityCheck())
+		})
+	}
+}
