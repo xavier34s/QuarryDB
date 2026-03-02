@@ -41,3 +41,25 @@ func (it *IndexFilterIter) matchesKey(key anyenc.Tuple) bool {
 			return false
 		}
 		if !bytes.Equal(fieldBytes, f.MatchValue) {
+			return false
+		}
+	}
+	return true
+}
+
+func (it *IndexFilterIter) Close() {
+	if it.Source != nil {
+		it.Source.Close()
+	}
+}
+
+func (it *IndexFilterIter) String() string {
+	if len(it.Filters) == 1 {
+		return fmt.Sprintf("%s -> IndexFilter(field=%d)", it.Source, it.Filters[0].FieldIdx)
+	}
+	fields := make([]int, len(it.Filters))
+	for i, f := range it.Filters {
+		fields[i] = f.FieldIdx
+	}
+	return fmt.Sprintf("%s -> IndexFilter(fields=%v)", it.Source, fields)
+}
