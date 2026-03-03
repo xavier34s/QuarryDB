@@ -99,3 +99,185 @@ func main() {
 		cAccounted[k] = true
 	}
 	for k := range skipped {
+		cAccounted[k] = true
+	}
+
+	addedGo := diff(goActual, goMapped)
+	removedGo := diff(goMapped, goActual)
+	addedC := diff(cActual, cAccounted)
+	removedC := diffMulti(cCited, skipped, cActual)
+
+	codecMappedKeys := map[string]bool{}
+	codecStubs := 0
+	for k, r := range codecMapped {
+		codecMappedKeys[k] = true
+		// In sqlcipher_codec.json an EMPTY `code` list is intentional
+		// (out-of-scope hook with a `note`); we don't count those as
+		// stubs. Stub means a present row never got a code/note pair.
+		if len(r.Code) == 0 && strings.TrimSpace(r.Note) == "" {
+			codecStubs++
+		}
+	}
+	addedCodec := diff(codecActual, codecMappedKeys)
+	removedCodec := diff(codecMappedKeys, codecActual)
+
+	report("+ go    NEW Go funcs needing rows in go_to_sqlite.json", addedGo)
+	report("- go    REMOVED Go funcs (orphan rows in go_to_sqlite.json)", removedGo)
+	report("+ c     NEW SQLite funcs (need decision: map or add to sqlite_skip)", addedC)
+	report("- c     REMOVED SQLite funcs (stale cites in go_to_sqlite or stale skip entries)", removedC)
+	reportCodec("+ codec NEW SQLCipher codec blocks needing rows in sqlcipher_codec.json", addedCodec, codecCtx)
+	report("- codec REMOVED SQLCipher codec blocks (orphan rows in sqlcipher_codec.json)", removedCodec)
+
+	fmt.Println("---")
+	fmt.Printf("summary: +%d/-%d Go funcs, +%d/-%d SQLite funcs, +%d/-%d codec blocks, %d untriaged stub rows (%d codec)\n",
+		len(addedGo), len(removedGo), len(addedC), len(removedC),
+		len(addedCodec), len(removedCodec), stubRows+codecStubs, codecStubs)
+}
+
+func diff(a, b map[string]bool) []string {
+	var out []string
+	for k := range a {
+		if !b[k] {
+			out = append(out, k)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// diffMulti returns keys present in (a ∪ b) but absent from c.
+func diffMulti(a, b, c map[string]bool) []string {
+	seen := map[string]bool{}
+	for k := range a {
+		if !c[k] {
+			seen[k] = true
+		}
+	}
+	for k := range b {
+		if !c[k] {
+			seen[k] = true
+		}
+	}
+	out := make([]string, 0, len(seen))
+	for k := range seen {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func report(title string, keys []string) {
+	fmt.Printf("\n=== %s (%d) ===\n", title, len(keys))
+	for _, k := range keys {
+		fmt.Println("  " + k)
+	}
+}
+
+func loadFuncSet(path string) map[string]bool {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		log.Fatalf("read %s: %v", path, err)
+	}
+	var entries []FuncEntry
+	if err := json.Unmarshal(b, &entries); err != nil {
+		log.Fatalf("parse %s: %v", path, err)
+	}
+	out := map[string]bool{}
+	for _, e := range entries {
+		out[e.File+":"+e.Func] = true
+	}
+	return out
+}
+
+func loadForward(path string) map[string]Row {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		log.Fatalf("read %s: %v", path, err)
+	}
+	out := map[string]Row{}
+	if err := json.Unmarshal(b, &out); err != nil {
+		log.Fatalf("parse %s: %v", path, err)
+	}
+	return out
+}
+
+func loadSkipSet(path string) map[string]bool {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		log.Fatalf("read %s: %v", path, err)
+	}
+	var groups []SkipGroup
+	if err := json.Unmarshal(b, &groups); err != nil {
+		log.Fatalf("parse %s: %v", path, err)
+	}
+	out := map[string]bool{}
+	for _, g := range groups {
+		for _, e := range g.Funcs {
+			out[e.File+":"+e.Func] = true
+		}
+	}
+	return out
+}
+
+// loadCodecBlocks reads sqlcipher_codec_blocks.gen.json and returns the
+// set of block keys plus a parallel map from key → context (function
+// name or "(file scope)") so + codec rows can show the context inline.
+func loadCodecBlocks(path string) (map[string]bool, map[string]string) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		log.Fatalf("read %s: %v", path, err)
+	}
+	var blocks []CodecBlock
+	if err := json.Unmarshal(b, &blocks); err != nil {
+		log.Fatalf("parse %s: %v", path, err)
+	}
+	keys := map[string]bool{}
+	ctx := map[string]string{}
+	for _, blk := range blocks {
+		k := blk.Key()
+		keys[k] = true
+		ctx[k] = blk.Context
+	}
+	return keys, ctx
+}
+
+// loadCodecMap reads sqlcipher_codec.json. The "_about" key is metadata,
+// not a row, and is filtered out so the differ doesn't report it as an
+// orphan.
+func loadCodecMap(path string) map[string]CodecRow {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		log.Fatalf("read %s: %v", path, err)
+	}
+	// The "_about" entry has a different shape from regular rows
+	// (free-form metadata, not {code, note}). Decode into a generic map
+	// first, drop it, and then unmarshal the rest into CodecRow.
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(b, &raw); err != nil {
+		log.Fatalf("parse %s: %v", path, err)
+	}
+	delete(raw, "_about")
+	out := map[string]CodecRow{}
+	for k, v := range raw {
+		var r CodecRow
+		if err := json.Unmarshal(v, &r); err != nil {
+			log.Fatalf("%s: row %q: %v", path, k, err)
+		}
+		out[k] = r
+	}
+	return out
+}
+
+// reportCodec is like report but for new codec blocks: adds the upstream
+// context next to each key so reviewers can decide where in
+// sqlcipher_codec.json the row belongs without grepping.
+func reportCodec(title string, keys []string, ctx map[string]string) {
+	fmt.Printf("\n=== %s (%d) ===\n", title, len(keys))
+	for _, k := range keys {
+		c := ctx[k]
+		if c == "" {
+			c = "(unknown)"
+		}
+		fmt.Printf("  %s  in %s\n", k, c)
+	}
+}
