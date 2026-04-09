@@ -42,3 +42,12 @@ func (it *VerifyIter) Next() (key []byte, docId []byte, multiKey bool, err error
 	}
 }
 
+func (it *VerifyIter) Close() {
+	if it.Source != nil {
+		it.Source.Close()
+	}
+}
+
+func (it *VerifyIter) String() string {
+	return fmt.Sprintf("%s -> Verify", it.Source)
+}
