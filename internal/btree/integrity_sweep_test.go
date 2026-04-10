@@ -69,3 +69,146 @@ func TestVerifyIntegrity_Cksum_AllGood(t *testing.T) {
 		t.Fatalf("Mode = %v, want IntegrityChecksum", rep.Mode)
 	}
 	if rep.Pages == 0 {
+		t.Fatal("Pages = 0")
+	}
+	if len(rep.Errors) != 0 {
+		t.Fatalf("unexpected errors: %+v", rep.Errors)
+	}
+}
+
+func TestVerifyIntegrity_AEAD_AllGood(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "db")
+	opts := DefaultOptions()
+	opts.Key = []byte("p")
+	opts.KDFIterations = 1000
+	opts.InProcess = true
+	setupSweepDB(t, path, opts)
+
+	db, err := Open(path, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	rep, err := db.VerifyIntegrity(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Mode != IntegrityAEAD {
+		t.Fatalf("Mode = %v, want IntegrityAEAD", rep.Mode)
+	}
+	if rep.Pages == 0 {
+		t.Fatal("Pages = 0")
+	}
+	if len(rep.Errors) != 0 {
+		t.Fatalf("unexpected errors: %+v", rep.Errors)
+	}
+}
+
+func TestVerifyIntegrity_Plain_NoMode(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "db")
+	opts := DefaultOptions()
+	opts.InProcess = true
+	setupSweepDB(t, path, opts)
+
+	db, err := Open(path, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	rep, err := db.VerifyIntegrity(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Mode != IntegrityNone {
+		t.Fatalf("Mode = %v, want IntegrityNone", rep.Mode)
+	}
+	if rep.Pages != 0 {
+		t.Fatalf("plain DB should report 0 pages scanned, got %d", rep.Pages)
+	}
+}
+
+func TestVerifyIntegrity_Cksum_DetectsCorruption(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "db")
+	opts := DefaultOptions()
+	opts.Checksum = true
+	opts.InProcess = true
+	setupSweepDB(t, path, opts)
+
+	// Corrupt page 2 body on disk.
+	pageSize := int64(opts.PageSize)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data[pageSize+200] ^= 0x01
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	db, err := Open(path, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	// Sweep — VerifyIntegrity disables verify-on-read internally, so this
+	// must succeed and accumulate the error.
+	rep, err := db.VerifyIntegrity(context.Background())
+	if err != nil {
+		t.Fatalf("VerifyIntegrity: %v", err)
+	}
+	if len(rep.Errors) != 1 {
+		t.Fatalf("want 1 error, got %d: %+v", len(rep.Errors), rep.Errors)
+	}
+	if rep.Errors[0].PageNo != 2 {
+		t.Fatalf("Errors[0].PageNo = %d, want 2", rep.Errors[0].PageNo)
+	}
+	if rep.Errors[0].Kind != IntegrityChecksumMismatch {
+		t.Fatalf("Errors[0].Kind = %v, want IntegrityChecksumMismatch", rep.Errors[0].Kind)
+	}
+}
+
+func TestVerifyIntegrity_AEAD_DetectsCorruption(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "db")
+	opts := DefaultOptions()
+	opts.Key = []byte("p")
+	opts.KDFIterations = 1000
+	opts.InProcess = true
+	setupSweepDB(t, path, opts)
+
+	pageSize := int64(opts.PageSize)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data[pageSize+200] ^= 0x01
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	db, err := Open(path, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	rep, err := db.VerifyIntegrity(context.Background())
+	if err != nil {
+		t.Fatalf("VerifyIntegrity: %v", err)
+	}
+	if len(rep.Errors) == 0 {
+		t.Fatal("expected at least one AEAD auth fail")
+	}
+	saw := false
+	for _, e := range rep.Errors {
+		if e.Kind == IntegrityAEADAuthFail && e.PageNo == 2 {
+			saw = true
+			break
+		}
+	}
+	if !saw {
+		t.Fatalf("want IntegrityAEADAuthFail on page 2; got %+v", rep.Errors)
+	}
+}

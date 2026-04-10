@@ -96,3 +96,148 @@ func TestMmap_RefusedSameProcessOpenLeavesLiveShmIntact(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 	shmPath := path + "-wal-shm"
+
+	const ns = "ns"
+	createNS(t, db, ns)
+	putN(t, db, ns, 4000, 64)
+	require.NoError(t, db.Checkpoint(CheckpointTruncate)) // everything in the DB file, WAL empty
+
+	valA := bytes.Repeat([]byte{0xAA}, 64)
+	valB := bytes.Repeat([]byte{0xBB}, 64)
+	putKey(t, db, ns, 1, valA) // frames <= m
+	rtx, err := db.BeginRead() // snapshot m
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = rtx.Rollback() })
+	putKey(t, db, ns, 4000, valB)                        // frames > m, on a leaf outside the snapshot's WAL frames
+	require.NoError(t, db.Checkpoint(CheckpointPassive)) // backfills <= m, pinned by rtx
+
+	before := probeShmFromChild(t, shmPath)
+	t.Logf("live shm before refused open: %s", before)
+	assert.Equal(t, "F_RDLCK", before.dms, "live handle holds the DMS shared lock")
+
+	for i := 0; i < 2; i++ {
+		db2, err := Open(path, Options{})
+		if db2 != nil {
+			_ = db2.Close()
+		}
+		require.ErrorIs(t, err, ErrDatabaseOpen)
+	}
+
+	after := probeShmFromChild(t, shmPath)
+	t.Logf("live shm after refused open:  %s", after)
+	assert.Equal(t, before.header, after.header, "refused open rewrote the live wal-index: before %s, after %s", before, after)
+	assert.Equal(t, "F_RDLCK", after.dms, "refused open dropped the live handle's DMS lock")
+
+	// With rtx's read mark intact the next checkpoint stops at the snapshot.
+	require.NoError(t, db.Checkpoint(CheckpointPassive))
+	t.Logf("live shm after next checkpoint: %s", probeShmFromChild(t, shmPath))
+	nsRef, err := db.getNamespaceLocked(ns)
+	require.NoError(t, err)
+	got, err := rtx.Get(nsRef, binary.BigEndian.AppendUint32(nil, 4000))
+	require.NoError(t, err)
+	assert.Equal(t, make([]byte, 64), got, "snapshot read of key 4000 returned a value committed after the snapshot")
+	got, err = rtx.Get(nsRef, binary.BigEndian.AppendUint32(nil, 1))
+	require.NoError(t, err)
+	assert.Equal(t, valA, got)
+}
+
+// A live reader that keeps hitting a multi-region wal-index while refused
+// opens run must not fault: a refused open never truncates the live shm.
+// Runs the scenario in a child process, where a fault kills it.
+func TestMmap_RefusedSameProcessOpenLiveReaderSurvives(t *testing.T) {
+	if dir := os.Getenv(testRefusedOpenReaderEnv); dir != "" {
+		refusedOpenLiveReaderChild(t, dir)
+		return
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^TestMmap_RefusedSameProcessOpenLiveReaderSurvives$", "-test.v", "-test.timeout=120s")
+	cmd.Env = append(os.Environ(), testRefusedOpenReaderEnv+"="+t.TempDir())
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		text := string(out)
+		if i := strings.Index(text, "goroutine "); i > 0 && len(text)-i > 6000 {
+			text = text[:i+6000] + "\n… (truncated)"
+		}
+		t.Fatalf("child failed: %v\n%s", err, text)
+	}
+	t.Logf("child: %s", lastLines(string(out), 4))
+}
+
+func refusedOpenLiveReaderChild(t *testing.T, dir string) {
+	path := filepath.Join(dir, "live.db")
+	db, err := testOpen(t, path, Options{DisableAutoCheckpoint: true})
+	require.NoError(t, err)
+	defer db.Close()
+	const ns, n = "ns", 20000
+	createNS(t, db, ns)
+	putN(t, db, ns, n, 64)
+	for i := 0; i < 12; i++ {
+		updateAll(t, db, ns, n, 64)
+	}
+	mx := db.pager.wal.index.maxFrame.Load()
+	fmt.Printf("live wal frames=%d\n", mx)
+	require.Greater(t, mx, uint32(htNPageOne), "the wal-index must span more than one region")
+
+	nsRef, err := db.getNamespaceLocked(ns)
+	require.NoError(t, err)
+	stop := make(chan struct{})
+	started := make(chan struct{})
+	readerDone := make(chan error, 1)
+	go func() {
+		rnd := rand.New(rand.NewSource(1))
+		for round := 0; ; round++ {
+			select {
+			case <-stop:
+				readerDone <- nil
+				return
+			default:
+			}
+			rtx, err := db.BeginRead()
+			if err != nil {
+				readerDone <- err
+				return
+			}
+			for i := 0; i < 64; i++ {
+				key := binary.BigEndian.AppendUint32(nil, uint32(rnd.Intn(n))+1)
+				if _, err := rtx.Get(nsRef, key); err != nil {
+					_ = rtx.Rollback()
+					readerDone <- err
+					return
+				}
+			}
+			_ = rtx.Rollback()
+			if round == 0 {
+				close(started)
+			}
+		}
+	}()
+	select {
+	case <-started:
+	case err := <-readerDone:
+		t.Fatalf("reader stopped before the opens: %v", err)
+	case <-time.After(30 * time.Second):
+		t.Fatal("reader did not start")
+	}
+	for i := 0; i < 30; i++ {
+		db2, err := Open(path, Options{})
+		if db2 != nil {
+			_ = db2.Close()
+		}
+		require.ErrorIs(t, err, ErrDatabaseOpen)
+	}
+	close(stop)
+	select {
+	case err := <-readerDone:
+		require.NoError(t, err)
+	case <-time.After(30 * time.Second):
+		t.Fatal("reader did not stop")
+	}
+	fmt.Println("live reader survived 30 refused opens")
+}
+
+func lastLines(s string, n int) string {
+	lines := strings.Split(strings.TrimSpace(s), "\n")
+	if len(lines) > n {
+		lines = lines[len(lines)-n:]
+	}
+	return strings.Join(lines, "\n")
+}
