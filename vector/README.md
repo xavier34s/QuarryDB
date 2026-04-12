@@ -47,3 +47,131 @@ The goal was to answer three questions:
 - [ARM.md](./ARM.md) — how it runs on modern ARM (Apple Silicon / Graviton / mobile). **Now updated:** the NEON kernel landed (`internal/simd`), so `vector.SIMD()` is **true** on arm64 and the old scalar penalty is recovered, int8 included.
 - [PLAN_INTEGRATION.md](./PLAN_INTEGRATION.md) — **plan to land this in quarrydb** as a btree-resident vector index (full-btree/Option B): where it plugs into the existing index/write-tx machinery, on-disk namespaces, write/read paths, the cross-process MVCC reliability argument, API, and phasing.
 
+A self-contained, static, no-CGO benchmark binary lives at [`cmd/vectorbench`](../cmd/vectorbench) — build once, copy to any linux/amd64 box (no Go needed on the target), and run `-db <path>` twice for build-then-cold-reload measurements.
+
+## Three ways to land it — and the one that wins
+
+The arena/flat layout (`FlatHNSW`) is the centrepiece. It differs from the
+map-based port in exactly the ways quarrydb already optimises elsewhere:
+
+- **Vectors in an arena.** One `[]float32`, vector `i` at `[i*dim:(i+1)*dim]`.
+  No per-vector slice header, no `N` pointers for the GC to scan, sequential
+  reads feeding the SIMD kernels.
+- **Adjacency in an arena.** One flat `[]uint32` grown append-only as dense ids
+  are assigned — no `map[id]*node` per node. A node with top layer `L` occupies
+  `M0 + L*M` slots; the dense+monotonic id stream is exactly the access pattern
+  an arena is good at.
+- **Pooled scratch.** The two search heaps and the visited set are pooled and
+  reused, so a steady-state query allocates nothing.
+
+`BtreeHNSW` reuses that same arena layout as its on-disk format: a forward
+cursor over the (big-endian-keyed) nodes namespace yields nodes in id order,
+which is precisely the order `appendRaw` needs to rebuild the arenas.
+
+## Benchmarks
+
+Machine: 32-core x86-64, Go 1.26, `vek` reporting AVX acceleration active.
+Reproduce with:
+
+```
+go test ./vector -run TestMemoryFootprint -v          # memory
+go test ./vector -bench BenchmarkDistance -benchmem    # SIMD vs scalar
+go test ./vector -bench 'BenchmarkSearch' -benchmem     # query latency
+go test ./vector -bench 'BenchmarkBuild' -benchmem -benchtime=1x   # build
+```
+
+### 1. SIMD distance — keeping vector CPU instructions pays off
+
+`L2` distance, ns/op, 0 allocs:
+
+| dim | scalar | 4-way unrolled | **SIMD (vek/AVX)** | SIMD vs scalar |
+|----:|-------:|---------------:|-------------------:|---------------:|
+| 128  | 35.96 | 24.86 |  **5.56** |  6.5× |
+| 768  | 271.3 | 148.9 | **20.32** | 13.4× |
+| 1536 | 549.2 | 288.4 | **38.28** | 14.3× |
+
+For typical embedding sizes (768/1536) SIMD is **13–14× faster** than naive
+scalar and ~7× faster than what the compiler manages from unrolled Go. Distance
+dominates ANN work, so this is the single biggest lever — and it stays CGO-free.
+
+### 2. Search latency — 20 000 × 128-dim, k=10, efSearch=64
+
+| index | ns/op | B/op | allocs/op | vs brute |
+|-------|------:|-----:|----------:|---------:|
+| brute (exact)   | 2 217 256 | 327 768 | 4 | 1× |
+| map HNSW        |   446 836 | 240 777 | 518 | 5.0× |
+| **flat HNSW**   |    **43 942** | **160** | **1** | **50×** |
+
+The arena index is **~10× faster than the map HNSW** and **~50× faster than
+brute**, while doing essentially zero allocation per query (the one alloc is the
+returned result slice). The map version pays 518 allocs/query chasing pointers
+and building temporary neighbour-key slices.
+
+### 3. Build — 20 000 × 128-dim
+
+| index | time | alloc bytes | allocs |
+|-------|-----:|------------:|-------:|
+| map HNSW (ef=64) | 6.63 s | 3.73 GB | 9.0 M |
+| **flat HNSW** (efConstruction=200) | **2.88 s** | **930 MB** | **20 441** |
+| btree HNSW (efConstruction=200 + durable persist) | 3.08 s | 2.15 GB | 2.74 M |
+
+The flat index builds **2.3× faster** than the map index and allocates **440×
+fewer times** — despite using a *heavier* construction (efConstruction=200 vs
+64). Cache locality and the absence of per-node maps more than pay for the
+larger candidate list.
+
+Persisting to the btree adds only **~7 %** wall-time over the pure in-memory
+build (writes are batched into one transaction via `Flush`). The extra
+allocations are serialization buffers + btree page writes.
+
+### 4. Memory footprint — 20 000 × 128-dim (raw vectors = 9.8 MiB)
+
+| index | resident | × raw vectors |
+|-------|---------:|--------------:|
+| map HNSW  | 28.6 MiB | 2.93× |
+| **flat HNSW** | **14.5 MiB** | **1.48×** |
+
+The arena index is **~2× smaller**. Both own a private copy of every vector, so
+the difference is pure structural overhead: maps + node structs + per-node slice
+headers vs. two flat arenas. `FlatHNSW.MemBytes()` (13.9 MiB, cap-based)
+corroborates the measured 14.5 MiB.
+
+### 5. Recall (quality is not sacrificed)
+
+Recall@10 vs exact brute force (random vectors):
+
+| index | L2 | Cosine |
+|-------|---:|-------:|
+| map HNSW (ef=64)  | 0.90 | 0.89 |
+| flat HNSW (ef=64, efC=200) | 0.98 | 0.99 |
+| btree HNSW, **after close + reload from disk** | 0.99 | — |
+
+The btree variant returns **byte-identical results before and after a reload**
+(deterministic graph reconstruction), confirming the persistence format is
+lossless.
+
+## Takeaways / recommendation
+
+- **Keep SIMD for distance** (the dominant speedup, no-CGO). *Update:* this now uses
+  the vendored **`internal/simd`** asm kernels (AVX2/AVX512 + NEON/SVE + fallback)
+  instead of `vek`, so the SIMD win extends to arm64, not just amd64.
+- **Land the arena/SoA layout, not the map port.** ~10× faster search, ~2×
+  faster build, ~2× less memory, ~zero query allocations, same recall.
+- **Persist with the arena layout as the on-disk format.** Durability via the
+  btree costs only ~7 % build time and reloads losslessly. The natural next step
+  for real integration is to drive `BtreeHNSW` from collection write
+  transactions and expose it as a vector index type.
+
+## Known simplifications (this is a spike)
+
+- Neighbour pruning uses coder/hnsw's simple "drop the farthest" rule; it does
+  not remove the reverse backlink on prune (slightly asymmetric graph, standard
+  in lightweight HNSWs, negligible recall impact at these sizes).
+- `FlatHNSW.Add` is append-only (no per-key update/delete yet); deletes would
+  need tombstones or a compaction pass.
+- `BtreeHNSW` serialises whole node records on change; a production version
+  would split the rarely-changing vector blob from the frequently-changing
+  adjacency list to cut write amplification.
+- Search over the working set is in-memory; for datasets that exceed RAM the
+  vectors could stay in the btree and be paged in, trading latency for footprint
+  (not explored here).

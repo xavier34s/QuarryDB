@@ -52,3 +52,95 @@ var (
 	// _id semantics): a $set on the id field is rejected rather than
 	// leaving a ghost data record under the document's old key.
 	ErrPrimaryKeyModification = errors.New("quarrydb: primary key modification is not allowed")
+
+	// ErrCollectionExists is returned when attempting to create a collection that already exists.
+	ErrCollectionExists = errors.New("quarrydb: collection already exists")
+
+	// ErrInvalidCollectionName is returned when a collection name is empty or
+	// collides with a reserved namespace family (see validateCollectionName).
+	ErrInvalidCollectionName = errors.New("quarrydb: invalid collection name")
+
+	// ErrCollectionNotFound is returned when a collection cannot be found.
+	ErrCollectionNotFound = errors.New("quarrydb: collection not found")
+
+	// ErrCollectionClosed is returned by operations on a collection handle
+	// that is no longer live: explicitly closed, dropped, or invalidated
+	// because another process renamed or dropped the collection (SQLite
+	// re-prepare style — re-open the collection to continue). It wraps
+	// ErrCollectionNotFound so errors.Is matches what a fresh OpenCollection
+	// under the stale name returns.
+	ErrCollectionClosed = fmt.Errorf("quarrydb: collection handle is closed (dropped, renamed, or closed): %w", ErrCollectionNotFound)
+
+	// ErrInvalidIndexName is returned when an index name (given or derived from
+	// the field list) exceeds the maximum length (see validateIndexName).
+	ErrInvalidIndexName = errors.New("quarrydb: invalid index name")
+
+	// ErrIndexExists is returned when attempting to create an index that already exists.
+	ErrIndexExists = errors.New("quarrydb: index already exists")
+
+	// ErrIndexNotFound is returned when an index cannot be found.
+	ErrIndexNotFound = errors.New("quarrydb: index not found")
+
+	// ErrIndexMismatch is returned when an index with the requested name already
+	// exists but with a different definition (different fields, unique, or sparse
+	// flags). A redefinition is never applied silently: drop the existing index
+	// first, then create it with the new definition.
+	ErrIndexMismatch = errors.New("quarrydb: index exists with a different definition")
+
+	// ErrTxIsReadOnly is returned when a write operation is attempted in a read-only transaction.
+	ErrTxIsReadOnly = errors.New("quarrydb: transaction is read-only")
+
+	// ErrTxIsUsed is returned when an operation is attempted on a transaction that has already been committed or rolled back.
+	ErrTxIsUsed = errors.New("quarrydb: transaction has already been used")
+
+	// ErrTxOtherInstance is returned when an operation is attempted using a transaction from a different database instance.
+	ErrTxOtherInstance = errors.New("quarrydb: transaction belongs to another database instance")
+	// ErrTxConcurrentCalls is the panic value of a call made on a transaction
+	// while a call from another goroutine is in progress on it; the check is
+	// best effort.
+	ErrTxConcurrentCalls = errors.New("quarrydb: concurrent calls on one transaction")
+	// ErrTxEndInModifier refuses a Commit or Rollback of a transaction or
+	// a savepoint made from inside a modifier (txHandle.enterEnd).
+	ErrTxEndInModifier = errors.New("quarrydb: transaction ended from inside a modifier")
+	// ErrSavepointInModifier refuses a savepoint opened from inside a
+	// modifier (db.WriteTx with the transaction's context).
+	ErrSavepointInModifier = errors.New("quarrydb: savepoint opened from inside a modifier")
+	// ErrWriteInModifier refuses a write to, or a schema change of, a
+	// collection from inside one of its own modifiers (collection.writable).
+	ErrWriteInModifier = errors.New("quarrydb: collection written from inside its modifier")
+
+	// ErrUniqueConstraint is returned when a unique constraint violation occurs.
+	ErrUniqueConstraint = errors.New("quarrydb: unique constraint violation")
+
+	// ErrIterClosed is returned when operations are attempted on a closed iterator.
+	ErrIterClosed = errors.New("quarrydb: iterator is closed")
+
+	// ErrIterRolledBack is the error of an iterator that was opened or moved
+	// inside a savepoint's scope once that savepoint is rolled back: Next
+	// returns false, Err and Doc report it. The pages it stood on went with
+	// the rollback; the transaction goes on.
+	ErrIterRolledBack = errors.New("quarrydb: iterator ended by a savepoint rollback")
+
+	// ErrIterOpen refuses a Drop, DropIndex or CompactVectorIndex of a
+	// collection while an iterator of the transaction is open on it
+	// (collection.droppable): they free the trees the iterator reads.
+	// Close the iterator first.
+	ErrIterOpen = errors.New("quarrydb: an iterator of the transaction is open on the collection")
+
+	// ErrQuickCheckFailed is returned when we did a quick check (e.g. when opening db in a dirty state with sentinel config on) and it failed, indicating possible database corruption.
+	ErrQuickCheckFailed = errors.New("quarrydb: quick check failed on db open")
+
+	ErrDBIsClosed = btree.ErrClosed
+
+	ErrDBIsNotOpened       = errors.New("quarrydb: database is not opened")
+	ErrIncompatibleVersion = errors.New("quarrydb: incompatible version")
+
+	// ErrV1Database is returned by Open when the file was created by quarrydb
+	// v1, which is SQLite-backed and cannot be read by v2. See
+	// docs/migration-v1-to-v2.md for moving the data across.
+	ErrV1Database = errors.New("quarrydb: file is an quarrydb v1 database, not readable by v2; use github.com/xavier34s/QuarryDB or migrate (docs/migration-v1-to-v2.md)")
+
+	// ErrPageBufferNotInitialized is returned when UseGlobalPageBuffer is set
+	// but InitPageBuffer was not called before opening the database.
+	ErrPageBufferNotInitialized = errors.New("quarrydb: global page buffer not initialized (call InitPageBuffer first)")
+)

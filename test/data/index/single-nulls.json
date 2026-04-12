@@ -8,3 +8,13 @@
   "tests": [
     {
       "name": "query non-null value",
+      "cond": {"a": 5},
+      "expectedCount": 1
+    },
+    {
+      "name": "query null matches null and missing",
+      "cond": {"a": null},
+      "expectedCount": 2
+    }
+  ]
+}
