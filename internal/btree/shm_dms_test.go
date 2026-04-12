@@ -102,3 +102,213 @@ func TestDMSNonFirstAttacherDoesNotTruncate(t *testing.T) {
 
 	info, err := os.Stat(path)
 	require.NoError(t, err)
+	require.Equal(t, int64(shmRegionSize), info.Size(),
+		"non-first attacher must not touch a live-maintained shm")
+}
+
+// TestDMSMidElectionBacksOff: when the probe reports a peer holding the DMS
+// EXCLUSIVE (mid-election), the opener must back off and retry — never join
+// shared. SQLite documents the race this prevents (os_unix.c:4864-4871): an
+// earlier version joined shared here, and an exclusive holder dying before
+// its truncate left the joiner attached to an untruncated, possibly
+// crash-corrupted shm. Exhaustion surfaces ErrBusy (~1s of bounded retries).
+func TestDMSMidElectionBacksOff(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "x-wal-shm")
+	writeGarbageShm(t, path)
+
+	var setlkCalls int
+	stubDMSFcntl(t, func(real func(uintptr, int, *syscall.Flock_t) syscall.Errno, fd uintptr, cmd int, flock *syscall.Flock_t) (syscall.Errno, bool) {
+		if cmd == syscall.F_GETLK {
+			flock.Type = syscall.F_WRLCK // fake a peer mid-election, forever
+			return 0, true
+		}
+		setlkCalls++ // any F_SETLK on the DMS would be a protocol violation
+		return 0, false
+	})
+
+	_, err := newPlatformShm(path)
+	require.Error(t, err)
+	require.ErrorIs(t, err, ErrBusy, "retry exhaustion must wrap ErrBusy")
+	require.Zero(t, setlkCalls,
+		"observing a mid-election peer must never attempt any DMS lock (no shared join)")
+
+	info, serr := os.Stat(path)
+	require.NoError(t, serr)
+	require.Equal(t, int64(shmRegionSize), info.Size(), "backed-off opener must not touch the file")
+}
+
+// TestDMSDowngradeFailureFailsOpen: the WRLCK→RDLCK conversion of a held lock
+// cannot legitimately be denied; a denial is a protocol violation and must
+// hard-fail the open (even when the errno maps to ErrBusy).
+func TestDMSDowngradeFailureFailsOpen(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "x-wal-shm")
+	writeGarbageShm(t, path)
+
+	stubDMSFcntl(t, func(real func(uintptr, int, *syscall.Flock_t) syscall.Errno, fd uintptr, cmd int, flock *syscall.Flock_t) (syscall.Errno, bool) {
+		if cmd == syscall.F_SETLK && flock.Type == syscall.F_RDLCK {
+			return syscall.EAGAIN, true // deny only the downgrade
+		}
+		return 0, false // real probe (F_UNLCK) and real WRLCK
+	})
+
+	_, err := newPlatformShm(path)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "downgrade DMS lock",
+		"a denied downgrade must fail the open as a protocol error, not retry")
+}
+
+// cpViaChild copies src to dst from a CHILD process. Required whenever the
+// copying test still has the source shm attached: an in-process os.ReadFile
+// would open+close an fd on the shm inode and drop this process's POSIX
+// record locks on it (see the fcntl invariant on newPlatformShm).
+func cpViaChild(t *testing.T, src, dst string) {
+	t.Helper()
+	out, err := exec.Command("cp", src, dst).CombinedOutput()
+	require.NoError(t, err, "cp: %s", out)
+}
+
+func dmsTestOpen(t *testing.T, path string) *DB {
+	t.Helper()
+	db, err := testOpen(t, path, Options{PageSize: 4096, DisableAutoCheckpoint: true})
+	require.NoError(t, err)
+	return db
+}
+
+func dmsPutRange(t *testing.T, db *DB, ns string, from, to int) {
+	t.Helper()
+	wtx, err := db.BeginWrite()
+	require.NoError(t, err)
+	nsh, err := wtx.GetNamespace(ns)
+	if err != nil {
+		nsh, err = wtx.CreateNamespace(ns)
+		require.NoError(t, err)
+	}
+	for i := from; i < to; i++ {
+		key := binary.BigEndian.AppendUint32(nil, uint32(i))
+		require.NoError(t, wtx.Put(nsh, key, bytes.Repeat([]byte{byte(i)}, 300)))
+	}
+	require.NoError(t, wtx.Commit())
+}
+
+// TestStaleShmMxFrameBehind_CommittedTailVisible: power-loss scenario where
+// the persisted shm predates the last committed WAL frames (mxFrame behind).
+// Adopting it would hide the committed tail; the election forces recovery
+// from the WAL file, so ALL committed rows must be visible after reopen.
+func TestStaleShmMxFrameBehind_CommittedTailVisible(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "test.db")
+	shmPath := dbPath + "-wal-shm"
+	stale := filepath.Join(dir, "stale-shm")
+
+	db := dmsTestOpen(t, dbPath)
+	dmsPutRange(t, db, "t1", 0, 20)
+	// Snapshot the live shm from a child process (fcntl invariant).
+	cpViaChild(t, shmPath, stale)
+	dmsPutRange(t, db, "t1", 20, 40)
+	rawClose(db)
+
+	// Simulate the power-loss outcome: the shm image on disk is the OLD one.
+	data, err := os.ReadFile(stale)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(shmPath, data, 0666))
+
+	db2 := dmsTestOpen(t, dbPath)
+	defer func() { _ = db2.Close() }()
+	require.Equal(t, 40, countKeys(t, db2, "t1"),
+		"a stale (mxFrame-behind) shm must not hide the committed WAL tail")
+}
+
+// TestStaleShmMxFrameAhead_UncommittedNotResurrected: the persisted shm
+// references frames BEYOND the surviving WAL tail (mxFrame ahead — e.g. the
+// crash also lost the tail of the WAL file). Adopting it would resurrect
+// frames that no longer exist; recovery from the actual WAL must yield
+// exactly the surviving committed prefix, with a clean open.
+func TestStaleShmMxFrameAhead_UncommittedNotResurrected(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "test.db")
+	walPath := dbPath + "-wal"
+
+	db := dmsTestOpen(t, dbPath)
+	dmsPutRange(t, db, "t1", 0, 20)
+	walInfo, err := os.Stat(walPath)
+	require.NoError(t, err)
+	walSizeAtK1 := walInfo.Size()
+
+	dmsPutRange(t, db, "t1", 20, 40)
+	rawClose(db)
+
+	// The on-disk shm now claims frames up to the end of the second batch.
+	// Roll the WAL back to the first-batch boundary: the shm is "ahead".
+	require.NoError(t, os.Truncate(walPath, walSizeAtK1))
+
+	db2 := dmsTestOpen(t, dbPath)
+	defer func() { _ = db2.Close() }()
+	require.Equal(t, 20, countKeys(t, db2, "t1"),
+		"a stale (mxFrame-ahead) shm must not resurrect frames beyond the real WAL tail")
+}
+
+// TestStaleShmGarbageDiscardedOnReopen: a completely garbage shm image (torn
+// power-loss write) must be physically discarded by the first attacher —
+// reopen succeeds and data is intact.
+func TestStaleShmGarbageDiscardedOnReopen(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "test.db")
+	shmPath := dbPath + "-wal-shm"
+
+	db := dmsTestOpen(t, dbPath)
+	dmsPutRange(t, db, "t1", 0, 30)
+	rawClose(db)
+
+	writeGarbageShm(t, shmPath)
+
+	db2 := dmsTestOpen(t, dbPath)
+	defer func() { _ = db2.Close() }()
+	require.Equal(t, 30, countKeys(t, db2, "t1"),
+		"garbage shm must be discarded and the wal-index rebuilt from the WAL")
+}
+
+// TestShmStumpCrashBeforeRecoverySelfHeals: a first attacher that crashed
+// after the truncate-to-3 but before recovery leaves the 3-byte stump behind
+// (its locks died with it). The next opener must repeat the idempotent
+// election and recover everything from the WAL — pinning the whole
+// stump → region-growth zero-fill → readHeader-invalid → recoverLocked chain.
+func TestShmStumpCrashBeforeRecoverySelfHeals(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "test.db")
+	shmPath := dbPath + "-wal-shm"
+
+	db := dmsTestOpen(t, dbPath)
+	dmsPutRange(t, db, "t1", 0, 30)
+	rawClose(db)
+
+	require.NoError(t, os.Truncate(shmPath, 3))
+
+	db2 := dmsTestOpen(t, dbPath)
+	defer func() { _ = db2.Close() }()
+	require.Equal(t, 30, countKeys(t, db2, "t1"),
+		"a crash between the stump reset and recovery must self-heal on the next open")
+}
+
+// TestShmLockUnlockNoAlloc pins that a read-mark lock/unlock pair — what
+// every transaction pays — allocates nothing: the flock struct stays on the
+// stack (unixShmSystemLock, os_unix.c:4710).
+func TestShmLockUnlockNoAlloc(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "x-wal-shm")
+	sh, err := newPlatformShm(path)
+	require.NoError(t, err)
+	s := sh.(*mmapShm)
+	t.Cleanup(func() { _ = s.close(false) })
+
+	const slot = 3
+	cycle := func() {
+		if err := s.lock(slot, lockShared); err != nil {
+			t.Error(err)
+		}
+		if err := s.unlock(slot, lockShared); err != nil {
+			t.Error(err)
+		}
+	}
+	cycle()
+	allocs := testing.AllocsPerRun(100, cycle)
+	require.Zero(t, allocs, "shm lock/unlock must not allocate")
+}
