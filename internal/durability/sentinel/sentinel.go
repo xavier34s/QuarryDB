@@ -46,3 +46,48 @@ func (s *SentinelTracker) OnOpen(ctx context.Context) (dirty bool, err error) {
 		s.isDirty = false
 		return false, nil
 	}
+	return false, fmt.Errorf("failed to check sentinel file: %w", err)
+}
+
+func (s *SentinelTracker) MarkDirty() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	// Skip if already dirty
+	if s.isDirty {
+		return
+	}
+
+	// Check if file already exists before trying to create
+	if _, err := osStat(s.path); err == nil {
+		s.isDirty = true
+		return
+	}
+
+	file, err := osOpenFile(s.path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0644)
+	if err != nil {
+		if os.IsExist(err) {
+			s.isDirty = true
+		}
+		return
+	}
+	defer file.Close()
+
+	_, _ = file.WriteString(pid)
+	_ = file.Sync()
+	s.isDirty = true
+}
+
+func (s *SentinelTracker) MarkClean() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	// Skip if already clean
+	if !s.isDirty {
+		return
+	}
+
+	if err := osRemove(s.path); err == nil || os.IsNotExist(err) {
+		s.isDirty = false
+	}
+}
