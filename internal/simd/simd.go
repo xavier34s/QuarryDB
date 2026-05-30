@@ -35,3 +35,71 @@ func DotFloatByte(q []float32, u []byte) float32 { return dotFBImpl(q, u) }
 // AcceleratedFloatByte reports whether a SIMD float×byte kernel is active (false
 // on the pure-Go fallback path, and on arches where it is not wired).
 func AcceleratedFloatByte() bool { return acceleratedFB }
+
+// Accelerated reports whether a hand-written SIMD kernel (not the pure-Go
+// fallback) was selected for this CPU. Mirrors the old vek32.Info().Acceleration.
+func Accelerated() bool { return accelerated }
+
+// Dot returns the inner product of two equal-length vectors.
+func Dot(a, b []float32) float32 { return dotImpl(a, b) }
+
+// L2Squared returns the squared Euclidean distance (no sqrt).
+func L2Squared(a, b []float32) float32 { return l2Impl(a, b) }
+
+// Distance returns the Euclidean distance. Kept as sqrt(L2Squared) so the
+// returned/stored distance values stay identical to the previous vek32.Distance.
+func Distance(a, b []float32) float32 {
+	return float32(math.Sqrt(float64(l2Impl(a, b))))
+}
+
+// Norm returns the L2 norm (length) of v.
+func Norm(v []float32) float32 {
+	return float32(math.Sqrt(float64(dotImpl(v, v))))
+}
+
+// CosineSimilarity returns the cosine similarity of a and b. For a zero-length
+// operand it returns 0 (so a cosine distance of 1-sim is maximal, matching the
+// previous behavior for degenerate vectors).
+func CosineSimilarity(a, b []float32) float32 {
+	na := dotImpl(a, a)
+	nb := dotImpl(b, b)
+	if na == 0 || nb == 0 {
+		return 0
+	}
+	return dotImpl(a, b) / float32(math.Sqrt(float64(na))*math.Sqrt(float64(nb)))
+}
+
+// MulNumber_Into writes dst = v * s and returns dst (which must have len(v)).
+// Drop-in for vek32.MulNumber_Into. Cold path (per-vector normalize), so a plain
+// loop the compiler can auto-vectorize is enough.
+func MulNumber_Into(dst, v []float32, s float32) []float32 {
+	for i := range v {
+		dst[i] = v[i] * s
+	}
+	return dst
+}
+
+// Sub_Into writes dst = a - b. Drop-in for vek32.Sub_Into.
+func Sub_Into(dst, a, b []float32) {
+	for i := range a {
+		dst[i] = a[i] - b[i]
+	}
+}
+
+// NormalizeInto writes the unit-normalized v into dst (reusing dst's capacity)
+// and returns it. A zero vector is copied through unchanged (norm 0 -> leave as
+// zeros). This is the single shared copy of the per-package normalizeInto that
+// previously lived in both internal/vindex and internal/vivf.
+func NormalizeInto(dst, v []float32) []float32 {
+	if cap(dst) < len(v) {
+		dst = make([]float32, len(v))
+	} else {
+		dst = dst[:len(v)]
+	}
+	n := Norm(v)
+	if n == 0 {
+		copy(dst, v)
+		return dst
+	}
+	return MulNumber_Into(dst, v, 1/n)
+}
