@@ -60,3 +60,114 @@ func TestMultiProcessCheckpointPreservesPeerReadMark(t *testing.T) {
 		return
 	}
 	if testing.Short() {
+		t.Skip("multi-process test skipped in -short mode")
+	}
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "test.db")
+
+	db, err := testOpen(t, path, mpMarkOpts())
+	require.NoError(t, err)
+	defer db.Close()
+
+	// Generation 1: uniform fill=1 values, committed to the WAL only
+	// (auto-checkpoint disabled), so a reader must pin WAL frames.
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns, err := tx.CreateNamespace("docs")
+	require.NoError(t, err)
+	for i := 0; i < mpMarkNumDocs; i++ {
+		key := binary.BigEndian.AppendUint32(nil, uint32(i))
+		require.NoError(t, tx.Put(ns, key, bytes.Repeat([]byte{1}, mpMarkValSize)))
+	}
+	tx.MarkDataChanged()
+	require.NoError(t, tx.Commit())
+
+	// Pin the snapshot. nBackfill(0) < mxFrame forces a slot 1-4 claim whose
+	// SHM mark is the pinned frame.
+	rtx, err := db.BeginRead()
+	require.NoError(t, err)
+	defer rtx.Rollback()
+	pinned := rtx.WalMaxFrame()
+	require.NotZero(t, pinned, "reader must pin a WAL frame for this test to bite")
+
+	idx := db.pager.wal.index
+	slot := 0
+	for i := 1; i < 5; i++ {
+		if idx.shmReadMark(i) == pinned {
+			slot = i
+			break
+		}
+	}
+	require.NotZero(t, slot, "no reader slot carries the pinned frame %d", pinned)
+
+	// Child: PASSIVE checkpoint, commit generation 2, PASSIVE checkpoint.
+	cmd := exec.Command(os.Args[0],
+		"-test.run=^TestMultiProcessCheckpointPreservesPeerReadMark$",
+		"-test.timeout=60s",
+	)
+	cmd.Env = append(os.Environ(), "TEST_MPREADMARK_DB_PATH="+path)
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, "checkpointer child failed:\n%s", out)
+
+	// 1. The live reader's mark survived both checkpoints.
+	if got := idx.shmReadMark(slot); got != pinned {
+		t.Errorf("slot %d read-mark clobbered across peer checkpoints: got %#x want %d", slot, got, pinned)
+	}
+	// 2. The backfill frontier respected the pinned snapshot.
+	if nb := idx.shmNBackfill(); nb > pinned {
+		t.Errorf("nBackfill advanced past the live reader's mark: %d > %d", nb, pinned)
+	}
+	// 2b. The crash-safety hint tracked the checkpoints: checkpoint #1 stored
+	// mxSafeFrame (== the pinned frame) before backfilling; checkpoint #2 had
+	// nothing safe to backfill and left it. A stale value here (e.g. 0) means
+	// the publish wrote without storing mxSafeFrame first.
+	if nba := shmNBackfillAttemptedForTest(idx); nba != pinned {
+		t.Errorf("nBackfillAttempted not tracking checkpoints: got %d want %d", nba, pinned)
+	}
+	// 3. The pinned tx still reads its own generation.
+	for i := 0; i < mpMarkNumDocs; i++ {
+		key := binary.BigEndian.AppendUint32(nil, uint32(i))
+		val, gerr := rtx.Get(ns, key)
+		require.NoError(t, gerr, "doc %d", i)
+		require.Len(t, val, mpMarkValSize, "doc %d", i)
+		for j := range val {
+			if val[j] != 1 {
+				t.Fatalf("snapshot isolation violated: doc %d byte %d = %d (future generation served from DB file)", i, j, val[j])
+			}
+		}
+	}
+
+	// Sanity: a FRESH read tx must see generation 2 — the child really committed.
+	require.NoError(t, rtx.Rollback())
+	rtx2, err := db.BeginRead()
+	require.NoError(t, err)
+	defer rtx2.Rollback()
+	val, err := rtx2.Get(ns, binary.BigEndian.AppendUint32(nil, 0))
+	require.NoError(t, err)
+	require.Equal(t, byte(2), val[0], "fresh reader must see the child's generation")
+}
+
+// mpMarkCheckpointerChild is the peer process: checkpoint #1 backfills the
+// parent's pinned generation (legal — up to the mark), then a commit past the
+// mark and checkpoint #2, which must stop at the parent's mark.
+func mpMarkCheckpointerChild(t *testing.T, dbPath string) {
+	db, err := testOpen(t, dbPath, mpMarkOpts())
+	require.NoError(t, err)
+	defer db.Close()
+
+	require.NoError(t, db.Checkpoint(CheckpointPassive))
+
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns, err := tx.GetNamespace("docs")
+	require.NoError(t, err)
+	for i := 0; i < mpMarkNumDocs; i++ {
+		key := binary.BigEndian.AppendUint32(nil, uint32(i))
+		require.NoError(t, tx.Put(ns, key, bytes.Repeat([]byte{2}, mpMarkValSize)))
+	}
+	tx.MarkDataChanged()
+	require.NoError(t, tx.Commit())
+
+	require.NoError(t, db.Checkpoint(CheckpointPassive))
+}
