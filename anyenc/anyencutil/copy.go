@@ -30,3 +30,23 @@ func Copy(a *anyenc.Arena, v *anyenc.Value) *anyenc.Value {
 		vec, _ := v.VectorF32()
 		return a.NewVectorF32(vec)
 	case anyenc.TypeObjectID:
+		id, _ := v.ObjectID()
+		return a.NewObjectID(id)
+	case anyenc.TypeDateTime:
+		ms, _ := v.DateTimeMillis()
+		return a.NewDateTimeMillis(ms)
+	case anyenc.TypeArray:
+		arr := a.NewArray()
+		for i, av := range v.GetArray() {
+			arr.SetArrayItem(i, Copy(a, av))
+		}
+		return arr
+	case anyenc.TypeObject:
+		obj := a.NewObject()
+		v.GetObject().Visit(func(key []byte, item *anyenc.Value) {
+			obj.Set(string(key), Copy(a, item))
+		})
+		return obj
+	}
+	return a.NewNull()
+}
