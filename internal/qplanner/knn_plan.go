@@ -177,3 +177,336 @@ func buildKnnPlan(params *PlanParams) *Plan {
 		}
 		// Break an exact tie between two per-index probe candidates on the index
 		// name: those are appended in index order, which differs between a live
+		// and a reopened collection. KnnProbeSeek is the only
+		// index-bearing kind here, so this cannot cross plan shapes; the
+		// no-index candidates sit at fixed positions, so first-wins is already
+		// deterministic for them and their preference is preserved.
+		if c.cost == best.cost && c.idx != nil && best.idx != nil &&
+			c.idx.Info.Name < best.idx.Info.Name {
+			best = c
+		}
+	}
+
+	var plan *Plan
+	if best.kind == knnPlanDriver {
+		plan = buildVectorPlan(params)
+	} else {
+		plan = buildKnnProbePlan(params, best)
+	}
+	plan.Cost = best.cost
+	if !params.CountOnly && !params.NoExplain {
+		explainCands := make([]CandidatePlan, 0, len(cands))
+		for ci := range cands {
+			c := cands[ci]
+			explainCands = append(explainCands, CandidatePlan{Name: c.name, Cost: c.cost, EstRows: c.est})
+		}
+		slices.SortFunc(explainCands, compareCandidates)
+		plan.Explain = ExplainInfo{
+			TotalDocs:   int(totalDocs),
+			Selectivity: pResidual,
+			Candidates:  explainCands,
+			ChosenIndex: plan.IndexName,
+		}
+	}
+	return plan
+}
+
+// buildKnnProbePlan assembles the exact pre-filter chain:
+//
+//	driver -> [dedup] -> Fetch -> VectorScore(residual, k-cut) -> [Sort] -> [Limit]
+//
+// VectorScoreIter owns the residual (it must run over _distance-decorated
+// documents, exactly like the driver plan's FilterIter) and the k-cut.
+func buildKnnProbePlan(params *PlanParams, cand *knnCandidate) *Plan {
+	dataCS := &CursorSource{Tx: params.Tx, Ns: params.DataNs}
+	indexName := params.Vector.IndexName
+
+	var root Iterator
+	if cand.kind == knnPlanProbeIds {
+		root = &IdBoundsIter{Bounds: params.IDBounds}
+	} else {
+		idx := cand.idx
+		indexName = idx.Info.Name
+		if len(idx.Bounds) > 0 {
+			idx.Bounds = AdjustBoundsForNonUnique(idx.Bounds)
+		}
+		if idx.Info.Unique && idx.fullKeyPointBound() {
+			// CoverIter takes the UN-finalized bounds — it seeks the raw
+			// prefix itself; the reverse-tail pad would double-pad and
+			// MergeOverlappingBounds would collapse distinct point probes
+			// (see buildIndexSeekChain).
+			root = &CoverIter{
+				Source:       &CursorSource{Tx: params.Tx, Ns: idx.Info.Ns},
+				IdxInfo:      idx.Info,
+				Bounds:       idx.Bounds,
+				ScalarProven: idx.ScalarProven,
+			}
+			if len(idx.Bounds) > 1 {
+				root = &DocDedupIter{Source: root}
+			}
+		} else {
+			finalizeIndexBounds(idx)
+			root = &IndexIter{
+				Source:       &CursorSource{Tx: params.Tx, Ns: idx.Info.Ns},
+				IdxInfo:      idx.Info,
+				Bounds:       idx.Bounds,
+				PointLookup:  idx.PointLookup,
+				FullKeyBound: idx.fullKeyPointBound(),
+				ScalarProven: idx.ScalarProven,
+			}
+			if !idx.ScalarProven {
+				root = &DocDedupIter{Source: root}
+			}
+		}
+	}
+
+	root = &FetchIter{Source: root, Data: dataCS, Buf: params.Buf}
+	root = &VectorScoreIter{
+		Spec:   params.Vector,
+		Source: root,
+		Data:   dataCS,
+		Buf:    params.Buf,
+		Filter: params.Filter,
+	}
+	if params.Sorter != nil {
+		root = &SortIter{
+			Source: root,
+			Data:   dataCS,
+			Sorter: params.Sorter,
+			Buf:    params.Buf,
+			TopK:   sortTopK(params),
+		}
+	}
+	if params.Limit > 0 || params.Offset > 0 {
+		root = &LimitIter{Source: root, Limit: params.Limit, Offset: params.Offset}
+	}
+
+	plan := &Plan{Root: root, Name: cand.name, IndexName: indexName}
+	setPlanRef(root, plan)
+	return plan
+}
+
+// VectorScoreIter is the exact form of the $knn source: it drains an upstream
+// document stream (FetchIter beneath — Plan.DocParsed is the current doc),
+// scores each distinct document's stored vector against the query, evaluates
+// the residual filter over the _distance-decorated document, and keeps the K
+// nearest survivors — the clause's exact semantics. Emission is in the same
+// total (distance asc, docId asc) order the ANN backends guarantee, and each
+// emitted row's document is re-fetched and re-decorated so downstream stages
+// (a user SortIter reading _distance, Doc()) see the driver plan's shape.
+type VectorScoreIter struct {
+	Spec   *VectorQuerySpec
+	Source Iterator
+	Data   *CursorSource
+	Buf    *syncpool.DocBuffer
+	Filter query.Filter
+	Plan   *Plan
+
+	inited bool
+	kept   []scoredVecCand
+	arena  []byte
+	// keptBytes tracks the live id bytes in arena; evictions strand their
+	// incumbent's bytes until compact reclaims them.
+	keptBytes int
+	idx       int
+
+	injArena anyenc.Arena
+}
+
+// compact rewrites arena to hold only the kept entries' id bytes.
+func (it *VectorScoreIter) compact() {
+	fresh := make([]byte, 0, it.keptBytes)
+	for i := range it.kept {
+		e := &it.kept[i]
+		off := uint32(len(fresh))
+		fresh = append(fresh, it.arena[e.off:e.off+e.ln]...)
+		e.off = off
+	}
+	it.arena = fresh
+}
+
+type scoredVecCand struct {
+	off  uint32
+	ln   uint32
+	dist float32
+}
+
+func (it *VectorScoreIter) less(a, b scoredVecCand) bool {
+	if a.dist != b.dist {
+		return a.dist < b.dist
+	}
+	return bytes.Compare(it.arena[a.off:a.off+a.ln], it.arena[b.off:b.off+b.ln]) < 0
+}
+
+func (it *VectorScoreIter) init() error {
+	it.inited = true
+	k := it.Spec.K
+	var dedup DocDedup
+	for {
+		_, docId, mk, err := it.Source.Next()
+		if err != nil {
+			return err
+		}
+		if docId == nil {
+			break
+		}
+		if !dedup.Accept(docId, mk) {
+			continue
+		}
+		doc := docOf(it.Plan)
+		if doc == nil {
+			continue // defensive: the chain always has a FetchIter beneath
+		}
+		dist, ok := it.Spec.DistFromDoc(doc)
+		if !ok {
+			continue // no valid vector at the field — never an ANN candidate
+		}
+		// The residual runs over the decorated document, mirroring the driver
+		// chain's FilterIter position (before the k-cut).
+		injectDistance(&it.injArena, doc, dist)
+		if it.Filter != nil && !it.Filter.Ok(doc, it.Buf) {
+			continue
+		}
+		if k > 0 && len(it.kept) == k {
+			// Compared against the worst kept BEFORE any arena append: on a
+			// tie the incumbent wins only when its docId is smaller — the
+			// total order decides, not arrival.
+			root := &it.kept[0]
+			if dist > root.dist ||
+				(dist == root.dist && bytes.Compare(docId, it.arena[root.off:root.off+root.ln]) >= 0) {
+				continue
+			}
+			// An eviction strands the incumbent's id bytes; compact when the
+			// waste dominates (an enumeration order correlated with distance
+			// would otherwise grow the arena with every candidate).
+			if len(it.arena) > 1<<16 && len(it.arena) > 4*it.keptBytes {
+				it.compact()
+				root = &it.kept[0]
+			}
+			it.keptBytes += len(docId) - int(root.ln)
+			nc := scoredVecCand{off: uint32(len(it.arena)), ln: uint32(len(docId)), dist: dist}
+			it.arena = append(it.arena, docId...)
+			it.kept[0] = nc
+			it.siftDown(0)
+			continue
+		}
+		nc := scoredVecCand{off: uint32(len(it.arena)), ln: uint32(len(docId)), dist: dist}
+		it.arena = append(it.arena, docId...)
+		it.keptBytes += len(docId)
+		it.kept = append(it.kept, nc)
+		if k > 0 {
+			it.siftUp(len(it.kept) - 1)
+		}
+	}
+	slices.SortFunc(it.kept, func(a, b scoredVecCand) int {
+		if it.less(a, b) {
+			return -1
+		}
+		if it.less(b, a) {
+			return 1
+		}
+		return 0
+	})
+	return nil
+}
+
+// siftUp/siftDown maintain a max-heap under less (root = worst kept).
+func (it *VectorScoreIter) siftUp(i int) {
+	for i > 0 {
+		parent := (i - 1) / 2
+		if !it.less(it.kept[parent], it.kept[i]) {
+			return
+		}
+		it.kept[parent], it.kept[i] = it.kept[i], it.kept[parent]
+		i = parent
+	}
+}
+
+func (it *VectorScoreIter) siftDown(i int) {
+	n := len(it.kept)
+	for {
+		l, r := 2*i+1, 2*i+2
+		worst := i
+		if l < n && it.less(it.kept[worst], it.kept[l]) {
+			worst = l
+		}
+		if r < n && it.less(it.kept[worst], it.kept[r]) {
+			worst = r
+		}
+		if worst == i {
+			return
+		}
+		it.kept[i], it.kept[worst] = it.kept[worst], it.kept[i]
+		i = worst
+	}
+}
+
+func docOf(plan *Plan) *anyenc.Value {
+	if plan == nil {
+		return nil
+	}
+	return plan.DocParsed
+}
+
+func (it *VectorScoreIter) Next() (key []byte, docId []byte, multiKey bool, err error) {
+	if !it.inited {
+		if err = it.init(); err != nil {
+			return nil, nil, false, err
+		}
+	}
+	for it.idx < len(it.kept) {
+		c := it.kept[it.idx]
+		it.idx++
+		id := it.arena[c.off : c.off+c.ln]
+
+		// Re-fetch + re-decorate: downstream stages must see the same
+		// document shape the driver plan streams past its k-cut.
+		it.Buf.DocBuf, err = it.Data.AppendValue(id, it.Buf.DocBuf[:0])
+		if err != nil {
+			if err == btree.ErrKeyNotFound {
+				// Deleted since the probe kept it (a write of the same
+				// transaction): yielded as kept, without a document —
+				// the public iterator's Doc fails with ErrDocNotFound,
+				// its distance stands. DocParsed cleared so that no
+				// stage reads the previous row's document as this one's.
+				if it.Plan != nil {
+					it.Plan.DocParsed = nil
+					if it.Spec.NeedDistances {
+						if it.Plan.Distances == nil {
+							it.Plan.Distances = &FloatSidecar{}
+						}
+						it.Plan.Distances.Set(id, float64(c.dist))
+					}
+				}
+				return id, id, false, nil
+			}
+			return nil, nil, false, err
+		}
+		doc, perr := it.Buf.Parser.ParseOwned(it.Buf.DocBuf)
+		if perr != nil {
+			return nil, nil, false, perr
+		}
+		if it.Plan != nil {
+			if it.Spec.NeedDistances {
+				if it.Plan.Distances == nil {
+					it.Plan.Distances = &FloatSidecar{}
+				}
+				it.Plan.Distances.Set(id, float64(c.dist))
+			}
+			injectDistance(&it.injArena, doc, c.dist)
+			it.Plan.DocParsed = doc
+		}
+		return id, id, false, nil
+	}
+	return nil, nil, false, nil
+}
+
+func (it *VectorScoreIter) Close() {
+	if it.Source != nil {
+		it.Source.Close()
+	}
+}
+
+func (it *VectorScoreIter) String() string {
+	return fmt.Sprintf("%s -> VectorScore(k=%d)", it.Source, it.Spec.K)
+}
