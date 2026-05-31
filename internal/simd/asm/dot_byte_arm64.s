@@ -54,3 +54,47 @@ LBB0_3:
 	WORD $0x6e606aa1 // uadalp	v1.4s, v21.8h
 	WORD $0x6e606ae3 // uadalp	v3.4s, v23.8h
 	WORD $0x6e606b22 // uadalp	v2.4s, v25.8h
+	WORD $0x6e606880 // uadalp	v0.4s, v4.8h
+	WORD $0x54fffd2d // b.le	.LBB0_3
+
+LBB0_4:
+	WORD $0x6b0a019f // cmp	w12, w10
+	WORD $0x5400018a // b.ge	.LBB0_7
+	WORD $0x2a0c03eb // mov	w11, w12
+	WORD $0x93407d4a // sxtw	x10, w10
+
+LBB0_6:
+	WORD $0x3ceb6804 // ldr	q4, [x0, x11]
+	WORD $0x3ceb6825 // ldr	q5, [x1, x11]
+	WORD $0x9100416b // add	x11, x11, #16
+	WORD $0xeb0a017f // cmp	x11, x10
+	WORD $0x2e24c0a6 // umull	v6.8h, v5.8b, v4.8b
+	WORD $0x6e24c0a4 // umull2	v4.8h, v5.16b, v4.16b
+	WORD $0x6e6068c1 // uadalp	v1.4s, v6.8h
+	WORD $0x6e606881 // uadalp	v1.4s, v4.8h
+	WORD $0x54ffff0b // b.lt	.LBB0_6
+
+LBB0_7:
+	WORD $0x4ea18461 // add	v1.4s, v3.4s, v1.4s
+	WORD $0x7100053f // cmp	w9, #1
+	WORD $0x4ea28421 // add	v1.4s, v1.4s, v2.4s
+	WORD $0x4ea08420 // add	v0.4s, v1.4s, v0.4s
+	WORD $0x4eb1b800 // addv	s0, v0.4s
+	WORD $0x1e26000a // fmov	w10, s0
+	WORD $0x5400014b // b.lt	.LBB0_10
+	WORD $0x4b0903e9 // neg	w9, w9
+	WORD $0x93407d08 // sxtw	x8, w8
+	WORD $0x8b29c109 // add	x9, x8, w9, sxtw
+
+LBB0_9:
+	WORD $0x3869680b // ldrb	w11, [x0, x9]
+	WORD $0x3869682c // ldrb	w12, [x1, x9]
+	WORD $0x91000529 // add	x9, x9, #1
+	WORD $0xeb08013f // cmp	x9, x8
+	WORD $0x1b0b298a // madd	w10, w12, w11, w10
+	WORD $0x54ffff6b // b.lt	.LBB0_9
+
+LBB0_10:
+	WORD $0xb900004a // str	w10, [x2]
+	WORD $0xa8c17bfd // ldp	x29, x30, [sp], #16
+	WORD $0xd65f03c0 // ret

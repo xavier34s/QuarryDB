@@ -17,3 +17,8 @@ Runtime CPU dispatch (which kernel to select) and all higher-level vector ops
 pure-Go fallback used on wasm / non-AVX2 / non-SIMD CPUs) live in the parent
 `internal/simd` package, not here.
 
+The `.s` files are committed assembly (GoAT/avo generated upstream); we do **not**
+regenerate them, so no avo/goat build-time toolchain is required.
+
+Do not edit these files by hand. To update, re-vendor from the upstream commit
+above and re-run the `internal/simd` tests.
