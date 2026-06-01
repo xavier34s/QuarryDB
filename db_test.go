@@ -552,3 +552,1897 @@ func testSavepointOverflowConcurrent(t *testing.T, seed int64) {
 			for !stop.Load() {
 				rtx, err := fx.ReadTx(ctx)
 				if err != nil {
+					continue
+				}
+				iter, err := coll.Find(nil).Iter(rtx.Context())
+				if err == nil {
+					for iter.Next() {
+						_, _ = iter.Doc()
+					}
+					iter.Close()
+				}
+				_ = rtx.Commit()
+			}
+		}(r)
+	}
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for !stop.Load() {
+			_ = fx.Flush(ctx, 0, FlushModeCheckpointPassive)
+			time.Sleep(time.Millisecond)
+		}
+	}()
+
+	for txIdx := 0; txIdx < 80; txIdx++ {
+		outerTx, err := fx.WriteTx(ctx)
+		require.NoError(t, err)
+		outerCtx := outerTx.Context()
+
+		prevState := snapshotState(expected)
+
+		outerOps := 1 + rng.Intn(5)
+		for j := 0; j < outerOps; j++ {
+			doCollOp(t, outerCtx, coll, rng, expected, maxDocs)
+		}
+
+		innerTx, err := fx.WriteTx(outerCtx)
+		require.NoError(t, err)
+		innerCtx := innerTx.Context()
+
+		innerPrev := snapshotState(expected)
+
+		innerOps := 1 + rng.Intn(8)
+		for j := 0; j < innerOps; j++ {
+			doCollOp(t, innerCtx, coll, rng, expected, maxDocs)
+		}
+
+		if rng.Float64() < 0.3 {
+			require.NoError(t, innerTx.Rollback())
+			expected = innerPrev
+		} else {
+			require.NoError(t, innerTx.Commit())
+		}
+
+		if rng.Float64() < 0.1 {
+			require.NoError(t, outerTx.Rollback())
+			expected = prevState
+		} else {
+			require.NoError(t, outerTx.Commit())
+		}
+
+		verifySavepointData(t, ctx, coll, expected, txIdx)
+	}
+
+	stop.Store(true)
+	wg.Wait()
+}
+
+// testSavepointOverflowCloseReopen does savepoint stress, then closes and
+// reopens the DB to verify data survives the checkpoint + WAL truncation cycle.
+func testSavepointOverflowCloseReopen(t *testing.T, seed int64) {
+	t.Helper()
+	ctx := context.Background()
+
+	tmpDir, err := os.MkdirTemp("", "savepoint-overflow-*")
+	require.NoError(t, err)
+	t.Cleanup(func() { os.RemoveAll(tmpDir) })
+	dbPath := filepath.Join(tmpDir, "test.db")
+
+	rng := rand.New(rand.NewSource(seed))
+	expected := make(map[string]string)
+	maxDocs := 100
+	numTx := 60
+
+	// Phase 1: open DB, do savepoint stress
+	db1, err := Open(ctx, dbPath, nil)
+	require.NoError(t, err)
+
+	coll, err := db1.CreateCollection(ctx, "docs")
+	require.NoError(t, err)
+
+	// Initial batch insert
+	initialBatch := 20 + rng.Intn(30)
+	for i := 0; i < initialBatch; i++ {
+		doCollOp(t, ctx, coll, rng, expected, maxDocs)
+	}
+
+	// Background readers + flusher during savepoint stress
+	var stop atomic.Bool
+	var wg sync.WaitGroup
+
+	for r := 0; r < 4; r++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for !stop.Load() {
+				rtx, err := db1.ReadTx(ctx)
+				if err != nil {
+					continue
+				}
+				iter, err := coll.Find(nil).Iter(rtx.Context())
+				if err == nil {
+					for iter.Next() {
+						_, _ = iter.Doc()
+					}
+					iter.Close()
+				}
+				_ = rtx.Commit()
+			}
+		}()
+	}
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for !stop.Load() {
+			_ = db1.Flush(ctx, 0, FlushModeCheckpointPassive)
+			time.Sleep(time.Millisecond)
+		}
+	}()
+
+	// Savepoint stress
+	for txIdx := 0; txIdx < numTx; txIdx++ {
+		outerTx, err := db1.WriteTx(ctx)
+		require.NoError(t, err, "tx %d: WriteTx", txIdx)
+		outerCtx := outerTx.Context()
+
+		prevState := snapshotState(expected)
+
+		// Outer operations
+		outerOps := 1 + rng.Intn(10)
+		for j := 0; j < outerOps; j++ {
+			doCollOp(t, outerCtx, coll, rng, expected, maxDocs)
+		}
+
+		// Inner WriteTx (savepoint)
+		innerTx, err := db1.WriteTx(outerCtx)
+		require.NoError(t, err, "tx %d: inner WriteTx", txIdx)
+		innerCtx := innerTx.Context()
+
+		innerPrev := snapshotState(expected)
+
+		innerOps := 1 + rng.Intn(10)
+		for j := 0; j < innerOps; j++ {
+			doCollOp(t, innerCtx, coll, rng, expected, maxDocs)
+		}
+
+		// 30% rollback inner
+		if rng.Float64() < 0.3 {
+			require.NoError(t, innerTx.Rollback(), "tx %d: inner rollback", txIdx)
+			expected = innerPrev
+		} else {
+			require.NoError(t, innerTx.Commit(), "tx %d: inner commit", txIdx)
+		}
+
+		// Post-savepoint ops (20%)
+		if rng.Float64() < 0.2 {
+			postOps := rng.Intn(5)
+			for j := 0; j < postOps; j++ {
+				doCollOp(t, outerCtx, coll, rng, expected, maxDocs)
+			}
+		}
+
+		// 10% rollback outer
+		if rng.Float64() < 0.1 {
+			require.NoError(t, outerTx.Rollback(), "tx %d: outer rollback", txIdx)
+			expected = prevState
+		} else {
+			require.NoError(t, outerTx.Commit(), "tx %d: outer commit", txIdx)
+		}
+	}
+
+	// Stop background goroutines
+	stop.Store(true)
+	wg.Wait()
+
+	// Verify in-session before close
+	verifySavepointData(t, ctx, coll, expected, -1)
+
+	// Phase 2: close DB
+	require.NoError(t, db1.Close())
+
+	// Phase 3: reopen and verify
+	db2, err := Open(ctx, dbPath, nil)
+	require.NoError(t, err)
+	defer db2.Close()
+
+	coll2, err := db2.Collection(ctx, "docs")
+	require.NoError(t, err)
+
+	verifySavepointData(t, ctx, coll2, expected, -2)
+}
+
+func stressSavepointOverflow(t *testing.T, seed int64) {
+	t.Helper()
+	ctx := context.Background()
+
+	tmpDir, err := os.MkdirTemp("", "sp-stress-*")
+	require.NoError(t, err)
+	t.Cleanup(func() { os.RemoveAll(tmpDir) })
+	dbPath := filepath.Join(tmpDir, "test.db")
+
+	rng := rand.New(rand.NewSource(seed))
+	expected := make(map[string]string)
+	maxDocs := 500
+	numTx := 10 + rng.Intn(50) // 10-59 tx, matching crash test
+
+	// Open DB
+	db, err := Open(ctx, dbPath, nil)
+	require.NoError(t, err)
+
+	coll, err := db.CreateCollection(ctx, "docs")
+	require.NoError(t, err)
+
+	// Initial batch (like crash test)
+	initialBatch := 50 + rng.Intn(100)
+	for i := 0; i < initialBatch; i++ {
+		stressDoOp(t, ctx, coll, rng, expected, maxDocs)
+	}
+
+	// Background readers
+	var stop atomic.Bool
+	var wg sync.WaitGroup
+	for r := 0; r < 8; r++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for !stop.Load() {
+				rtx, err := db.ReadTx(ctx)
+				if err != nil {
+					continue
+				}
+				iter, err := coll.Find(nil).Iter(rtx.Context())
+				if err == nil {
+					for iter.Next() {
+						_, _ = iter.Doc()
+					}
+					iter.Close()
+				}
+				_ = rtx.Commit()
+			}
+		}()
+	}
+
+	// Background flusher
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for !stop.Load() {
+			_ = db.Flush(ctx, 0, FlushModeCheckpointPassive)
+			time.Sleep(5 * time.Millisecond)
+		}
+	}()
+
+	// Savepoint stress
+	for txIdx := 0; txIdx < numTx; txIdx++ {
+		outerTx, err := db.WriteTx(ctx)
+		if err != nil {
+			continue
+		}
+		outerCtx := outerTx.Context()
+
+		prevState := snapshotState(expected)
+
+		outerOps := 1 + rng.Intn(10)
+		for j := 0; j < outerOps; j++ {
+			stressDoOp(t, outerCtx, coll, rng, expected, maxDocs)
+		}
+
+		innerTx, err := db.WriteTx(outerCtx)
+		if err != nil {
+			outerTx.Rollback()
+			expected = prevState
+			continue
+		}
+		innerCtx := innerTx.Context()
+
+		innerPrev := snapshotState(expected)
+
+		innerOps := 1 + rng.Intn(10)
+		for j := 0; j < innerOps; j++ {
+			stressDoOp(t, innerCtx, coll, rng, expected, maxDocs)
+		}
+
+		// 30% rollback inner
+		if rng.Float64() < 0.3 {
+			if err := innerTx.Rollback(); err != nil {
+				t.Fatalf("tx %d: inner rollback: %v", txIdx, err)
+			}
+			expected = innerPrev
+		} else {
+			if err := innerTx.Commit(); err != nil {
+				t.Fatalf("tx %d: inner commit: %v", txIdx, err)
+			}
+		}
+
+		// 10% rollback outer
+		if rng.Float64() < 0.1 {
+			if err := outerTx.Rollback(); err != nil {
+				t.Fatalf("tx %d: outer rollback: %v", txIdx, err)
+			}
+			expected = prevState
+		} else {
+			if err := outerTx.Commit(); err != nil {
+				t.Fatalf("tx %d: outer commit: %v", txIdx, err)
+			}
+		}
+	}
+
+	stop.Store(true)
+	wg.Wait()
+
+	// Verify in-session
+	stressVerify(t, ctx, coll, expected, "pre-close")
+
+	// Close and reopen
+	require.NoError(t, db.Close())
+
+	db2, err := Open(ctx, dbPath, nil)
+	require.NoError(t, err)
+	defer db2.Close()
+
+	coll2, err := db2.Collection(ctx, "docs")
+	require.NoError(t, err)
+
+	stressVerify(t, ctx, coll2, expected, "post-reopen")
+}
+
+func testMultiIterationOverflow(t *testing.T, masterSeed int64) {
+	t.Helper()
+	ctx := context.Background()
+
+	tmpDir, err := os.MkdirTemp("", "multi-iter-*")
+	require.NoError(t, err)
+	t.Cleanup(func() { os.RemoveAll(tmpDir) })
+	dbPath := filepath.Join(tmpDir, "test.db")
+
+	rng := rand.New(rand.NewSource(masterSeed))
+	maxDocs := 500
+	numIterations := 50
+
+	// expected tracks the "verified ground truth" state.
+	// After a crash, we rebuild expected from the DB.
+	var expected map[string]string
+
+	for iter := 0; iter < numIterations; iter++ {
+		iterSeed := rng.Int63()
+		crashProb := 0.1 // 10% chance of crash (close without commit)
+		isCrash := rng.Float64() < crashProb && iter > 0
+
+		db, err := Open(ctx, dbPath, nil)
+		require.NoError(t, err, "iter %d: Open", iter)
+
+		coll, err := db.Collection(ctx, "docs")
+		require.NoError(t, err, "iter %d: Collection", iter)
+
+		// After open, rebuild expected from DB if we lost state (first iter or after crash)
+		if expected == nil {
+			expected = readAllDocs(t, ctx, coll)
+		}
+
+		iterRng := rand.New(rand.NewSource(iterSeed))
+
+		if isCrash {
+			// Simulate a "crash": start a write tx, do some work, then
+			// close the DB WITHOUT committing. This simulates SIGKILL.
+			crashIteration(t, ctx, db, coll, iterRng, expected, maxDocs)
+			// After crash close, expected is unknown — rebuild on next open
+			expected = nil
+			continue
+		}
+
+		// Normal iteration: savepoint stress with background readers/flusher
+		var stop atomic.Bool
+		var wg sync.WaitGroup
+
+		for r := 0; r < 4; r++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for !stop.Load() {
+					rtx, err := db.ReadTx(ctx)
+					if err != nil {
+						return
+					}
+					iter, err := coll.Find(nil).Iter(rtx.Context())
+					if err == nil {
+						for iter.Next() {
+							_, _ = iter.Doc()
+						}
+						iter.Close()
+					}
+					_ = rtx.Commit()
+				}
+			}()
+		}
+
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for !stop.Load() {
+				_ = db.Flush(ctx, 0, FlushModeCheckpointPassive)
+				time.Sleep(5 * time.Millisecond)
+			}
+		}()
+
+		numTx := 5 + iterRng.Intn(20)
+		for txIdx := 0; txIdx < numTx; txIdx++ {
+			outerTx, err := db.WriteTx(ctx)
+			if err != nil {
+				continue
+			}
+			outerCtx := outerTx.Context()
+			prevState := snapshotState(expected)
+
+			outerOps := 1 + iterRng.Intn(10)
+			for j := 0; j < outerOps; j++ {
+				multiIterDoOp(t, outerCtx, coll, iterRng, expected, maxDocs)
+			}
+
+			innerTx, err := db.WriteTx(outerCtx)
+			if err != nil {
+				outerTx.Rollback()
+				expected = prevState
+				continue
+			}
+			innerCtx := innerTx.Context()
+			innerPrev := snapshotState(expected)
+
+			innerOps := 1 + iterRng.Intn(10)
+			for j := 0; j < innerOps; j++ {
+				multiIterDoOp(t, innerCtx, coll, iterRng, expected, maxDocs)
+			}
+
+			if iterRng.Float64() < 0.3 {
+				require.NoError(t, innerTx.Rollback(), "iter %d tx %d: inner rollback", iter, txIdx)
+				expected = innerPrev
+			} else {
+				require.NoError(t, innerTx.Commit(), "iter %d tx %d: inner commit", iter, txIdx)
+			}
+
+			if iterRng.Float64() < 0.1 {
+				require.NoError(t, outerTx.Rollback(), "iter %d tx %d: outer rollback", iter, txIdx)
+				expected = prevState
+			} else {
+				require.NoError(t, outerTx.Commit(), "iter %d tx %d: outer commit", iter, txIdx)
+			}
+		}
+
+		stop.Store(true)
+		wg.Wait()
+
+		// Verify before close
+		multiIterVerify(t, ctx, coll, expected, fmt.Sprintf("iter_%d_pre_close", iter))
+
+		require.NoError(t, db.Close(), "iter %d: Close", iter)
+
+		// Reopen and verify
+		db2, err := Open(ctx, dbPath, nil)
+		require.NoError(t, err, "iter %d: Reopen", iter)
+
+		coll2, err := db2.Collection(ctx, "docs")
+		require.NoError(t, err, "iter %d: Collection after reopen", iter)
+
+		multiIterVerify(t, ctx, coll2, expected, fmt.Sprintf("iter_%d_post_reopen", iter))
+
+		require.NoError(t, db2.Close(), "iter %d: Close2", iter)
+	}
+}
+
+func snapshotState(m map[string]string) map[string]string {
+	snap := make(map[string]string, len(m))
+	for k, v := range m {
+		snap[k] = v
+	}
+	return snap
+}
+
+// doCollOp performs a random collection operation with an overflow-sized document.
+func doCollOp(t *testing.T, ctx context.Context, coll Collection, rng *rand.Rand, expected map[string]string, maxDocs int) {
+	t.Helper()
+	id := fmt.Sprintf("doc-%06d", rng.Intn(maxDocs))
+
+	if rng.Float64() < 0.25 {
+		err := coll.DeleteId(ctx, id)
+		if err == nil {
+			delete(expected, id)
+		}
+		return
+	}
+
+	// Insert/update with large document (triggers overflow)
+	dataSize := 1200 + rng.Intn(4000)
+	data := make([]byte, dataSize)
+	rand.Read(data)
+	hexData := hex.EncodeToString(data[:16])
+
+	arena := &anyenc.Arena{}
+	obj := arena.NewObject()
+	obj.Set("id", arena.NewString(id))
+	obj.Set("data", arena.NewString(hex.EncodeToString(data)))
+	obj.Set("hash", arena.NewString(hexData))
+
+	err := coll.UpsertOne(ctx, obj)
+	if err == nil {
+		expected[id] = hexData
+	}
+}
+
+func verifySavepointData(t *testing.T, ctx context.Context, coll Collection, expected map[string]string, txIdx int) {
+	t.Helper()
+
+	found := make(map[string]bool)
+	iter, err := coll.Find(nil).Iter(ctx)
+	require.NoError(t, err, "tx %d verify: Find", txIdx)
+	defer iter.Close()
+
+	for iter.Next() {
+		doc, err := iter.Doc()
+		require.NoError(t, err, "tx %d verify: Doc", txIdx)
+
+		id := doc.Value().GetStringBytes("id")
+		hash := doc.Value().GetStringBytes("hash")
+
+		idStr := string(id)
+		found[idStr] = true
+
+		expectedHash, exists := expected[idStr]
+		if !exists {
+			t.Fatalf("tx %d verify: unexpected doc %s in collection", txIdx, idStr)
+		}
+
+		if string(hash) != expectedHash {
+			t.Fatalf("tx %d verify: doc %s hash mismatch: got=%s want=%s",
+				txIdx, idStr, string(hash), expectedHash)
+		}
+	}
+
+	for id := range expected {
+		if !found[id] {
+			t.Fatalf("tx %d verify: expected doc %s not found in collection", txIdx, id)
+		}
+	}
+}
+
+func stressDoOp(t *testing.T, ctx context.Context, coll Collection, rng *rand.Rand, expected map[string]string, maxDocs int) {
+	t.Helper()
+	id := fmt.Sprintf("doc-%06d", rng.Intn(maxDocs))
+
+	// 10% delete, 20% insert (smaller doc), 40% upsert (large overflow), 30% upsert (medium)
+	r := rng.Float64()
+	if r < 0.10 {
+		err := coll.DeleteId(ctx, id)
+		if err == nil {
+			delete(expected, id)
+		}
+		return
+	}
+
+	var dataSize int
+	if r < 0.30 {
+		// Small document (no overflow)
+		dataSize = 50 + rng.Intn(200)
+	} else if r < 0.70 {
+		// Large document (triggers overflow)
+		dataSize = 2000 + rng.Intn(6000)
+	} else {
+		// Medium document (may or may not overflow depending on key size)
+		dataSize = 500 + rng.Intn(1500)
+	}
+
+	data := make([]byte, dataSize)
+	rand.Read(data)
+	hexData := hex.EncodeToString(data[:16])
+
+	arena := &anyenc.Arena{}
+	obj := arena.NewObject()
+	obj.Set("id", arena.NewString(id))
+	obj.Set("data", arena.NewString(hex.EncodeToString(data)))
+	obj.Set("hash", arena.NewString(hexData))
+
+	err := coll.UpsertOne(ctx, obj)
+	if err == nil {
+		expected[id] = hexData
+	}
+}
+
+func stressVerify(t *testing.T, ctx context.Context, coll Collection, expected map[string]string, label string) {
+	t.Helper()
+
+	found := make(map[string]bool)
+	iter, err := coll.Find(nil).Iter(ctx)
+	require.NoError(t, err, "%s verify: Find", label)
+	defer iter.Close()
+
+	for iter.Next() {
+		doc, err := iter.Doc()
+		require.NoError(t, err, "%s verify: Doc", label)
+
+		id := doc.Value().GetStringBytes("id")
+		hash := doc.Value().GetStringBytes("hash")
+
+		idStr := string(id)
+		found[idStr] = true
+
+		expectedHash, exists := expected[idStr]
+		if !exists {
+			t.Fatalf("%s verify: unexpected doc %s in collection", label, idStr)
+		}
+
+		if string(hash) != expectedHash {
+			t.Fatalf("%s verify: doc %s hash mismatch: got=%s want=%s",
+				label, idStr, string(hash), expectedHash)
+		}
+	}
+
+	for id := range expected {
+		if !found[id] {
+			t.Fatalf("%s verify: expected doc %s not found in collection", label, id)
+		}
+	}
+}
+
+func readAllDocs(t *testing.T, ctx context.Context, coll Collection) map[string]string {
+	t.Helper()
+	result := make(map[string]string)
+	iter, err := coll.Find(nil).Iter(ctx)
+	require.NoError(t, err, "readAllDocs: Find")
+	defer iter.Close()
+
+	for iter.Next() {
+		doc, err := iter.Doc()
+		require.NoError(t, err, "readAllDocs: Doc")
+		id := string(doc.Value().GetStringBytes("id"))
+		hash := string(doc.Value().GetStringBytes("hash"))
+		result[id] = hash
+	}
+	return result
+}
+
+func crashIteration(t *testing.T, ctx context.Context, db DB, coll Collection, rng *rand.Rand, expected map[string]string, maxDocs int) {
+	t.Helper()
+
+	// Start a tx, do some work, then rollback and close.
+	// This exercises the WAL with dirty data that gets rolled back,
+	// followed by close (checkpoint + WAL truncation).
+	outerTx, err := db.WriteTx(ctx)
+	if err != nil {
+		db.Close()
+		return
+	}
+	outerCtx := outerTx.Context()
+
+	ops := 5 + rng.Intn(20)
+	for j := 0; j < ops; j++ {
+		id := fmt.Sprintf("doc-%06d", rng.Intn(maxDocs))
+		if rng.Float64() < 0.2 {
+			coll.DeleteId(outerCtx, id)
+			continue
+		}
+		dataSize := 1000 + rng.Intn(5000)
+		data := make([]byte, dataSize)
+		rand.Read(data)
+		arena := &anyenc.Arena{}
+		obj := arena.NewObject()
+		obj.Set("id", arena.NewString(id))
+		obj.Set("data", arena.NewString(hex.EncodeToString(data)))
+		obj.Set("hash", arena.NewString(hex.EncodeToString(data[:16])))
+		coll.UpsertOne(outerCtx, obj)
+	}
+
+	// Maybe create a nested savepoint too
+	if rng.Float64() < 0.5 {
+		innerTx, err := db.WriteTx(outerCtx)
+		if err == nil {
+			innerCtx := innerTx.Context()
+			for j := 0; j < rng.Intn(10); j++ {
+				id := fmt.Sprintf("doc-%06d", rng.Intn(maxDocs))
+				dataSize := 1000 + rng.Intn(5000)
+				data := make([]byte, dataSize)
+				rand.Read(data)
+				arena := &anyenc.Arena{}
+				obj := arena.NewObject()
+				obj.Set("id", arena.NewString(id))
+				obj.Set("data", arena.NewString(hex.EncodeToString(data)))
+				obj.Set("hash", arena.NewString(hex.EncodeToString(data[:16])))
+				coll.UpsertOne(innerCtx, obj)
+			}
+			// Rollback inner savepoint
+			innerTx.Rollback()
+		}
+	}
+
+	// Rollback the outer tx (simulating uncommitted work before crash)
+	outerTx.Rollback()
+	// Close normally — this exercises checkpoint + WAL truncation
+	db.Close()
+}
+
+func multiIterDoOp(t *testing.T, ctx context.Context, coll Collection, rng *rand.Rand, expected map[string]string, maxDocs int) {
+	t.Helper()
+	id := fmt.Sprintf("doc-%06d", rng.Intn(maxDocs))
+
+	if rng.Float64() < 0.15 {
+		err := coll.DeleteId(ctx, id)
+		if err == nil {
+			delete(expected, id)
+		}
+		return
+	}
+
+	dataSize := 1000 + rng.Intn(5000)
+	data := make([]byte, dataSize)
+	rand.Read(data)
+	hexData := hex.EncodeToString(data[:16])
+
+	arena := &anyenc.Arena{}
+	obj := arena.NewObject()
+	obj.Set("id", arena.NewString(id))
+	obj.Set("data", arena.NewString(hex.EncodeToString(data)))
+	obj.Set("hash", arena.NewString(hexData))
+
+	err := coll.UpsertOne(ctx, obj)
+	if err == nil {
+		expected[id] = hexData
+	}
+}
+
+func multiIterVerify(t *testing.T, ctx context.Context, coll Collection, expected map[string]string, label string) {
+	t.Helper()
+
+	found := make(map[string]bool)
+	iter, err := coll.Find(nil).Iter(ctx)
+	require.NoError(t, err, "%s verify: Find", label)
+	defer iter.Close()
+
+	for iter.Next() {
+		doc, err := iter.Doc()
+		require.NoError(t, err, "%s verify: Doc", label)
+
+		id := doc.Value().GetStringBytes("id")
+		hash := doc.Value().GetStringBytes("hash")
+
+		idStr := string(id)
+		found[idStr] = true
+
+		expectedHash, exists := expected[idStr]
+		if !exists {
+			t.Fatalf("%s verify: unexpected doc %s in collection", label, idStr)
+		}
+		if string(hash) != expectedHash {
+			t.Fatalf("%s verify: doc %s hash mismatch: got=%s want=%s",
+				label, idStr, string(hash), expectedHash)
+		}
+	}
+
+	for id := range expected {
+		if !found[id] {
+			t.Fatalf("%s verify: expected doc %s not found in collection", label, id)
+		}
+	}
+}
+
+// These tests guard the create-in-flight gap in reconcileIndexSet: a read tx
+// whose staleness verdict was baked at begin (an unconsumed schema-cookie
+// delta — a peer commit, or a local commit racing beginRead between snapshot
+// capture and the local-counter load) reconciles ALL registered handles
+// against its own, older snapshot. A collection created after that snapshot
+// has no catalog key there yet, so collectionVanished reports true via the
+// keyNotFound branch and the staleness pass invalidates a live handle. The
+// create commits fine; disk is correct; the cached handle is dead — every
+// later op fails ErrCollectionClosed until the caller reopens.
+//
+// reconcileIndexSet guards rename-in-flight explicitly but not
+// create-in-flight, though the same safety argument transfers: the creating
+// writer holds the cross-process write lock, so any cookie bump a concurrent
+// read pass consumes predates the creating tx's begin.
+
+// The in-flight variant: the create sits inside an open write tx (handle
+// registered mid-tx, catalog write uncommitted) while a plain read op begins
+// with a stale local-counter cache and runs the full production
+// ReadTx→checkStale path.
+func TestReconcile_ReadTxSparesCreateInFlightHandle(t *testing.T) {
+	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+
+	seed, err := fx.CreateCollection(ctx, "seed")
+	require.NoError(t, err)
+
+	// Committed counters, to rewind against below.
+	rtx, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	fcc, sc := rtx.DiskFileChangeCounter(), rtx.DiskSchemaCookie()
+	require.NoError(t, rtx.Rollback())
+
+	// Create in-flight: handle registered in openedCollections, catalog write
+	// pending until wtx.Commit. The write tx's own begin ran checkStale with
+	// counters in sync, so nothing is consumed yet.
+	wtx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+	fresh, err := fx.CreateCollection(wtx.Context(), "fresh")
+	require.NoError(t, err)
+
+	// Emulate an unconsumed cookie bump: the state a reader captures when its
+	// beginRead races a commit (snapshot fields baked before the writer's
+	// counter store lands) or when a peer process committed DDL.
+	modelPeerSchemaChange(dbi, fcc, sc)
+
+	// Any read op now begins a read tx that sees IsSchemaStale and runs
+	// reconcileIndexSet against a snapshot that predates the create.
+	_, err = seed.Count(ctx)
+	require.NoError(t, err)
+
+	require.NoError(t, wtx.Commit())
+
+	// The create committed; the handle must still be live.
+	_, err = fresh.Count(ctx)
+	require.NoError(t, err, "read-tx staleness pass invalidated a create-in-flight handle")
+}
+
+// The post-commit variant: the create commits normally, but the reader's
+// snapshot predates it (begun before the create, checkStale preempted until
+// after — the gap between BeginRead and checkStale inside db.ReadTx is a real
+// preemption point). The committed handle must survive the pass.
+func TestReconcile_ReadTxSparesFreshlyCommittedHandle(t *testing.T) {
+	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+
+	_, err := fx.CreateCollection(ctx, "seed")
+	require.NoError(t, err)
+
+	rtx, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	fcc, sc := rtx.DiskFileChangeCounter(), rtx.DiskSchemaCookie()
+	require.NoError(t, rtx.Rollback())
+
+	// Stale verdict baked at begin; snapshot predates the create below.
+	modelPeerSchemaChange(dbi, fcc, sc)
+	reader, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	require.True(t, reader.IsSchemaStale())
+
+	fresh, err := fx.CreateCollection(ctx, "fresh")
+	require.NoError(t, err)
+	// The create stands in for a peer's commit, which leaves the local
+	// counters behind (TestCheckStale_ConsumesOnlySnapshotCounters).
+	modelPeerSchemaChange(dbi, fcc, sc)
+
+	// The reader resumes exactly where db.ReadTx would: checkStale on its own
+	// pre-create snapshot.
+	dbi.checkStale(reader)
+	require.NoError(t, reader.Rollback())
+
+	_, err = fresh.Count(ctx)
+	require.NoError(t, err, "read-tx staleness pass invalidated a freshly committed handle")
+}
+
+// The rename analog: after Rename commits, the handle is registered under its
+// NEW name, which a pre-rename snapshot cannot resolve (keyNotFound on the
+// new key). Rename's publication raises the handle's visibility bound to the
+// rename commit cookie so older-snapshot passes skip it.
+func TestReconcile_ReadTxSparesFreshlyRenamedHandle(t *testing.T) {
+	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+
+	coll, err := fx.CreateCollection(ctx, "before")
+	require.NoError(t, err)
+
+	rtx, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	fcc, sc := rtx.DiskFileChangeCounter(), rtx.DiskSchemaCookie()
+	require.NoError(t, rtx.Rollback())
+
+	// Stale verdict baked at begin; snapshot predates the rename below.
+	modelPeerSchemaChange(dbi, fcc, sc)
+	reader, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	require.True(t, reader.IsSchemaStale())
+
+	require.NoError(t, coll.Rename(ctx, "after"))
+	// The rename stands in for a peer's commit (see above).
+	modelPeerSchemaChange(dbi, fcc, sc)
+
+	dbi.checkStale(reader)
+	require.NoError(t, reader.Rollback())
+
+	_, err = coll.Count(ctx)
+	require.NoError(t, err, "read-tx staleness pass invalidated a freshly renamed handle")
+}
+
+// The consumption pin: a stale pass on a reader whose snapshot predates
+// later DDL must consume only up to the SNAPSHOT counters — recording the
+// raised/live values would mark the later DDL as reconciled though this pass
+// never saw it, and no subsequent tx would ever reconcile it. The next begin
+// must still report schema staleness and converge.
+func TestCheckStale_ConsumesOnlySnapshotCounters(t *testing.T) {
+	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+
+	_, err := fx.CreateCollection(ctx, "seed")
+	require.NoError(t, err)
+
+	rtx, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	fcc, sc := rtx.DiskFileChangeCounter(), rtx.DiskSchemaCookie()
+	require.NoError(t, rtx.Rollback())
+
+	// Stale verdict baked at begin; snapshot predates the DDL below.
+	// Assertions run after each tx is released so a failure cannot leave a
+	// reader open (Close would block in the fixture cleanup).
+	modelPeerSchemaChange(dbi, fcc, sc)
+	reader, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	readerStale := reader.IsSchemaStale()
+
+	later, err := fx.CreateCollection(ctx, "later")
+	require.NoError(t, err)
+	// The create stands in for a peer's commit, which leaves the local
+	// counters behind (an own commit records them, and the pass then has
+	// nothing to do: TestCheckStale_OwnCommitDuringBeginSkipsReload).
+	modelPeerSchemaChange(dbi, fcc, sc)
+
+	// The pass runs with a snapshot that lacks the create: it must neither
+	// invalidate the new handle nor consume the create's cookie bump.
+	dbi.checkStale(reader)
+	require.NoError(t, reader.Rollback())
+	require.True(t, readerStale)
+
+	next, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	nextStale := next.IsSchemaStale()
+	// A full-vision pass converges.
+	dbi.checkStale(next)
+	require.NoError(t, next.Rollback())
+	require.True(t, nextStale,
+		"stale pass must not consume DDL its snapshot never contained")
+
+	settled, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	settledStale := settled.IsSchemaStale()
+	require.NoError(t, settled.Rollback())
+	require.False(t, settledStale)
+
+	_, err = later.Count(ctx)
+	require.NoError(t, err)
+}
+
+// A stale verdict a commit of this process overtakes before the pass runs
+// reloads nothing: that commit's own begin reconciled the peer's state, its
+// commit republished the live sketch and recorded the counters. A peer's
+// commit (the local counters left behind) still reloads, into a reader-owned
+// sketch that is allocated once and reused by later reloads of the same
+// shape; the live sketch is never touched.
+func TestCheckStale_OwnCommitBeforePassSkipsReload(t *testing.T) {
+	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Fields: []string{"a"}}))
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"a":1}`)))
+	c := coll.(*collection)
+	idx := c.loadIndexes()[0]
+	live := idx.sketch
+	require.Same(t, live, idx.loadPubSketch())
+
+	rtx, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	fcc, sc := rtx.DiskFileChangeCounter(), rtx.DiskSchemaCookie()
+	require.NoError(t, rtx.Rollback())
+
+	rewindLocalCounters := func() {
+		dbi.btreeDB.UpdateLocalCounters(fcc-1, sc)
+	}
+	// stalePass is a reader that notices the peer's commit at its begin and
+	// then plans with the collection.
+	stalePass := func() {
+		reader, err := dbi.btreeDB.BeginRead()
+		require.NoError(t, err)
+		stale := reader.IsDataStale()
+		dbi.checkStale(reader)
+		c.refreshSketches(reader, c.cur())
+		require.NoError(t, reader.Rollback())
+		require.True(t, stale)
+	}
+
+	rewindLocalCounters()
+	reader, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	stale := reader.IsDataStale()
+	insertErr := coll.Insert(ctx, anyenc.MustParseJson(`{"id":2,"a":2}`))
+	dbi.checkStale(reader)
+	c.refreshSketches(reader, c.cur())
+	require.NoError(t, reader.Rollback())
+	require.NoError(t, insertErr)
+	require.True(t, stale)
+	assert.Same(t, live, idx.loadPubSketch(), "an own commit's verdict reloaded")
+	settled, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	settledStale := settled.IsDataStale()
+	require.NoError(t, settled.Rollback())
+	assert.False(t, settledStale, "the own commit's counters were moved back")
+
+	rewindLocalCounters()
+	stalePass()
+	pub := idx.loadPubSketch()
+	require.NotSame(t, live, pub, "a peer's commit must reload into a reader-owned sketch")
+	assert.Same(t, live, idx.sketch)
+	assert.Equal(t, uint64(2), pub.GetDocCount())
+
+	// The bytes on disk change under a peer: the reload decodes them into
+	// the same reader-owned object, and the live sketch keeps its count.
+	bytesOnDisk := qplanner.NewIndexSketch(qplanner.DefaultSketchSize, 1)
+	for i := 0; i < 42; i++ {
+		bytesOnDisk.IncrementDocCount()
+	}
+	rawPut(t, dbi, sketchKey("c", idx.info.Name), bytesOnDisk.MarshalBinary(nil))
+	rewindLocalCounters()
+	stalePass()
+	assert.Same(t, pub, idx.loadPubSketch(), "the reader-owned sketch is reused")
+	assert.Equal(t, uint64(42), pub.GetDocCount())
+	assert.Equal(t, uint64(2), live.GetDocCount())
+
+	// Bytes of another shape never reshape the published object: they are
+	// decoded into a fresh one.
+	rawPut(t, dbi, sketchKey("c", idx.info.Name), qplanner.NewIndexSketch(qplanner.DefaultSketchSize, 2).MarshalBinary(nil))
+	rewindLocalCounters()
+	stalePass()
+	assert.NotSame(t, pub, idx.loadPubSketch())
+	assert.Equal(t, 1, pub.Levels)
+	assert.Equal(t, 2, idx.loadPubSketch().Levels)
+	assert.Same(t, live, idx.sketch)
+}
+
+// rawPut writes a system-namespace record through a raw btree tx: a write
+// the in-memory state knows nothing about, like a peer's.
+func rawPut(t *testing.T, dbi *db, key, val []byte) {
+	t.Helper()
+	wtx, err := dbi.btreeDB.BeginWrite()
+	require.NoError(t, err)
+	if err = wtx.Put(dbi.systemNS, key, val); err != nil {
+		_ = wtx.Rollback()
+		t.Fatal(err)
+	}
+	wtx.MarkDataChanged()
+	require.NoError(t, wtx.Commit())
+}
+
+// A commit of another process is noticed at a begin without a read per open
+// collection: a collection's sketches are reloaded when it is next planned
+// with, or written to.
+func TestCheckStale_SketchesReloadOnUse(t *testing.T) {
+	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+	open := func(name string) (Collection, *index) {
+		coll, err := fx.CreateCollection(ctx, name)
+		require.NoError(t, err)
+		require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Fields: []string{"a"}}))
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"a":1}`)))
+		return coll, coll.(*collection).loadIndexes()[0]
+	}
+	used, usedIdx := open("used")
+	written, writtenIdx := open("written")
+	_, idleIdx := open("idle")
+
+	// The other process: new sketch bytes for all three, and a commit this
+	// process has not counted.
+	peer := qplanner.NewIndexSketch(qplanner.DefaultSketchSize, 1)
+	for range 42 {
+		peer.IncrementDocCount()
+	}
+	for _, name := range []string{"used", "written", "idle"} {
+		rawPut(t, dbi, sketchKey(name, usedIdx.info.Name), peer.MarshalBinary(nil))
+	}
+	rtx, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	fcc, sc := rtx.DiskFileChangeCounter(), rtx.DiskSchemaCookie()
+	require.NoError(t, rtx.Rollback())
+	dbi.btreeDB.UpdateLocalCounters(fcc-1, sc)
+
+	n, err := used.Find(`{"a":1}`).Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, n)
+	assert.Equal(t, uint64(42), usedIdx.loadPubSketch().GetDocCount(), "planned with: reloaded")
+	assert.Equal(t, uint64(1), writtenIdx.loadPubSketch().GetDocCount(), "not used yet")
+	assert.Equal(t, uint64(1), idleIdx.loadPubSketch().GetDocCount(), "not used yet")
+
+	// A write catches up before it adds its own.
+	require.NoError(t, written.Insert(ctx, anyenc.MustParseJson(`{"id":2,"a":2}`)))
+	assert.Equal(t, uint64(43), writtenIdx.loadPubSketch().GetDocCount())
+	assert.Equal(t, uint64(1), idleIdx.loadPubSketch().GetDocCount())
+}
+
+// Another process's schema change noticed while a local tx has uncommitted
+// DDL on a collection — index DDL, or a rename — is verified against the
+// committed head, which is what the readers of that moment work with; the
+// writer's version is in its log until the commit installs it, proven for
+// the generation the writer is in.
+func TestPeerSchemaChange_VerifiedAfterLocalDDL(t *testing.T) {
+	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+	other, err := fx.CreateCollection(ctx, "other")
+	require.NoError(t, err)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"a":1}`)))
+	c := coll.(*collection)
+	verified := func() bool { return c.cur().gen.Load() == dbi.epoch.Load().gen }
+	require.True(t, verified())
+
+	for name, ddl := range map[string]func(wtx WriteTx) error{
+		"index":  func(wtx WriteTx) error { return coll.EnsureIndex(wtx.Context(), IndexInfo{Fields: []string{"a"}}) },
+		"rename": func(wtx WriteTx) error { return coll.Rename(wtx.Context(), "d") },
+	} {
+		committed := c.cur()
+		wtx, err := fx.WriteTx(ctx)
+		require.NoError(t, err)
+		require.NoError(t, ddl(wtx), name)
+		inFlight, err := c.resolve(wtx.btreeReadTx())
+		require.NoError(t, err, name)
+		require.True(t, committed == c.cur(), "%s: the writer's version is its own until the commit", name)
+
+		peerSchemaChangeNow(t, dbi)
+		_, err = other.Count(ctx)
+		require.NoError(t, err, name)
+		n, err := coll.Count(ctx)
+		require.NoError(t, err, name)
+		assert.Equal(t, 1, n, name)
+		assert.True(t, committed == c.cur(), "%s: a reader replaced the committed head", name)
+		assert.True(t, verified(), "%s: the reader verified the committed head", name)
+
+		require.NoError(t, wtx.Commit(), name)
+		assert.True(t, inFlight == c.cur(), "%s: the commit installed the writer's version", name)
+		assert.True(t, verified(), "%s: installed for the writer's generation", name)
+		n, err = coll.Find(`{"a":1}`).Count(ctx)
+		require.NoError(t, err, name)
+		assert.Equal(t, 1, n, name)
+	}
+}
+
+// Reloads decode into the published sketch while planners read it: run
+// with -race.
+func TestCheckStale_ReloadUnderConcurrentReaders(t *testing.T) {
+	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Fields: []string{"a"}}))
+	for i := 0; i < 50; i++ {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d}`, i, i%5))))
+	}
+	rtx, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	fcc, sc := rtx.DiskFileChangeCounter(), rtx.DiskSchemaCookie()
+	require.NoError(t, rtx.Rollback())
+
+	stop := make(chan struct{})
+	var wg sync.WaitGroup
+	var readerErrs atomic.Int32
+	for g := 0; g < 4; g++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+				if _, err := coll.Find(`{"a":{"$gte":3}}`).Count(ctx); err != nil {
+					readerErrs.Add(1)
+					return
+				}
+				if _, err := coll.Find(`{"a":3}`).Explain(ctx); err != nil {
+					readerErrs.Add(1)
+					return
+				}
+				if _, err := dbi.InspectIndexSketch(ctx, "c", "a"); err != nil {
+					readerErrs.Add(1)
+					return
+				}
+			}
+		}()
+	}
+	for i := 0; i < 300; i++ {
+		dbi.btreeDB.UpdateLocalCounters(fcc-1, sc)
+		reader, err := dbi.btreeDB.BeginRead()
+		require.NoError(t, err)
+		dbi.checkStale(reader)
+		require.NoError(t, reader.Rollback())
+	}
+	close(stop)
+	wg.Wait()
+	assert.Zero(t, readerErrs.Load())
+}
+
+// These tests guard the index-set publication ratchet: a staleness pass
+// whose snapshot is older than the published sets must not republish from
+// its older catalog. Rebuilt from that snapshot it would resurrect a
+// dropped index (readers at current snapshots then plan against freed
+// namespaces — silently wrong results) or evict a fresher one (a concurrent
+// DropIndex fails ErrIndexNotFound; writes stop maintaining it).
+
+func ratchetFixture(t *testing.T) (*fixture, *db, Collection) {
+	t.Helper()
+	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	docs := make([]*anyenc.Value, 0, 10)
+	for i := 0; i < 10; i++ {
+		docs = append(docs, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d}`, i, i)))
+	}
+	require.NoError(t, coll.Insert(ctx, docs...))
+	return fx, fx.DB.(*db), coll
+}
+
+// A stale pass with a snapshot from when the index still existed must not
+// resurrect it after DropIndex committed.
+func TestReconcileRatchet_NoResurrectionAfterDrop(t *testing.T) {
+	_, dbi, coll := ratchetFixture(t)
+	require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Fields: []string{"a"}}))
+
+	// Reader begun while the index exists, with a stale-baked verdict.
+	rtx, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	fcc, sc := rtx.DiskFileChangeCounter(), rtx.DiskSchemaCookie()
+	require.NoError(t, rtx.Rollback())
+	modelPeerSchemaChange(dbi, fcc, sc)
+	reader, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+
+	require.NoError(t, coll.DropIndex(ctx, "a"))
+	// The drop stands in for a peer's commit (TestCheckStale_ConsumesOnlySnapshotCounters).
+	modelPeerSchemaChange(dbi, fcc, sc)
+
+	dbi.checkStale(reader)
+	require.NoError(t, reader.Rollback())
+
+	require.Empty(t, coll.(*collection).loadIndexes(),
+		"stale pass resurrected a dropped index into the live set")
+	n, err := coll.Find(`{"a":{"$gte":0}}`).Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 10, n)
+}
+
+// A stale pass with a snapshot predating CreateIndex must not evict the
+// freshly created index from the live set.
+func TestReconcileRatchet_NoEvictionAfterCreate(t *testing.T) {
+	_, dbi, coll := ratchetFixture(t)
+
+	// Reader begun before the index exists, with a stale-baked verdict.
+	rtx, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	fcc, sc := rtx.DiskFileChangeCounter(), rtx.DiskSchemaCookie()
+	require.NoError(t, rtx.Rollback())
+	modelPeerSchemaChange(dbi, fcc, sc)
+	reader, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+
+	require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Fields: []string{"a"}}))
+	// The create stands in for a peer's commit (see above).
+	modelPeerSchemaChange(dbi, fcc, sc)
+
+	dbi.checkStale(reader)
+	require.NoError(t, reader.Rollback())
+
+	require.Len(t, coll.(*collection).loadIndexes(), 1,
+		"stale pass evicted a freshly created index from the live set")
+	// The observed production symptom of the eviction: DropIndex not found.
+	require.NoError(t, coll.DropIndex(ctx, "a"))
+}
+
+// A rolled-back DDL tx must leave the head exactly as it was: the same
+// version, proven for the same range. One stamped for a cookie that never
+// came would be trusted once another commit reaches that cookie, for state
+// that never committed.
+func TestReconcileRatchet_RollbackLeavesRatchetUntouched(t *testing.T) {
+	fx, dbi, coll := ratchetFixture(t)
+	before := coll.(*collection).cur()
+
+	wtx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(wtx.Context(), IndexInfo{Fields: []string{"a"}}))
+	require.NoError(t, wtx.Rollback())
+
+	cc := coll.(*collection)
+	require.Empty(t, cc.loadIndexes(), "rollback must restore the published set")
+	require.True(t, before == cc.cur(), "rollback must restore the head it replaced")
+
+	// The unmoved ratchet must not block a genuine staleness reconcile at the
+	// unchanged cookie (peer-bump emulation), and real DDL still works.
+	rtx, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	fcc, sc := rtx.DiskFileChangeCounter(), rtx.DiskSchemaCookie()
+	require.NoError(t, rtx.Rollback())
+	modelPeerSchemaChange(dbi, fcc, sc)
+	n, err := coll.Find(`{"a":{"$gte":0}}`).Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 10, n)
+	require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Fields: []string{"a"}}))
+	require.NoError(t, coll.DropIndex(ctx, "a"))
+}
+
+// The writer lists only the collections it wrote (db.sketchDirty,
+// db.ftsDirty); begin, commit and savepoints visit those and nothing else.
+func TestWriteTx_DirtyLists(t *testing.T) {
+	create := func(t *testing.T, fx *fixture, name string, infos ...IndexInfo) *collection {
+		coll, err := fx.CreateCollection(ctx, name)
+		require.NoError(t, err)
+		require.NoError(t, coll.EnsureIndex(ctx, infos...))
+		return coll.(*collection)
+	}
+	rangeIdx := IndexInfo{Fields: []string{"a"}}
+	ftsIdx := IndexInfo{Kind: IndexKindFulltext, Fields: []string{"body"}}
+	doc := func(id int) *anyenc.Value {
+		return anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d,"body":"word%d here"}`, id, id, id))
+	}
+	// Names, not handles: a failed assertion on handles prints the whole db.
+	names := func(cs []*collection) []string {
+		ns := make([]string, len(cs))
+		for i, c := range cs {
+			ns[i] = c.cur().name
+		}
+		return ns
+	}
+
+	t.Run("sketches: joined on write, left at the next begin", func(t *testing.T) {
+		fx := newFixture(t)
+		dbi := fx.DB.(*db)
+		a, b := create(t, fx, "a", rangeIdx), create(t, fx, "b", rangeIdx)
+
+		assert.Empty(t, names(dbi.sketchDirty), "creating a collection and an index over no documents lists nothing")
+		tx, err := fx.WriteTx(ctx)
+		require.NoError(t, err)
+		require.NoError(t, a.Insert(tx.Context(), doc(1)))
+		assert.Equal(t, []string{"a"}, names(dbi.sketchDirty))
+		require.NoError(t, tx.Commit())
+		assert.Equal(t, []string{"a"}, names(dbi.sketchDirty), "commit persists and removes nothing")
+		assert.False(t, a.loadIndexes()[0].sketchModified)
+
+		tx, err = fx.WriteTx(ctx)
+		require.NoError(t, err)
+		assert.Empty(t, names(dbi.sketchDirty), "begin drains what the commit left")
+		assert.False(t, a.sketchDirty)
+		require.NoError(t, b.Insert(tx.Context(), doc(1)))
+		assert.Equal(t, []string{"b"}, names(dbi.sketchDirty))
+		require.NoError(t, tx.Commit())
+	})
+
+	t.Run("sketches: a rollback is rebased by a tx writing another collection", func(t *testing.T) {
+		fx := newFixture(t)
+		dbi := fx.DB.(*db)
+		a, b := create(t, fx, "a", rangeIdx), create(t, fx, "b", rangeIdx)
+		require.NoError(t, a.Insert(ctx, doc(1)))
+		idx := a.loadIndexes()[0]
+
+		tx, err := fx.WriteTx(ctx)
+		require.NoError(t, err)
+		require.NoError(t, a.Insert(tx.Context(), doc(2), doc(3)))
+		require.NoError(t, tx.Rollback())
+		assert.Equal(t, []string{"a"}, names(dbi.sketchDirty))
+		assert.True(t, idx.sketchModified)
+		assert.EqualValues(t, 3, idx.sketch.GetDocCount())
+
+		require.NoError(t, b.Insert(ctx, doc(1)))
+		assert.False(t, idx.sketchModified)
+		assert.EqualValues(t, 1, idx.sketch.GetDocCount())
+		assert.Equal(t, []string{"b"}, names(dbi.sketchDirty))
+		on, err := dbi.InspectIndexSketch(ctx, "a", "a")
+		require.NoError(t, err)
+		assert.EqualValues(t, 1, on.DocCount)
+	})
+
+	// reloadSketch has nothing to rebase to and keeps the flag: the collection
+	// stays listed until a commit writes the row.
+	t.Run("sketches: no committed row keeps the collection listed", func(t *testing.T) {
+		fx := newFixture(t)
+		dbi := fx.DB.(*db)
+		a, b := create(t, fx, "a", rangeIdx), create(t, fx, "b", rangeIdx)
+		require.NoError(t, a.Insert(ctx, doc(1)))
+		require.NoError(t, dbi.doWriteTx(ctx, func(tx *btree.WriteTx) error {
+			return tx.Delete(dbi.systemNS, sketchKey("a", "a"))
+		}))
+		idx := a.loadIndexes()[0]
+
+		tx, err := fx.WriteTx(ctx)
+		require.NoError(t, err)
+		require.NoError(t, a.Insert(tx.Context(), doc(2)))
+		require.NoError(t, tx.Rollback())
+
+		tx, err = fx.WriteTx(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"a"}, names(dbi.sketchDirty))
+		assert.True(t, idx.sketchModified)
+		require.NoError(t, b.Insert(tx.Context(), doc(1)))
+		require.NoError(t, tx.Commit())
+		assert.False(t, idx.sketchModified)
+		_, err = dbi.InspectIndexSketch(ctx, "a", "a")
+		require.NoError(t, err, "the commit persisted the row")
+
+		require.NoError(t, b.Insert(ctx, doc(2)))
+		assert.Equal(t, []string{"b"}, names(dbi.sketchDirty))
+	})
+
+	// The rebase finds no row for a dropped collection either; being closed
+	// is what takes it off the list.
+	t.Run("sketches: a collection dropped after a write leaves at the next begin", func(t *testing.T) {
+		fx := newFixture(t)
+		dbi := fx.DB.(*db)
+		a := create(t, fx, "a", rangeIdx)
+
+		tx, err := fx.WriteTx(ctx)
+		require.NoError(t, err)
+		require.NoError(t, a.Insert(tx.Context(), doc(1)))
+		require.NoError(t, a.Drop(tx.Context()))
+		require.NoError(t, tx.Commit())
+		assert.Equal(t, []string{"a"}, names(dbi.sketchDirty))
+
+		tx, err = fx.WriteTx(ctx)
+		require.NoError(t, err)
+		assert.Empty(t, names(dbi.sketchDirty))
+		assert.False(t, a.sketchDirty)
+		require.NoError(t, tx.Rollback())
+	})
+
+	t.Run("sketches: an update leaving every key as it was joins nothing", func(t *testing.T) {
+		fx := newFixture(t)
+		dbi := fx.DB.(*db)
+		a := create(t, fx, "a", rangeIdx, IndexInfo{Fields: []string{"n"}})
+		b := create(t, fx, "b", rangeIdx)
+		require.NoError(t, a.Insert(ctx, doc(1)))
+		require.NoError(t, b.Insert(ctx, doc(1)))
+
+		tx, err := fx.WriteTx(ctx)
+		require.NoError(t, err)
+		set := func(c *collection, mod string) {
+			_, err := c.UpdateId(tx.Context(), 1, query.MustParseModifier(mod))
+			require.NoError(t, err)
+		}
+		assert.Empty(t, names(dbi.sketchDirty))
+		set(a, `{"$set":{"body":"other words"}}`)
+		assert.Empty(t, names(dbi.sketchDirty), "no key of a changed")
+		set(b, `{"$set":{"a":2}}`)
+		assert.Equal(t, []string{"b"}, names(dbi.sketchDirty))
+		set(a, `{"$set":{"n":1}}`)
+		assert.Equal(t, []string{"b", "a"}, names(dbi.sketchDirty))
+		var modified []string
+		for _, idx := range a.loadIndexes() {
+			if idx.sketchModified {
+				modified = append(modified, idx.info.Name)
+			}
+		}
+		assert.Equal(t, []string{"n"}, modified, "only the index whose key changed")
+		set(a, `{"$set":{"body":"more words"}}`)
+		assert.Equal(t, []string{"b", "a"}, names(dbi.sketchDirty))
+		require.NoError(t, tx.Commit())
+	})
+
+	t.Run("fulltext: listed while postings are buffered", func(t *testing.T) {
+		fx := newFixture(t)
+		dbi := fx.DB.(*db)
+		a, b := create(t, fx, "a", ftsIdx), create(t, fx, "b", rangeIdx)
+		pending := &a.loadFtsIndexes()[0].pending
+
+		tx, err := fx.WriteTx(ctx)
+		require.NoError(t, err)
+		require.NoError(t, a.Insert(tx.Context(), doc(1)))
+		assert.Equal(t, []string{"a"}, names(dbi.ftsDirty))
+		assert.False(t, pending.empty())
+
+		// The next verb's savepoint flushes first.
+		require.NoError(t, b.Insert(tx.Context(), doc(1)))
+		assert.Empty(t, names(dbi.ftsDirty))
+		assert.False(t, a.ftsDirty)
+		assert.True(t, pending.empty())
+
+		require.NoError(t, a.Insert(tx.Context(), doc(2)))
+		assert.Equal(t, []string{"a"}, names(dbi.ftsDirty))
+		require.NoError(t, tx.Rollback())
+		assert.Empty(t, names(dbi.ftsDirty), "the rollback discards the buffer")
+		assert.False(t, a.ftsDirty)
+		assert.True(t, pending.empty())
+
+		require.NoError(t, a.Insert(ctx, doc(3)))
+		assert.Empty(t, names(dbi.ftsDirty))
+
+		n, err := a.Find(`{"$text":{"$search":"word3"}}`).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, 1, n)
+		n, err = a.Find(`{"$text":{"$search":"word1 word2"}}`).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, 0, n, "rolled-back postings must not surface")
+	})
+
+	t.Run("fulltext: a long tx keeps one entry", func(t *testing.T) {
+		fx := newFixture(t)
+		dbi := fx.DB.(*db)
+		colls := make([]*collection, 8)
+		for i := range colls {
+			colls[i] = create(t, fx, fmt.Sprintf("c%d", i), ftsIdx, rangeIdx)
+		}
+
+		tx, err := fx.WriteTx(ctx)
+		require.NoError(t, err)
+		for i, c := range colls {
+			require.NoError(t, c.Insert(tx.Context(), doc(i)))
+			assert.Equal(t, []string{c.cur().name}, names(dbi.ftsDirty))
+		}
+		assert.Equal(t, names(colls), names(dbi.sketchDirty))
+		require.NoError(t, tx.Commit())
+		assert.Empty(t, names(dbi.ftsDirty))
+
+		for i, c := range colls {
+			n, err := c.Find(fmt.Sprintf(`{"$text":{"$search":"word%d"}}`, i)).Count(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, 1, n)
+		}
+	})
+
+	// Reordering words rewrites postings without touching a vocab entry:
+	// the postings alone must list the collection for the commit flush.
+	t.Run("fulltext: an update that only reorders words is flushed", func(t *testing.T) {
+		fx := newFixture(t)
+		a := create(t, fx, "a", ftsIdx)
+		require.NoError(t, a.Insert(ctx, anyenc.MustParseJson(`{"id":1,"body":"alpha beta"}`)))
+		require.NoError(t, a.UpdateOne(ctx, anyenc.MustParseJson(`{"id":1,"body":"beta alpha"}`)))
+
+		n, err := a.Find(`{"$text":{"$search":"\"beta alpha\""}}`).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, 1, n)
+		n, err = a.Find(`{"$text":{"$search":"\"alpha beta\""}}`).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, 0, n)
+	})
+
+	// A flush that fails leaves the collection listed, so the rollback still
+	// finds and discards the postings the flush did not write.
+	t.Run("fulltext: a failed flush keeps the collection listed", func(t *testing.T) {
+		fx := newFixture(t)
+		dbi := fx.DB.(*db)
+		a := create(t, fx, "a", ftsIdx)
+		require.NoError(t, a.Insert(ctx, anyenc.MustParseJson(`{"id":1,"body":"term"}`)))
+		nsPost := a.loadFtsIndexes()[0].nsPost
+		// rewritePostings replaces every stored chunk with an undecodable
+		// one, or deletes them all.
+		rewritePostings := func(del bool) {
+			require.NoError(t, dbi.doWriteTx(ctx, func(tx *btree.WriteTx) error {
+				var keys [][]byte
+				cur := tx.NewCursor(nsPost)
+				defer cur.Close()
+				if err := cur.First(); err != nil {
+					return err
+				}
+				for cur.Valid() {
+					k, err := cur.Key()
+					if err != nil {
+						return err
+					}
+					keys = append(keys, bytes.Clone(k))
+					if err = cur.Next(); err != nil {
+						return err
+					}
+				}
+				for _, k := range keys {
+					var err error
+					if del {
+						err = tx.Delete(nsPost, k)
+					} else {
+						err = tx.Put(nsPost, k, []byte{0xEE})
+					}
+					if err != nil {
+						return err
+					}
+				}
+				return nil
+			}))
+		}
+		rewritePostings(false)
+
+		tx, err := fx.WriteTx(ctx)
+		require.NoError(t, err)
+		require.NoError(t, a.Insert(tx.Context(), anyenc.MustParseJson(`{"id":2,"body":"term ghostword"}`)))
+		_, err = fx.CreateCollection(tx.Context(), "b")
+		require.Error(t, err, "the verb's savepoint flush reads the undecodable chunk")
+		assert.Equal(t, []string{"a"}, names(dbi.ftsDirty))
+		require.NoError(t, tx.Rollback())
+		assert.Empty(t, names(dbi.ftsDirty))
+
+		rewritePostings(true)
+		require.NoError(t, a.Insert(ctx, anyenc.MustParseJson(`{"id":3,"body":"fresh"}`)))
+		n, err := a.Find(`{"$text":{"$search":"ghostword"}}`).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, 0, n, "postings of the rolled-back tx must not surface")
+	})
+}
+
+// BenchmarkWriteTx_OpenCollections writes to one collection of a db holding n
+// open ones: the cost of a write must not depend on n.
+func BenchmarkWriteTx_OpenCollections(b *testing.B) {
+	for _, n := range []int{1, 1000, 20000} {
+		b.Run(fmt.Sprintf("open=%d", n), func(b *testing.B) {
+			fx := newFixture(b)
+			tx, err := fx.WriteTx(ctx)
+			require.NoError(b, err)
+			colls := make([]Collection, n)
+			for i := range colls {
+				colls[i], err = fx.CreateCollection(tx.Context(), fmt.Sprintf("c%05d", i))
+				require.NoError(b, err)
+				require.NoError(b, colls[i].EnsureIndex(tx.Context(), IndexInfo{Fields: []string{"a"}}))
+			}
+			coll := colls[0]
+			require.NoError(b, coll.Insert(tx.Context(), anyenc.MustParseJson(`{"id":1,"a":0,"v":0}`)))
+			require.NoError(b, tx.Commit())
+
+			inc := query.MustParseModifier(`{"$inc":{"v":1}}`)
+			same := query.MustParseModifier(`{"$set":{"a":0}}`)
+
+			b.Run("UpdateId", func(b *testing.B) {
+				b.ReportAllocs()
+				for range b.N {
+					_, err := coll.UpdateId(ctx, 1, inc)
+					require.NoError(b, err)
+				}
+			})
+			// Nothing modified: the tx begins and commits without writing.
+			b.Run("UpdateIdNoChange", func(b *testing.B) {
+				b.ReportAllocs()
+				for range b.N {
+					_, err := coll.UpdateId(ctx, 1, same)
+					require.NoError(b, err)
+				}
+			})
+			// Ten verbs in one tx: each opens a savepoint.
+			b.Run("Tx10", func(b *testing.B) {
+				b.ReportAllocs()
+				for range b.N {
+					tx, err := fx.WriteTx(ctx)
+					require.NoError(b, err)
+					for range 10 {
+						_, err = coll.UpdateId(tx.Context(), 1, inc)
+						require.NoError(b, err)
+					}
+					require.NoError(b, tx.Commit())
+				}
+			})
+		})
+	}
+}
+
+// BenchmarkRead_DuringSchemaCommits reads one collection while another
+// goroutine keeps creating and dropping others: a schema commit that does not
+// touch a collection must not slow the reads of it.
+func BenchmarkRead_DuringSchemaCommits(b *testing.B) {
+	fx := newFixture(b)
+	coll, err := fx.CreateCollection(ctx, "hot")
+	require.NoError(b, err)
+	require.NoError(b, coll.EnsureIndex(ctx, IndexInfo{Fields: []string{"a"}}))
+	require.NoError(b, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"a":0}`)))
+
+	stop := make(chan struct{})
+	done := make(chan error, 1)
+	go func() {
+		for i := 0; ; i++ {
+			select {
+			case <-stop:
+				done <- nil
+				return
+			default:
+			}
+			c, cErr := fx.CreateCollection(ctx, fmt.Sprintf("n%07d", i))
+			if cErr == nil {
+				cErr = c.Drop(ctx)
+			}
+			if cErr != nil {
+				done <- cErr
+				return
+			}
+		}
+	}()
+
+	b.Run("FindId", func(b *testing.B) {
+		p := &anyenc.Parser{}
+		b.ReportAllocs()
+		for range b.N {
+			_, err := coll.FindIdWithParser(ctx, p, 1)
+			require.NoError(b, err)
+		}
+	})
+	b.Run("Count", func(b *testing.B) {
+		b.ReportAllocs()
+		for range b.N {
+			_, err := coll.Count(ctx)
+			require.NoError(b, err)
+		}
+	})
+	b.Run("FindByIndex", func(b *testing.B) {
+		b.ReportAllocs()
+		for range b.N {
+			_, err := coll.Find(`{"a":0}`).Count(ctx)
+			require.NoError(b, err)
+		}
+	})
+	close(stop)
+	require.NoError(b, <-done)
+}
+
+// BenchmarkPeerSchemaChange_OpenCollections reads one collection right after
+// another process changed the schema, with n collections open: the cost of
+// noticing the change must not depend on n.
+func BenchmarkPeerSchemaChange_OpenCollections(b *testing.B) {
+	skipIfInMemory(b, "staleness counters model cross-process commits; not applicable in-memory")
+	for _, n := range []int{1, 1000, 20000} {
+		b.Run(fmt.Sprintf("open=%d", n), func(b *testing.B) {
+			fx := newFixture(b)
+			dbi := fx.DB.(*db)
+			tx, err := fx.WriteTx(ctx)
+			require.NoError(b, err)
+			colls := make([]Collection, n)
+			for i := range colls {
+				colls[i], err = fx.CreateCollection(tx.Context(), fmt.Sprintf("c%05d", i))
+				require.NoError(b, err)
+				require.NoError(b, colls[i].EnsureIndex(tx.Context(), IndexInfo{Fields: []string{"a"}}))
+			}
+			coll := colls[0]
+			require.NoError(b, coll.Insert(tx.Context(), anyenc.MustParseJson(`{"id":1,"a":0}`)))
+			require.NoError(b, tx.Commit())
+
+			rtx, err := dbi.btreeDB.BeginRead()
+			require.NoError(b, err)
+			fcc, sc := rtx.DiskFileChangeCounter(), rtx.DiskSchemaCookie()
+			require.NoError(b, rtx.Rollback())
+
+			b.ReportAllocs()
+			b.ResetTimer()
+			for range b.N {
+				modelPeerSchemaChange(dbi, fcc, sc)
+				_, err := coll.Count(ctx)
+				require.NoError(b, err)
+			}
+		})
+	}
+}
+
+// modelPeerSchemaChange leaves the process as it is after another process
+// committed the schema change that produced the cookie sc, unnoticed so far:
+// the counter cache and the epoch are one schema commit behind.
+func modelPeerSchemaChange(d *db, fcc, sc uint32) {
+	d.btreeDB.UpdateLocalCounters(fcc, sc-1)
+	e := d.epoch.Load()
+	d.epoch.Store(&schemaEpoch{gen: e.gen, start: min(e.start, sc-1), known: sc - 1})
+}
+
+// peerSchemaChangeNow models that the newest committed state came from
+// another process (see modelPeerSchemaChange).
+func peerSchemaChangeNow(t testing.TB, d *db) {
+	t.Helper()
+	rtx, err := d.btreeDB.BeginRead()
+	require.NoError(t, err)
+	fcc, sc := rtx.DiskFileChangeCounter(), rtx.DiskSchemaCookie()
+	require.NoError(t, rtx.Rollback())
+	modelPeerSchemaChange(d, fcc, sc)
+}
+
+// setHead replaces the head of c with a copy changed by edit, as proven as
+// the one it replaces: for tests that put a handle in a state no code path
+// leaves it in.
+func setHead(c *collection, edit func(s *collSchema)) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	prev := c.cur()
+	next := prev.clone()
+	edit(next)
+	next.gen.Store(prev.gen.Load())
+	c.head.Store(next)
+}
+
+// A collection created in a transaction has no registry entry until the
+// commit: a closed handle left in the slot — one being retired, closed
+// already, evicted next — is neither replaced by the create nor put back by
+// its rollback.
+func TestCreateCollectionRollback_RestoresOnlyADroppedHandle(t *testing.T) {
+	fx := newFixture(t)
+	d := fx.DB.(*db)
+	registered := func(name string) bool {
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		_, ok := d.openedCollections[name]
+		return ok
+	}
+
+	retiring, err := fx.CreateCollection(ctx, "x")
+	require.NoError(t, err)
+	require.NoError(t, retiring.Drop(ctx))
+	require.False(t, registered("x"))
+	d.mu.Lock()
+	d.openedCollections["x"] = retiring
+	d.mu.Unlock()
+
+	tx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+	created, err := fx.CreateCollection(tx.Context(), "x")
+	require.NoError(t, err)
+	d.mu.Lock()
+	assert.True(t, d.openedCollections["x"] == retiring, "the create registers nothing before the commit")
+	d.mu.Unlock()
+	require.NoError(t, tx.Rollback())
+	d.mu.Lock()
+	assert.True(t, d.openedCollections["x"] == retiring)
+	d.mu.Unlock()
+	_, err = created.Count(ctx)
+	assert.ErrorIs(t, err, ErrCollectionClosed, "the rolled-back collection's handle is closed")
+	d.mu.Lock()
+	delete(d.openedCollections, "x")
+	d.mu.Unlock()
+	assert.False(t, registered("x"))
+}
+
+// peerRenameCollection renames the collection with a raw btree transaction
+// and rewinds the local counters: what another process's Rename leaves for
+// this one to find.
+func peerRenameCollection(t *testing.T, d *db, from, to string) {
+	t.Helper()
+	fcc, sc := d.btreeDB.LocalCounters()
+	tx, err := d.btreeDB.BeginWrite()
+	require.NoError(t, err)
+	require.NoError(t, d.renameCollection(tx, from, to))
+	tx.MarkDataChanged()
+	require.NoError(t, tx.Commit())
+	d.btreeDB.UpdateLocalCounters(fcc, sc)
+}
+
+// The sketch passes of a write transaction — the rebase at its begin, the
+// persist at its commit — act only on heads verified for the present: a
+// handle whose collection another process renamed since the deltas were
+// made keeps its flags until a transaction verifies it, and no sketch row
+// is written under a name the catalog no longer has.
+func TestSketchPasses_SkipUnverifiedHead(t *testing.T) {
+	skipIfInMemory(t, "models another process's commit; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+	a, err := fx.CreateCollection(ctx, "a")
+	require.NoError(t, err)
+	require.NoError(t, a.EnsureIndex(ctx, IndexInfo{Name: "k", Fields: []string{"k"}}))
+	x, err := fx.CreateCollection(ctx, "x")
+	require.NoError(t, err)
+	require.NoError(t, a.Insert(ctx, anyenc.MustParseJson(`{"id":1,"k":1}`)))
+
+	// Deltas left by a rollback: the head's index stays flagged and a stays
+	// listed for the next begin.
+	wtx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+	require.NoError(t, a.Insert(wtx.Context(), anyenc.MustParseJson(`{"id":2,"k":2}`)))
+	require.NoError(t, wtx.Rollback())
+	idx := a.(*collection).cur().indexes[0]
+	require.True(t, idx.sketchModified)
+
+	peerRenameCollection(t, dbi, "a", "b")
+	require.NoError(t, x.Insert(ctx, anyenc.MustParseJson(`{"id":1}`)))
+
+	rtx, err := dbi.btreeDB.BeginRead()
+	require.NoError(t, err)
+	_, err = rtx.Get(dbi.systemNS, sketchKey("a", "k"))
+	assert.ErrorIs(t, err, btree.ErrKeyNotFound, "a sketch row written under the name the other process took away")
+	_, err = rtx.Get(dbi.systemNS, sketchKey("b", "k"))
+	assert.NoError(t, err)
+	require.NoError(t, rtx.Rollback())
+	assert.True(t, idx.sketchModified, "the deltas were dropped without a rebase")
+
+	// The handle retires on use; the collection goes on under its new name.
+	_, err = a.Count(ctx)
+	assert.ErrorIs(t, err, ErrCollectionClosed)
+	b, err := fx.OpenCollection(ctx, "b")
+	require.NoError(t, err)
+	n, err := b.Find(`{"k":1}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 1, n)
+}

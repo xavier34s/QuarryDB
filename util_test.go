@@ -39,3 +39,12 @@ func assertCollCountInTx(ctx context.Context, t interface {
 	Errorf(format string, args ...any)
 }, coll Collection, expected int) {
 	t.Helper()
+	count, err := coll.Find(nil).Count(ctx)
+	if err != nil {
+		t.Errorf("count error: %v", err)
+		return
+	}
+	if count != expected {
+		t.Errorf("expected count %d, got %d", expected, count)
+	}
+}
