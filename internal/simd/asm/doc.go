@@ -7,3 +7,7 @@
 //  Copyright © 2016 - 2026 Weaviate B.V. All rights reserved.
 //
 //  CONTACT: hello@weaviate.io
+//
+
+// asm only has amd64 specific implementations at the moment
+package asm
