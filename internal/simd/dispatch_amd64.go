@@ -21,3 +21,7 @@ func init() {
 		accelerated = true
 	}
 	if cpu.X86.HasAVX2 {
+		dotFBImpl = asm.DotFloatByteAVX256
+		acceleratedFB = true
+	}
+}

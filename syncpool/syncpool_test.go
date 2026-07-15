@@ -40,3 +40,8 @@ func TestSyncPools_GetDocBuf(t *testing.T) {
 func TestReleaseDocBuf_LeavesCountTowardSizeLimit(t *testing.T) {
 	sp := NewSyncPool(1024)
 	b := sp.GetDocBuf()
+	b.Leaves = make([]anyenc.Leaf, 0, 1024)
+	sp.ReleaseDocBuf(b)
+	got := sp.GetDocBuf()
+	assert.Less(t, cap(got.Leaves)*leafSize, 1024, "an oversized Leaves scratch must not be pooled")
+}
