@@ -79,3 +79,184 @@ func resetPageBufferPool() {
 // resolved once at pcache/pager creation time — no global reads on hot path.
 func allocPageBuffer(pageSize int, useSlab bool) []byte {
 	if useSlab {
+		return globalPageSlab.Get()
+	}
+	if buf, ok := pageBufferPool.Get().([]byte); ok {
+		return buf
+	}
+	return make([]byte, pageSize)
+}
+
+// freePageBuffer returns a buffer to the slab or sync.Pool.
+//
+// BEGIN ENCRYPTION
+// Note: pageBufferPool stores []byte directly, which causes a 24-byte eface
+// box on every Put (SA6002). We accept this cost: the alternative (*[]byte)
+// requires every caller to track a handle and changes the whole API.
+// Hot paths that run codec encrypt/decrypt should use a caller-owned scratch
+// (p.codecScratch, pcache.codecScratch, etc.) instead of this pool to bypass
+// the box entirely.
+// END ENCRYPTION
+func freePageBuffer(buf []byte, useSlab bool) {
+	if buf == nil {
+		return
+	}
+	if useSlab {
+		globalPageSlab.Put(buf)
+		return
+	}
+	pageBufferPool.Put(buf)
+}
+
+// Init allocates one nPages*pageSize buffer and fills the free list with its
+// page slices. If already initialized, this is a no-op.
+// Matches sqlite3PCacheBufferSetup (pcache1.c:271-291).
+// DRIFT: pageSlab.Init/ConfigPageCache idempotent & no-disable vs C re-configurable setup See docs/btree/NOTES.md#drift-68-pageslab-and-configpagecache-idempotent-versus-reconfigurabl
+func (s *pageSlab) Init(pageSize, nPages int) {
+	if s.initialized.Load() {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.initialized.Load() {
+		return
+	}
+	s.pageSize = pageSize
+	s.nSlab = nPages
+	s.nTotal = nPages
+	// Matches pcache1.c:279: pcache1.nReserve = n>90 ? 10 : (n/10 + 1)
+	if nPages > 90 {
+		s.nReserve = 10
+	} else {
+		s.nReserve = nPages/10 + 1
+	}
+	// One allocation carved into page slices, as pcache1.c:283-288 carves
+	// pBuf by szSlot. A make() per page costs an allocator refill every two
+	// pages (4 KiB is a two-object size class) and leaves nPages heap objects
+	// for every GC cycle to mark; one object is allocated and marked once.
+	// The three-index slice caps each buffer at pageSize so an append can
+	// never reach its neighbour.
+	s.slab = make([]byte, nPages*pageSize)
+	s.freeList = make([][]byte, nPages)
+	for i := range nPages {
+		s.freeList[i] = s.slab[i*pageSize : (i+1)*pageSize : (i+1)*pageSize]
+	}
+	s.underPressure.Store(false)
+	s.initialized.Store(true)
+}
+
+// Get returns a page buffer from the slab. If the free list is empty, takes
+// one from the sync.Pool or the heap (overflow).
+// Matches pcache1Alloc (pcache1.c:341-374).
+func (s *pageSlab) Get() []byte {
+	s.mu.Lock()
+	n := len(s.freeList)
+	if n > 0 {
+		buf := s.freeList[n-1]
+		s.freeList = s.freeList[:n-1]
+		// Update pressure: pcache1.c:350 — set if freeList drops below reserve
+		if len(s.freeList) < s.nReserve {
+			s.underPressure.Store(true)
+		}
+		s.mu.Unlock()
+		return buf
+	}
+	// Overflow: try sync.Pool first, then heap. sync.Pool lets the GC
+	// reclaim overflow buffers in batches and reuse them across cycles,
+	// reducing allocation pressure during sustained slab exhaustion.
+	s.nOverflow++
+	s.nTotal++
+	pageSize := s.pageSize
+	s.mu.Unlock()
+	if buf, ok := pageBufferPool.Get().([]byte); ok {
+		return buf
+	}
+	return make([]byte, pageSize)
+}
+
+// Put returns a buffer to the slab's free list.
+// Matches pcache1Free (pcache1.c:379-406).
+//
+// Like SQLite's SQLITE_WITHIN check (pcache1.c:381), only slab-origin buffers
+// are retained. Overflow buffers (heap-allocated when the slab is exhausted)
+// recycle through sync.Pool instead. An overflow buffer admitted to the free
+// list would displace a slab page: the slab is one backing array, so a slice
+// the GC drops from the pool stays resident but unusable for the life of the
+// process. The origin check also keeps underPressure accurate: the flag only
+// clears when actual slab buffers are returned, as pcache1Free does.
+func (s *pageSlab) Put(buf []byte) {
+	if buf == nil {
+		return
+	}
+	s.mu.Lock()
+	switch {
+	case !s.within(buf):
+		pageBufferPool.Put(buf)
+	case len(s.freeList) < s.nSlab:
+		s.freeList = append(s.freeList, buf)
+	default:
+		// A slab buffer arriving at a full list is a double Put (C asserts
+		// nFreeSlot <= nSlot). Dropping it keeps the page with its one owner;
+		// pooling it would hand a live page to a second one. A double Put at
+		// a non-full list is not detectable here.
+	}
+	// Update pressure: pcache1.c:389 — clear if freeList refills above reserve
+	if len(s.freeList) >= s.nReserve {
+		s.underPressure.Store(false)
+	}
+	s.mu.Unlock()
+}
+
+// within reports whether buf is a slice of the slab's backing array.
+// Matches SQLITE_WITHIN(p, pcache1.pStart, pcache1.pEnd) (pcache1.c:381).
+// Addresses are compared as integers; heap objects do not move, and s.slab
+// keeps the array alive, so the range stays valid while the slab is initialized.
+func (s *pageSlab) within(buf []byte) bool {
+	if len(buf) == 0 || len(s.slab) == 0 {
+		return false
+	}
+	p := uintptr(unsafe.Pointer(&buf[0]))
+	start := uintptr(unsafe.Pointer(&s.slab[0]))
+	return p >= start && p < start+uintptr(len(s.slab))
+}
+
+// UnderPressure returns true when the free list is below the reserve threshold.
+// Matches pcache1UnderMemoryPressure (pcache1.c:518-524).
+// DRIFT: UnderPressure drops C's sqlite3HeapNearlyFull() no-slab fallback branch See docs/btree/NOTES.md#drift-69-underpressure-drops-heap-nearly-full-fallback
+func (s *pageSlab) UnderPressure() bool {
+	return s.underPressure.Load()
+}
+
+// Reset clears the slab state. Used only in tests.
+func (s *pageSlab) Reset() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	// Store initialized false FIRST (under lock) to prevent concurrent
+	// Initialized() from reading stale pageSize during reset.
+	s.initialized.Store(false)
+	s.freeList = nil
+	s.slab = nil
+	s.nTotal = 0
+	s.nSlab = 0
+	s.nOverflow = 0
+	s.nReserve = 0
+	s.underPressure.Store(false)
+	s.pageSize = 0
+}
+
+// ConfigPageCache initializes the global page slab with the given page size
+// and number of pages. This mirrors sqlite3_config(SQLITE_CONFIG_PAGECACHE).
+// Must be called before opening any databases.
+//
+// By default (without calling this and setting UsePageSlab), page buffers are
+// allocated via sync.Pool (like SQLite's default malloc mode). Calling this
+// enables slab mode: a soft cap on total page cache memory across all open
+// databases. When the slab is exhausted, overflow buffers come from the
+// sync.Pool, then make(), and the UnderPressure flag triggers admission
+// control and immediate eviction.
+//
+// Example: ConfigPageCache(4096, 5000) pre-allocates ~20MB of page buffers.
+// DRIFT: pageSlab.Init/ConfigPageCache idempotent & no-disable vs C re-configurable setup See docs/btree/NOTES.md#drift-68-pageslab-and-configpagecache-idempotent-versus-reconfigurabl
+func ConfigPageCache(pageSize, nPages int) {
+	globalPageSlab.Init(pageSize, nPages)
+}

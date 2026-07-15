@@ -24,3 +24,27 @@ BenchmarkCursorScan/keys=1000-8         	    9619	    112381 ns/op	  171430 B/op
 BenchmarkCursorScan/keys=10000-8        	    1045	   1056172 ns/op	 1684088 B/op	     811 allocs/op
 BenchmarkCursorScan/keys=10000-8        	    1434	    842366 ns/op	 1684168 B/op	     811 allocs/op
 BenchmarkCursorScan/keys=10000-8        	    1389	    835891 ns/op	 1684157 B/op	     811 allocs/op
+BenchmarkCursorScan/keys=10000-8        	    1520	    854187 ns/op	 1684185 B/op	     811 allocs/op
+BenchmarkCursorScan/keys=10000-8        	    1249	    814664 ns/op	 1684164 B/op	     811 allocs/op
+BenchmarkPut-8                          	   10000	   2392140 ns/op	    2817 B/op	       2 allocs/op
+BenchmarkPut-8                          	   10000	   2051939 ns/op	    2817 B/op	       2 allocs/op
+BenchmarkPut-8                          	   10000	   3967899 ns/op	    2817 B/op	       2 allocs/op
+BenchmarkPut-8                          	   10000	   1831561 ns/op	    2817 B/op	       2 allocs/op
+BenchmarkPut-8                          	   10000	   1710097 ns/op	    2817 B/op	       2 allocs/op
+BenchmarkConcurrentReaders-8            	  218750	      5035 ns/op	   12642 B/op	       7 allocs/op
+BenchmarkConcurrentReaders-8            	  243528	      4381 ns/op	   12642 B/op	       7 allocs/op
+BenchmarkConcurrentReaders-8            	  318398	      3402 ns/op	   12642 B/op	       7 allocs/op
+BenchmarkConcurrentReaders-8            	  380306	      2992 ns/op	   12642 B/op	       7 allocs/op
+BenchmarkConcurrentReaders-8            	  378386	      3084 ns/op	   12642 B/op	       7 allocs/op
+BenchmarkWriterWithReaders-8            	   40105	     26040 ns/op	   42776 B/op	      24 allocs/op
+BenchmarkWriterWithReaders-8            	   41893	     33181 ns/op	   49674 B/op	      28 allocs/op
+BenchmarkWriterWithReaders-8            	   47773	     37803 ns/op	   69667 B/op	      39 allocs/op
+BenchmarkWriterWithReaders-8            	   34980	     35813 ns/op	   57480 B/op	      32 allocs/op
+BenchmarkWriterWithReaders-8            	   27015	     39240 ns/op	   54731 B/op	      31 allocs/op
+BenchmarkReadTxPageAllocs-8             	    6561	    160506 ns/op	   43069 B/op	    1256 allocs/op
+BenchmarkReadTxPageAllocs-8             	    5427	    233842 ns/op	   43061 B/op	    1256 allocs/op
+BenchmarkReadTxPageAllocs-8             	    8874	    125997 ns/op	   43059 B/op	    1256 allocs/op
+BenchmarkReadTxPageAllocs-8             	    9421	    126722 ns/op	   43061 B/op	    1256 allocs/op
+BenchmarkReadTxPageAllocs-8             	    9495	    126666 ns/op	   43059 B/op	    1256 allocs/op
+PASS
+ok  	github.com/xavier34s/QuarryDB/internal/btree	200.540s
