@@ -11,3 +11,18 @@ import "syscall"
 func platformEmptyFileInodeUnstable(f fileHandle) bool {
 	var st syscall.Statfs_t
 	if err := syscall.Fstatfs(int(f.Fd()), &st); err != nil {
+		return false
+	}
+	name := make([]byte, 0, len(st.Fstypename))
+	for _, c := range st.Fstypename {
+		if c == 0 {
+			break
+		}
+		name = append(name, byte(c))
+	}
+	switch string(name) {
+	case "msdos", "exfat":
+		return true
+	}
+	return false
+}
