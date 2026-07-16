@@ -45,3 +45,45 @@ func encodeVecInt8(dst []byte, v []float32, l2 bool) []byte {
 	var scale float32
 	if l2 {
 		normSlot := len(dst)
+		dst = append(dst, 0, 0, 0, 0) // sqnorm placeholder, back-patched below
+		var sumSq float32
+		dst, scale, sumSq = vecf.QuantizeInt8Norm(dst, v)
+		sqnorm := scale * scale * sumSq // ‖x‖² of the dequantized vector
+		binary.LittleEndian.PutUint32(dst[normSlot:normSlot+4], math.Float32bits(sqnorm))
+	} else {
+		dst, scale = vecf.QuantizeInt8(dst, v)
+	}
+	binary.LittleEndian.PutUint32(dst[:4], math.Float32bits(scale))
+	return dst
+}
+
+// decodeVecInt8 dequantizes an int8 record into dst (length dim). l2 selects the
+// layout (whether a stored squared-norm precedes the components).
+func decodeVecInt8(data []byte, dim int, l2 bool, dst []float32) []float32 {
+	off := 4
+	if l2 {
+		off = 8
+	}
+	scale := math.Float32frombits(binary.LittleEndian.Uint32(data[:4]))
+	vecf.DequantizeInt8(dst[:dim], data[off:off+dim], scale)
+	return dst
+}
+
+// int8Split returns the scale, stored squared-norm (0 for cosine), and the
+// offset-binary component bytes of an int8 record without dequantizing — the
+// input to the byte-kernel distance path.
+func int8Split(data []byte, dim int, l2 bool) (scale, sqnorm float32, comps []byte, ok bool) {
+	off := 4
+	if l2 {
+		off = 8
+	}
+	if len(data) < off+dim {
+		return 0, 0, nil, false
+	}
+	scale = math.Float32frombits(binary.LittleEndian.Uint32(data[:4]))
+	if l2 {
+		sqnorm = math.Float32frombits(binary.LittleEndian.Uint32(data[4:8]))
+	}
+	comps = data[off : off+dim]
+	return scale, sqnorm, comps, true
+}
