@@ -24,3 +24,41 @@ blockloop:
 	VMOVUPS     32(AX), Y3
 	VMOVUPS     64(AX), Y5
 	VMOVUPS     96(AX), Y7
+	VSUBPS      (CX), Y1, Y1
+	VSUBPS      32(CX), Y3, Y3
+	VSUBPS      64(CX), Y5, Y5
+	VSUBPS      96(CX), Y7, Y7
+	VFMADD231PS Y1, Y1, Y0
+	VFMADD231PS Y3, Y3, Y2
+	VFMADD231PS Y5, Y5, Y4
+	VFMADD231PS Y7, Y7, Y6
+	ADDQ        $0x00000080, AX
+	ADDQ        $0x00000080, CX
+	SUBQ        $0x00000020, DX
+	JMP         blockloop
+
+tail:
+	VXORPS X1, X1, X1
+
+tailloop:
+	CMPQ        DX, $0x00000000
+	JE          reduce
+	VMOVSS      (AX), X3
+	VSUBSS      (CX), X3, X3
+	VFMADD231SS X3, X3, X1
+	ADDQ        $0x00000004, AX
+	ADDQ        $0x00000004, CX
+	DECQ        DX
+	JMP         tailloop
+
+reduce:
+	VADDPS       Y0, Y2, Y0
+	VADDPS       Y4, Y6, Y4
+	VADDPS       Y0, Y4, Y0
+	VEXTRACTF128 $0x01, Y0, X2
+	VADDPS       X0, X2, X0
+	VADDPS       X0, X1, X0
+	VHADDPS      X0, X0, X0
+	VHADDPS      X0, X0, X0
+	MOVSS        X0, ret+48(FP)
+	RET
