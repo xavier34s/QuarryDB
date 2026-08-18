@@ -39,3 +39,11 @@ func TestRecovery_IdleFlushOutlivesOpenCtx(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":"doc1", "data":"test"}`)))
 
+	_, err = os.Stat(sentinelPath)
+	require.NoError(t, err, "sentinel file should exist after write")
+
+	require.Eventually(t, func() bool {
+		_, err := os.Stat(sentinelPath)
+		return os.IsNotExist(err)
+	}, 5*time.Second, 20*time.Millisecond, "idle flush should mark the sentinel clean after the open ctx is cancelled")
+}
