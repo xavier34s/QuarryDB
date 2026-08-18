@@ -17,3 +17,16 @@ func TestEqual_ObjectID(t *testing.T) {
 		"distinct objectIDs must not compare equal")
 }
 
+func TestCopy_ObjectID(t *testing.T) {
+	src := &anyenc.Arena{}
+	dst := &anyenc.Arena{}
+	id := anyenc.NewObjectID()
+
+	cp := Copy(dst, src.NewObjectID(id))
+	require.Equal(t, anyenc.TypeObjectID, cp.Type())
+
+	src.Reset() // the copy must be independent of the source arena
+	got, err := cp.ObjectID()
+	require.NoError(t, err)
+	assert.Equal(t, id, got)
+}

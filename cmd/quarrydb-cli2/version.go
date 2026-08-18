@@ -26,3 +26,10 @@ func printVersion() {
 					quarrydbVersion = "(devel)"
 				}
 			}
+			break
+		}
+	}
+
+	fmt.Printf("quarrydb version: %s\n", quarrydbVersion)
+	fmt.Printf("quarrydb-cli version: %s\n", cliVersion)
+}
