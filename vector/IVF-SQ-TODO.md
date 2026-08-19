@@ -35,3 +35,21 @@ quarrydb-tests `results/dist-runs/`, findings in PERF-1..3.
    TODO: document an NProbe-vs-recall curve on a real corpus so apps can pick;
    consider a higher default NProbe when nlist is small.
 
+3. **Auto-rebuild is OFF by default** (`CompactRatio: 0` disables it) while
+   centroids are frozen at build. DriftScore/Rebuild machinery is good —
+   TODO: decide a recommended production default (~0.5?) or document the
+   manual `CompactVectorIndex` maintenance-window pattern prominently;
+   surfacing DriftScore in Stats would let apps schedule rebuilds themselves.
+
+4. **Cold start**: EnsureIndex on an empty collection fails (k-means needs
+   data). TODO: document the lazy-index-creation pattern (also the fast path:
+   bulk seed-then-EnsureIndex is 7.7x faster than index-first for HNSW too,
+   see quarrydb-tests PERF-3).
+
+5. **Quantization slack**: int8 self-distance ≈ 0.05, not 0. TODO: document
+   that `_distance` thresholds need headroom in IVF-SQ/int8 modes.
+
+6. **Crash coverage**: the quarrydb-tests SIGKILL workload now has a
+   `vector-fts-ivfsq` variant (seed → train → mixed churn with auto-rebuild
+   under kill, index-vs-collection verification on recovery). Keep it in the
+   rotation alongside the btree-mode workload.
