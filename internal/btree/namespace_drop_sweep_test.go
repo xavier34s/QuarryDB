@@ -43,3 +43,25 @@ func TestDeleteNamespaceMasterRootCollapse(t *testing.T) {
 			for start := 0; start < tc.n; start += tc.chunk {
 				end := min(start+tc.chunk, tc.n)
 				tx, err := db.BeginWrite()
+				require.NoError(t, err)
+				for i := start; i < end; i++ {
+					require.NoError(t, tx.DeleteNamespace(names[i]), "delete #%d (%s)", i, names[i])
+				}
+				require.NoError(t, tx.Commit())
+
+				// Every remaining namespace must stay resolvable and the full
+				// catalog listable, including through a committed 0-cell
+				// interior master root (the skipped collapse shape).
+				listed, lErr := db.ListNamespaces()
+				require.NoError(t, lErr)
+				require.Len(t, listed, tc.n-end)
+				if end < tc.n {
+					_, gErr := db.GetNamespace(names[end])
+					require.NoError(t, gErr)
+				}
+			}
+
+			require.NoError(t, db.IntegrityCheck())
+		})
+	}
+}
