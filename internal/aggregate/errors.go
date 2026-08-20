@@ -18,3 +18,32 @@ func atPath(err error, seg string) error {
 			pe.Path = seg
 		} else {
 			pe.Path = seg + "." + pe.Path
+		}
+	}
+	return err
+}
+
+// withSource stamps Source "pipeline" onto the *ParseError at the
+// ParsePipeline boundary — including errors that originated in the filter
+// grammar under $match, whose Path is pipeline-relative by then.
+func withSource(err error, source string) error {
+	var pe *query.ParseError
+	if errors.As(err, &pe) {
+		pe.Source = source
+	}
+	return err
+}
+
+var (
+	// ErrGroupLimitExceeded is returned when $group exceeds the configured
+	// maximum number of unique group keys.
+	ErrGroupLimitExceeded = errors.New("quarrydb/aggregate: group limit exceeded")
+
+	// ErrAccumArrayLimitExceeded is returned when a $push or $addToSet
+	// accumulator exceeds the configured maximum array length.
+	ErrAccumArrayLimitExceeded = errors.New("quarrydb/aggregate: accumulator array limit exceeded")
+
+	// ErrMemoryLimitExceeded is returned when the blocking stages of a
+	// pipeline retain more than the configured memory budget.
+	ErrMemoryLimitExceeded = errors.New("quarrydb/aggregate: memory limit exceeded")
+)
