@@ -83,3 +83,214 @@ func TestController_StartStop(t *testing.T) {
 	err = controller.Stop()
 	require.NoError(t, err)
 	assert.False(t, flushCalled.Load())
+	assert.Equal(t, int32(1), tracker.cleanCount.Load())
+
+	err = controller.Stop()
+	assert.NoError(t, err)
+}
+
+func TestController_IdleFlush(t *testing.T) {
+	tracker := &mockTracker{}
+	var flushCount atomic.Int32
+
+	controller := NewController(Options{
+		AutoFlushEnable:    true,
+		AutoFlushIdleAfter: 100 * time.Millisecond,
+		Sentinel:           tracker,
+		AcquireWrite: func(ctx context.Context, fn func(db *btree.DB) error) error {
+			return fn(nil)
+		},
+		AutoFlushFunc: func(ctx context.Context, db *btree.DB) error {
+			flushCount.Add(1)
+			return nil
+		},
+	})
+
+	err := controller.Start()
+	require.NoError(t, err)
+	defer controller.Stop()
+
+	controller.OnWriteEvent()
+
+	time.Sleep(200 * time.Millisecond)
+
+	assert.Equal(t, int32(1), flushCount.Load())
+	assert.Equal(t, int32(1), tracker.cleanCount.Load())
+}
+
+func TestController_RaceConditionWriteDuringFlush(t *testing.T) {
+	tracker := &mockTracker{}
+	var flushCount atomic.Int32
+	writeConnAcquired := make(chan struct{}, 1)
+	writeConnReleased := make(chan struct{})
+	var flushAttempted atomic.Bool
+
+	controller := NewController(Options{
+		AutoFlushEnable:    true,
+		AutoFlushIdleAfter: 200 * time.Millisecond,
+		Sentinel:           tracker,
+		AcquireWrite: func(ctx context.Context, fn func(db *btree.DB) error) error {
+			select {
+			case writeConnAcquired <- struct{}{}:
+				<-writeConnReleased
+			default:
+			}
+			flushAttempted.Store(true)
+			return fn(nil)
+		},
+		AutoFlushFunc: func(ctx context.Context, db *btree.DB) error {
+			flushCount.Add(1)
+			return nil
+		},
+	})
+
+	err := controller.Start()
+	require.NoError(t, err)
+
+	controller.OnWriteEvent()
+
+	<-writeConnAcquired
+
+	controller.OnWriteEvent()
+
+	close(writeConnReleased)
+	time.Sleep(50 * time.Millisecond)
+
+	assert.True(t, flushAttempted.Load(), "Flush should have been attempted")
+	assert.Equal(t, int32(0), flushCount.Load(), "Flush should be skipped when write happens during acquire")
+	assert.Equal(t, int32(0), tracker.cleanCount.Load(), "Should not mark clean when flush is skipped")
+
+	controller.Stop()
+}
+
+func TestController_FlushAfterWriteDelay(t *testing.T) {
+	tracker := &mockTracker{}
+	var flushCount atomic.Int32
+	acquireStarted := make(chan struct{})
+	proceedWithAcquire := make(chan struct{})
+
+	controller := NewController(Options{
+		AutoFlushEnable:    true,
+		AutoFlushIdleAfter: 200 * time.Millisecond,
+		Sentinel:           tracker,
+		AcquireWrite: func(ctx context.Context, fn func(db *btree.DB) error) error {
+			select {
+			case acquireStarted <- struct{}{}:
+			default:
+			}
+			select {
+			case <-proceedWithAcquire:
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+			return fn(nil)
+		},
+		AutoFlushFunc: func(ctx context.Context, db *btree.DB) error {
+			flushCount.Add(1)
+			return nil
+		},
+	})
+
+	err := controller.Start()
+	require.NoError(t, err)
+	defer controller.Stop()
+
+	controller.OnWriteEvent()
+
+	<-acquireStarted
+
+	controller.OnWriteEvent()
+
+	close(proceedWithAcquire)
+	time.Sleep(50 * time.Millisecond)
+
+	assert.Equal(t, int32(0), flushCount.Load(), "Flush should be skipped when write happens during acquire")
+	assert.Equal(t, int32(0), tracker.cleanCount.Load(), "Should not mark clean when flush is skipped")
+
+	time.Sleep(250 * time.Millisecond)
+
+	assert.Equal(t, int32(1), flushCount.Load(), "Flush should eventually succeed when truly idle")
+	assert.Equal(t, int32(1), tracker.cleanCount.Load(), "Should mark clean after successful flush")
+}
+
+func TestController_MultipleWritesDuringFlush(t *testing.T) {
+	tracker := &mockTracker{}
+	var flushCount atomic.Int32
+	writeConnAcquired := make(chan struct{}, 1)
+	writeConnReleased := make(chan struct{})
+
+	controller := NewController(Options{
+		AutoFlushEnable:    true,
+		AutoFlushIdleAfter: 100 * time.Millisecond,
+		Sentinel:           tracker,
+		AcquireWrite: func(ctx context.Context, fn func(db *btree.DB) error) error {
+			select {
+			case writeConnAcquired <- struct{}{}:
+				<-writeConnReleased
+			default:
+			}
+			return fn(nil)
+		},
+		AutoFlushFunc: func(ctx context.Context, db *btree.DB) error {
+			flushCount.Add(1)
+			return nil
+		},
+	})
+
+	err := controller.Start()
+	require.NoError(t, err)
+	defer controller.Stop()
+
+	controller.OnWriteEvent()
+
+	<-writeConnAcquired
+
+	for range 5 {
+		controller.OnWriteEvent()
+		time.Sleep(2 * time.Millisecond)
+	}
+
+	close(writeConnReleased)
+	time.Sleep(50 * time.Millisecond)
+
+	assert.Equal(t, int32(0), flushCount.Load(), "Flush should be skipped due to recent writes")
+	assert.Equal(t, int32(0), tracker.cleanCount.Load(), "Should not mark clean when flush is skipped")
+}
+
+func TestController_FlushDoesNotResetWriteTime(t *testing.T) {
+	tracker := &mockTracker{}
+	var flushCount atomic.Int32
+	var acquireCount atomic.Int32
+
+	var controller *Controller
+
+	opts := Options{
+		AutoFlushEnable:    true,
+		AutoFlushIdleAfter: 10 * time.Second,
+		Sentinel:           tracker,
+		AcquireWrite: func(ctx context.Context, fn func(db *btree.DB) error) error {
+			acquireCount.Add(1)
+			return fn(nil)
+		},
+		AutoFlushFunc: func(ctx context.Context, db *btree.DB) error {
+			flushCount.Add(1)
+			return nil
+		},
+	}
+
+	controller = NewController(opts)
+
+	err := controller.Start()
+	require.NoError(t, err)
+	defer controller.Stop()
+
+	controller.OnWriteEvent()
+
+	time.Sleep(60 * time.Millisecond)
+
+	flushed, err := controller.performFlushInternal(context.Background(), 50*time.Millisecond)
+	require.NoError(t, err)
+	assert.True(t, flushed, "Should have flushed")
+	assert.Equal(t, int32(1), flushCount.Load(), "Should have flushed once")
+	assert.Equal(t, int32(1), acquireCount.Load(), "Should have acquired once")
+}
