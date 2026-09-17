@@ -33,3 +33,4 @@ func DeriveKey(passphrase, salt []byte, iterations int) []byte {
 		panic("btree: pbkdf2.Key unexpected error: " + err.Error())
 	}
 	return key
+}

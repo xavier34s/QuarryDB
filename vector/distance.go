@@ -51,3 +51,113 @@ type DistanceFunc func(a, b []float32) float32
 // When false, the simd package transparently uses a pure-Go fallback.
 func SIMD() bool { return simd.Accelerated() }
 
+// DistanceFor returns the best available distance function for the metric on
+// this CPU. The simd package selects a SIMD or pure-Go kernel internally (the
+// pure-Go L2 is the hand-unrolled loop that beats vek's old fallback on no-AVX2
+// x86), so there is nothing CPU-specific to branch on here.
+func (m Metric) DistanceFor() DistanceFunc {
+	switch m {
+	case Cosine:
+		return CosineDistanceSIMD
+	case Dot:
+		return DotDistanceSIMD
+	default:
+		return L2DistanceSIMD
+	}
+}
+
+func (m Metric) String() string {
+	switch m {
+	case L2:
+		return "l2"
+	case Cosine:
+		return "cosine"
+	case Dot:
+		return "dot"
+	default:
+		return "unknown"
+	}
+}
+
+// ---------------------------------------------------------------------------
+// SIMD implementations (vek32 -> AVX2/AVX-512 assembly, no CGO).
+// ---------------------------------------------------------------------------
+
+// L2DistanceSIMD returns the Euclidean distance using vectorised kernels.
+func L2DistanceSIMD(a, b []float32) float32 {
+	return simd.Distance(a, b)
+}
+
+// CosineDistanceSIMD mirrors coder/hnsw's CosineDistance: 1 - cosineSimilarity.
+func CosineDistanceSIMD(a, b []float32) float32 {
+	return 1 - simd.CosineSimilarity(a, b)
+}
+
+// DotDistanceSIMD returns the negated inner product (smaller = closer).
+func DotDistanceSIMD(a, b []float32) float32 {
+	return -simd.Dot(a, b)
+}
+
+// ---------------------------------------------------------------------------
+// Scalar reference implementations. Not used in production paths; kept so the
+// benchmark can show what SIMD buys us, and so tests can cross-check the
+// vectorised kernels against a trivially-correct version.
+// ---------------------------------------------------------------------------
+
+// L2DistanceScalar is a naive Euclidean distance.
+func L2DistanceScalar(a, b []float32) float32 {
+	var sum float32
+	for i := range a {
+		d := a[i] - b[i]
+		sum += d * d
+	}
+	return float32(math.Sqrt(float64(sum)))
+}
+
+// L2DistanceUnrolled is a 4-way unrolled Euclidean distance. The compiler can
+// auto-vectorise the independent accumulators on some targets; this sits
+// between the naive scalar and the explicit-SIMD kernels.
+func L2DistanceUnrolled(a, b []float32) float32 {
+	var s0, s1, s2, s3 float32
+	n := len(a)
+	i := 0
+	for ; i+4 <= n; i += 4 {
+		d0 := a[i] - b[i]
+		d1 := a[i+1] - b[i+1]
+		d2 := a[i+2] - b[i+2]
+		d3 := a[i+3] - b[i+3]
+		s0 += d0 * d0
+		s1 += d1 * d1
+		s2 += d2 * d2
+		s3 += d3 * d3
+	}
+	sum := s0 + s1 + s2 + s3
+	for ; i < n; i++ {
+		d := a[i] - b[i]
+		sum += d * d
+	}
+	return float32(math.Sqrt(float64(sum)))
+}
+
+// CosineDistanceScalar is a naive cosine distance.
+func CosineDistanceScalar(a, b []float32) float32 {
+	var dot, na, nb float32
+	for i := range a {
+		dot += a[i] * b[i]
+		na += a[i] * a[i]
+		nb += b[i] * b[i]
+	}
+	if na == 0 || nb == 0 {
+		return 1
+	}
+	return 1 - dot/float32(math.Sqrt(float64(na))*math.Sqrt(float64(nb)))
+}
+
+// DotDistanceScalar is a naive negated inner product.
+func DotDistanceScalar(a, b []float32) float32 {
+	var dot float32
+	for i := range a {
+		dot += a[i] * b[i]
+	}
+	return -dot
+}
