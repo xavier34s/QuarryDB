@@ -64,3 +64,62 @@ func TestSortField_AppendKey_ArrayElements(t *testing.T) {
 		lo := key("a", `{"a":[9,0]}`)
 		hi := key("a", `{"a":[1,2]}`)
 		assert.Equal(t, -1, bytes.Compare(lo, hi), "min 0 sorts before min 1")
+	})
+	t.Run("desc orders arrays by their maxima", func(t *testing.T) {
+		first := key("-a", `{"a":[1,9]}`)
+		second := key("-a", `{"a":[8,2]}`)
+		assert.Equal(t, -1, bytes.Compare(first, second), "max 9 sorts before max 8 descending")
+	})
+	t.Run("single-element array equals its element", func(t *testing.T) {
+		assert.Equal(t, key("a", `{"a":7}`), key("a", `{"a":[7]}`))
+	})
+	t.Run("nested array elements compare by encoding", func(t *testing.T) {
+		// min of [[9],3] is the number 3 (number tag < array tag).
+		assert.Equal(t, key("a", `{"a":3}`), key("a", `{"a":[[9],3]}`))
+		// max of [[9],3] is the nested array [9].
+		assert.Equal(t, key("-a", `{"a":[[9]]}`), key("-a", `{"a":[[9],3]}`))
+	})
+	t.Run("empty array keeps the whole-array encoding", func(t *testing.T) {
+		a := &anyenc.Arena{}
+		want := anyenc.Tuple(nil).Append(a.NewArray())
+		assert.Equal(t, []byte(want), key("a", `{"a":[]}`))
+	})
+	t.Run("missing field stays null", func(t *testing.T) {
+		assert.Equal(t, key("a", `{"a":null}`), key("a", `{"b":1}`))
+	})
+	t.Run("multi-field key picks per-field extrema independently", func(t *testing.T) {
+		s := MustParseSort("a", "-b")
+		got := s.AppendKey(nil, anyenc.MustParseJson(`{"a":[5,1],"b":[5,1]}`))
+		want := s.AppendKey(nil, anyenc.MustParseJson(`{"a":1,"b":5}`))
+		require.NotEmpty(t, got)
+		assert.Equal(t, want, got)
+	})
+}
+
+// Sort keys through arrays of objects: min ascending / max descending over
+// every leaf's elements; a missing leaf is null; a positional leaf is whole.
+func TestSortField_PathThroughArrays(t *testing.T) {
+	key := func(path, doc string, reverse bool) string {
+		s := &SortField{Path: strings.Split(path, "."), Reverse: reverse}
+		k := s.AppendKey(nil, anyenc.MustParseJson(doc))
+		if reverse {
+			for i := range k {
+				k[i] = ^k[i]
+			}
+		}
+		v, err := (&anyenc.Parser{}).Parse(k)
+		require.NoError(t, err)
+		return v.String()
+	}
+	assert.Equal(t, `1`, key("a.b", `{"a":[{"b":3},{"b":1},{"b":2}]}`, false))
+	assert.Equal(t, `3`, key("a.b", `{"a":[{"b":3},{"b":1},{"b":2}]}`, true))
+	assert.Equal(t, `null`, key("a.b", `{"a":[{"b":3},{"c":1}]}`, false))
+	assert.Equal(t, `3`, key("a.b", `{"a":[{"b":3},{"c":1}]}`, true))
+	assert.Equal(t, `null`, key("a.b", `{"a":[]}`, false))
+	assert.Equal(t, `null`, key("a.b", `{"a":[1,2]}`, false))
+	assert.Equal(t, `0`, key("a.b", `{"a":[{"b":[5,0]},{"b":2}]}`, false)) // leaf array elements
+	assert.Equal(t, `[]`, key("a.b", `{"a":[{"b":[]}]}`, false))           // empty leaf array: whole key
+	assert.Equal(t, `[1,2]`, key("a.0", `{"a":[[1,2],[0]]}`, false))       // positional: whole
+	assert.Equal(t, `1`, key("a.0.b", `{"a":[[{"b":1}]]}`, false))
+	assert.Equal(t, `5`, key("a.b.c", `{"a":[{"b":[{"c":9},{"c":5}]},{"b":{"c":7}}]}`, false))
+}

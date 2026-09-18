@@ -50,3 +50,11 @@ func Operators() []string {
 
 // opName returns the canonical spelling of op for error messages. Reverse
 // lookup over the vocabulary is fine here: it runs only on rejection paths.
+func opName(op Operator) string {
+	for name, o := range operators {
+		if o == op {
+			return name
+		}
+	}
+	return "$<unknown>"
+}
