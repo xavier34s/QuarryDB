@@ -27,3 +27,12 @@ func normalizeArgs(args []string) []string {
 	out := make([]string, 0, len(args))
 	for _, arg := range args {
 		if strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--") {
+			name, _, _ := strings.Cut(strings.TrimPrefix(arg, "-"), "=")
+			if longFlagNames[name] {
+				arg = "-" + arg
+			}
+		}
+		out = append(out, arg)
+	}
+	return out
+}
