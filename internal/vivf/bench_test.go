@@ -36,3 +36,48 @@ func benchIndex(b *testing.B, n, dim int, normalize bool) (*btree.DB, *btree.Rea
 // BenchmarkSearchCandidates measures search throughput (the scanCells hot loop
 // scores every probed-cell member by exact int8 distance) at dim768, for cosine
 // and L2 — the path the byte kernel accelerates.
+func BenchmarkSearchCandidates(b *testing.B) {
+	const n, dim = 20000, 768
+	for _, m := range []struct {
+		name string
+		norm bool
+	}{{"cosine", true}, {"l2", false}} {
+		b.Run(m.name, func(b *testing.B) {
+			_, rtx, ix, vecs := benchIndex(b, n, dim, m.norm)
+			queries := vecs[:256]
+			b.ReportAllocs()
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				cands, err := ix.SearchCandidates(rtx, queries[i%len(queries)], 100)
+				if err != nil {
+					b.Fatal(err)
+				}
+				if len(cands) == 0 {
+					b.Fatal("no candidates")
+				}
+			}
+		})
+	}
+}
+
+// BenchmarkOpenTx measures opening an existing index (aliasing the centroid
+// blob) — it runs once per open / cross-process reconcile.
+func BenchmarkOpenTx(b *testing.B) {
+	const (
+		n   = 20000
+		dim = 768
+	)
+	db, _, _, _ := benchIndex(b, n, dim, true)
+	rtx, err := db.BeginRead()
+	require.NoError(b, err)
+	b.Cleanup(func() { _ = rtx.Rollback() })
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		ix, err := OpenTx(rtx, "ivf")
+		if err != nil {
+			b.Fatal(err)
+		}
+		_ = ix
+	}
+}
