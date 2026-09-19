@@ -35,3 +35,13 @@ func TestDeriveKey_IterationMatters(t *testing.T) {
 	if bytes.Equal(k1, k2) {
 		t.Fatalf("different iteration counts produced same key")
 	}
+}
+
+func TestDeriveKey_ZeroIterationsDefaults(t *testing.T) {
+	pass := []byte("pw")
+	salt := bytes.Repeat([]byte{1}, 16)
+	k := DeriveKey(pass, salt, 0)
+	if len(k) != 32 {
+		t.Fatalf("default-iter key length = %d, want 32", len(k))
+	}
+}

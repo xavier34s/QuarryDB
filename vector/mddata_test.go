@@ -49,3 +49,62 @@ func TestMDDataset(t *testing.T) {
 		g.EfSearch = ef
 		var recall float64
 		s := time.Now()
+		for i := 0; i < qRecall; i++ {
+			recall += recallAt(g.Search(queries[i], k), truth[i])
+		}
+		us := float64(time.Since(s).Microseconds()) / qRecall
+		t.Logf("recall@%d ef=%-3d: %.3f   (%.0f us/q in-mem)", k, ef, recall/qRecall, us)
+	}
+	g.EfSearch = 64
+
+	timeSearch := func(fn func(q []float32)) float64 {
+		for i := 0; i < 200; i++ {
+			fn(queries[i%len(queries)])
+		}
+		const iters = 3000
+		s := time.Now()
+		for i := 0; i < iters; i++ {
+			fn(queries[i%len(queries)])
+		}
+		return float64(time.Since(s).Nanoseconds()) / iters
+	}
+	memNs := timeSearch(func(q []float32) { g.Search(q, k) })
+
+	db, err := btree.Open(":memory:", btree.Options{InMemory: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	p, err := BuildPagedFromFlat(g, db, "emb", Cosine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g0 := p.gets
+	var c1 int
+	pagNs := timeSearchN(func(q []float32) { p.Search(q, k); c1++ }, queries, 800)
+	pagGets := float64(p.gets-g0) / float64(c1)
+
+	g0 = p.gets
+	var c2 int
+	hybNs := timeSearchN(func(q []float32) { p.SearchHybrid(q, k); c2++ }, queries, 800)
+	hybGets := float64(p.gets-g0) / float64(c2)
+
+	fullMiB := float64(g.MemBytes()) / (1 << 20)
+	topoMiB := float64(p.TopologyBytes()) / (1 << 20)
+	t.Logf("--- search (k=%d, ef=64) ---", k)
+	t.Logf("A in-memory arena : %8.1f us/q   RAM=%6.1f MiB (full)            0 gets/q", memNs/1000, fullMiB)
+	t.Logf("B paged vectors   : %8.1f us/q   RAM=%6.1f MiB (topology only) %4.0f gets/q  (%.1fx)", pagNs/1000, topoMiB, pagGets, pagNs/memNs)
+	t.Logf("B' hybrid         : %8.1f us/q   RAM=routing-slab + topology   %4.0f gets/q  (%.1fx)", hybNs/1000, hybGets, hybNs/memNs)
+	t.Logf("doc-id mapping (DocFlatHNSW []byte ids) adds ~90 B/id => ~%.1f MiB at %d docs", 90*float64(n)/(1<<20), n)
+}
+
+func timeSearchN(fn func(q []float32), queries [][]float32, iters int) float64 {
+	for i := 0; i < 100; i++ {
+		fn(queries[i%len(queries)])
+	}
+	s := time.Now()
+	for i := 0; i < iters; i++ {
+		fn(queries[i%len(queries)])
+	}
+	return float64(time.Since(s).Nanoseconds()) / float64(iters)
+}
