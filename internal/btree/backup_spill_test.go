@@ -45,3 +45,36 @@ func TestBackupWriterCacheBounded(t *testing.T) {
 	require.NoError(t, err)
 
 	var spilled bool
+	for {
+		err = b.Step(32)
+		// The destination writer cache must stay bounded: copied pages beyond
+		// the cache limit spill to the destination WAL instead of accumulating
+		// dirty. Small slack for pages pinned by the in-flight step.
+		require.LessOrEqual(t, dst.pager.writerCache.nPage, opts.CacheSize+8,
+			"destination writer cache exceeded CacheSize — spill is wedged")
+		if dst.pager.wal.nFrame.Load() > 0 {
+			spilled = true
+		}
+		if err != nil {
+			require.ErrorIs(t, err, ErrBackupDone)
+			break
+		}
+	}
+	require.True(t, spilled, "no frames reached the destination WAL before Finish — spill never fired")
+	require.NoError(t, b.Finish())
+
+	// The spilled copy must still be a correct backup.
+	dstPath := dst.Path()
+	require.NoError(t, dst.Close())
+	d2, err := Open(dstPath, opts)
+	require.NoError(t, err)
+	defer d2.Close()
+	rtx, err := d2.BeginRead()
+	require.NoError(t, err)
+	defer rtx.Rollback()
+	ns2, err := d2.GetNamespace("data")
+	require.NoError(t, err)
+	got, err := rtx.Get(ns2, []byte("key-01042"))
+	require.NoError(t, err)
+	require.Len(t, got, len(fat))
+}
