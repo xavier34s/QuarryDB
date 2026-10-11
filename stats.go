@@ -119,3 +119,265 @@ type CollectionStats struct {
 	// decompression. It equals StoredDocsBytes when nothing is compressed.
 	UncompressedDocsBytes int
 
+	// CompressionEnabled reports whether compression is active for this
+	// collection. Individual documents below anyenc.CompressMinSize are stored
+	// uncompressed even when it is enabled.
+	CompressionEnabled bool
+
+	// CompressionRatio is UncompressedDocsBytes/StoredDocsBytes. It is 1.0 when
+	// nothing is compressed and grows above 1.0 as compression saves space.
+	CompressionRatio float64
+
+	// DocsSizeBytes is the physical on-disk size of the collection's document
+	// B-tree (page count including overflow pages times the page size).
+	DocsSizeBytes int
+
+	// IndexesSizeBytes is the sum of SizeBytes across all range (B-tree) indexes.
+	IndexesSizeBytes int
+
+	// VectorIndexesSizeBytes is the sum of SizeBytes across all vector indexes.
+	VectorIndexesSizeBytes int
+
+	// FtsIndexesSizeBytes is the sum of SizeBytes across all full-text indexes.
+	FtsIndexesSizeBytes int
+
+	// TotalSizeBytes is DocsSizeBytes + IndexesSizeBytes + VectorIndexesSizeBytes
+	// + FtsIndexesSizeBytes.
+	TotalSizeBytes int
+
+	// Indexes holds per-(range-)index statistics.
+	Indexes []IndexStats
+
+	// VectorIndexes holds per-vector-index statistics.
+	VectorIndexes []VectorIndexStats
+
+	// FtsIndexes holds per-full-text-index statistics.
+	FtsIndexes []FtsIndexStats
+}
+
+// FtsIndexStats reports the storage and corpus statistics of a full-text index.
+type FtsIndexStats struct {
+	// Name is the index name; Fields are the indexed text fields.
+	Name   string
+	Fields []string
+
+	// DocCount is the number of documents currently indexed (documents with no
+	// indexable text are excluded). VocabSize is the number of distinct terms.
+	// TotalTokens is the sum of all document lengths in tokens; AvgDocLen is the
+	// mean (TotalTokens/DocCount) — the BM25 length-normalization baseline.
+	DocCount    int
+	VocabSize   int
+	TotalTokens int
+	AvgDocLen   float64
+
+	// PostingsBytes / VocabBytes / DocmapBytes / DocinfoBytes / MetaBytes are the
+	// on-disk sizes of the five namespaces (the postings dominate).
+	PostingsBytes int
+	VocabBytes    int
+	DocmapBytes   int
+	DocinfoBytes  int
+	MetaBytes     int
+
+	// SizeBytes is the total physical size of the index (sum of the five).
+	SizeBytes int
+}
+
+// Stats walks the collection's document and index B-trees and reports their
+// storage footprint, compression effectiveness and per-index sketch state.
+//
+// It performs a full scan of the collection and is therefore O(documents +
+// index entries); it is intended for diagnostics, not hot paths. All figures
+// are read within a single read transaction and are mutually consistent.
+func (c *collection) Stats(ctx context.Context) (stats CollectionStats, err error) {
+	if err = c.alive(); err != nil {
+		return
+	}
+	stats.CompressionEnabled = !c.compressionDisabled()
+	pageSize := int(c.db.btreeDB.PageSize())
+
+	err = c.db.doReadTx(ctx, func(tx *btree.ReadTx) error {
+		s, rErr := c.resolve(tx)
+		if rErr != nil {
+			return rErr
+		}
+		stats.Name = s.name
+		c.refreshSketches(tx, s)
+		indexes, vindexes, ftsindexes := s.indexes, s.vindexes, s.ftsIndexes
+
+		// Documents: scan the collection B-tree summing stored and
+		// uncompressed value sizes.
+		cursor := tx.NewCursor(s.ns)
+		defer cursor.Close()
+		if cErr := cursor.First(); cErr != nil {
+			return cErr
+		}
+		for cursor.Valid() {
+			val, vErr := cursor.Value()
+			if vErr != nil {
+				return vErr
+			}
+			stats.DocCount++
+			stats.StoredDocsBytes += len(val)
+			uncompressed, uErr := uncompressedDocLen(val)
+			if uErr != nil {
+				return uErr
+			}
+			stats.UncompressedDocsBytes += uncompressed
+			if nErr := cursor.Next(); nErr != nil {
+				return nErr
+			}
+		}
+
+		// Physical size of the document B-tree.
+		docSize, dErr := tx.NamespaceSize(s.ns)
+		if dErr != nil {
+			return dErr
+		}
+		stats.DocsSizeBytes = docSize.TotalPages() * pageSize
+
+		// Per-index statistics.
+		for _, idx := range indexes {
+			idxSize, iErr := tx.NamespaceSize(idx.ns)
+			if iErr != nil {
+				return iErr
+			}
+			is := IndexStats{
+				Name:         idx.info.Name,
+				Fields:       append([]string(nil), idx.info.Fields...),
+				Unique:       idx.info.Unique,
+				Sparse:       idx.info.Sparse,
+				Outdated:     idx.outdated,
+				EntryCount:   idxSize.Entries,
+				PayloadBytes: idxSize.PayloadBytes,
+				SizeBytes:    idxSize.TotalPages() * pageSize,
+			}
+			if s := idx.loadPubSketch(); s != nil {
+				is.SketchDocCount = s.GetDocCount()
+				is.SketchSize = s.Size
+				// Report the full-key level — the most saturated, matching the
+				// pre-multi-level single-sketch semantics.
+				is.SketchDistribution = s.Distribution(s.NumLevels() - 1)
+			}
+			stats.IndexesSizeBytes += is.SizeBytes
+			stats.Indexes = append(stats.Indexes, is)
+		}
+
+		// Per-vector-index statistics.
+		for _, vi := range vindexes {
+			// IVF backend: sum its btree namespaces (int8 vectors + centroids + maps).
+			if vi.ivf != nil {
+				vs, vErr := vi.ivf.Stats(tx)
+				if vErr != nil {
+					return vErr
+				}
+				pages := func(ns btree.NamespaceSize) int { return ns.TotalPages() * pageSize }
+				vstat := VectorIndexStats{
+					Name:         vi.info.Name,
+					Field:        vi.info.Vector.Field,
+					Dim:          vs.Dim,
+					Metric:       vi.info.Vector.Metric.toVindex().String(),
+					Mode:         vi.mode.String(),
+					Quantization: "int8", // IVF-SQ cells are always int8
+					NodeCount:    int(vs.Count),
+					LiveCount:    int(vs.Count),
+					VectorBytes:  pages(vs.Cell) + pages(vs.Vec), // the int8 records, replicated per closure cell
+					GraphBytes:   pages(vs.CB),                   // coarse centroids
+					MappingBytes: pages(vs.Doc) + pages(vs.Lbl),
+					MetaBytes:    pages(vs.Meta),
+				}
+				vstat.SizeBytes = vstat.VectorBytes + vstat.GraphBytes + vstat.MappingBytes + vstat.MetaBytes
+				stats.VectorIndexesSizeBytes += vstat.SizeBytes
+				stats.VectorIndexes = append(stats.VectorIndexes, vstat)
+				continue
+			}
+			// Brute-force mode keeps no index data: report metadata only, zero
+			// bytes. An unsupported index's data is never decoded, but its
+			// namespaces still hold it — their sizes are what a drop reclaims.
+			if vi.ix == nil {
+				vstat := VectorIndexStats{
+					Name:         vi.info.Name,
+					Field:        vi.info.Vector.Field,
+					Dim:          vi.dim,
+					Metric:       vi.info.Vector.Metric.toVindex().String(),
+					Mode:         vi.mode.String(),
+					Quantization: vi.info.Vector.Quantization.toVindex().String(),
+					Unsupported:  vi.unsupported,
+				}
+				if vi.unsupported {
+					if err := vi.unsupportedSizes(tx, s.name, &vstat); err != nil {
+						return err
+					}
+					stats.VectorIndexesSizeBytes += vstat.SizeBytes
+				}
+				stats.VectorIndexes = append(stats.VectorIndexes, vstat)
+				continue
+			}
+			vs, vErr := vi.ix.Stats(tx)
+			if vErr != nil {
+				return vErr
+			}
+			pages := func(ns btree.NamespaceSize) int { return ns.TotalPages() * pageSize }
+			vstat := VectorIndexStats{
+				Name:         vi.info.Name,
+				Field:        vi.info.Vector.Field,
+				Dim:          vs.Dim,
+				Metric:       vs.Metric.String(),
+				Mode:         vi.mode.String(),
+				Quantization: vs.Quantization.String(),
+				M:            vs.M,
+				EfSearch:     vs.EfSearch,
+				NodeCount:    vs.NodeCount,
+				LiveCount:    vs.LiveCount,
+				DeletedCount: vs.DeletedCount,
+				VectorBytes:  pages(vs.Vec),
+				GraphBytes:   pages(vs.Adj),
+				MappingBytes: pages(vs.Doc) + pages(vs.Lbl),
+				MetaBytes:    pages(vs.Meta),
+			}
+			vstat.SizeBytes = vstat.VectorBytes + vstat.GraphBytes + vstat.MappingBytes + vstat.MetaBytes
+			stats.VectorIndexesSizeBytes += vstat.SizeBytes
+			stats.VectorIndexes = append(stats.VectorIndexes, vstat)
+		}
+
+		// Per-full-text-index statistics.
+		for _, fx := range ftsindexes {
+			fs, fErr := fx.computeStats(tx, pageSize)
+			if fErr != nil {
+				return fErr
+			}
+			stats.FtsIndexesSizeBytes += fs.SizeBytes
+			stats.FtsIndexes = append(stats.FtsIndexes, fs)
+		}
+		return nil
+	})
+	if err != nil {
+		return CollectionStats{}, err
+	}
+
+	stats.TotalSizeBytes = stats.DocsSizeBytes + stats.IndexesSizeBytes +
+		stats.VectorIndexesSizeBytes + stats.FtsIndexesSizeBytes
+	if stats.StoredDocsBytes > 0 {
+		stats.CompressionRatio = float64(stats.UncompressedDocsBytes) / float64(stats.StoredDocsBytes)
+	} else {
+		stats.CompressionRatio = 1.0
+	}
+	return stats, nil
+}
+
+// uncompressedDocLen returns the logical (decompressed) length of a stored
+// document value. Values that are not S2-compressed objects are returned at
+// their stored length.
+func uncompressedDocLen(val []byte) (int, error) {
+	if len(val) < 5 || val[0] != byte(anyenc.TypeCompressedObjectS2) {
+		return len(val), nil
+	}
+	compLen := binary.BigEndian.Uint32(val[1:5])
+	if int(compLen) > len(val)-5 {
+		return 0, fmt.Errorf("quarrydb: corrupted compressed document: declared %d bytes, have %d", compLen, len(val)-5)
+	}
+	n, err := s2.DecodedLen(val[5 : 5+compLen])
+	if err != nil {
+		return 0, err
+	}
+	return n, nil
+}

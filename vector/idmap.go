@@ -32,3 +32,83 @@ type IDDict struct {
 	live    []bool            // label -> not deleted
 	liveN   int
 }
+
+// NewIDDict returns an empty dictionary. capHint pre-sizes the arenas.
+func NewIDDict(capHint int) *IDDict {
+	return &IDDict{
+		forward: make(map[string]uint32, capHint),
+		ends:    make([]uint32, 0, capHint),
+		live:    make([]bool, 0, capHint),
+	}
+}
+
+// Intern returns the label for id, assigning a fresh one if unseen. isNew
+// reports whether a new label was allocated. The id bytes are copied into the
+// arena, so the caller may reuse its buffer.
+func (d *IDDict) Intern(id []byte) (label uint32, isNew bool) {
+	if l, ok := d.forward[string(id)]; ok { // string(id) does not allocate as a map key
+		if !d.live[l] {
+			d.live[l] = true
+			d.liveN++
+		}
+		return l, false
+	}
+	label = uint32(len(d.ends))
+	d.data = append(d.data, id...)
+	d.ends = append(d.ends, uint32(len(d.data)))
+	d.live = append(d.live, true)
+	d.liveN++
+	d.forward[string(id)] = label // one allocation: the map key string
+	return label, true
+}
+
+// Label returns the label for id if present and live.
+func (d *IDDict) Label(id []byte) (uint32, bool) {
+	l, ok := d.forward[string(id)]
+	if !ok || !d.live[l] {
+		return 0, false
+	}
+	return l, true
+}
+
+// ID returns the document-id bytes for a label. The returned slice aliases the
+// arena; copy it if you need to retain it past the next mutation.
+func (d *IDDict) ID(label uint32) []byte {
+	if int(label) >= len(d.ends) {
+		return nil
+	}
+	start := uint32(0)
+	if label > 0 {
+		start = d.ends[label-1]
+	}
+	return d.data[start:d.ends[label]]
+}
+
+// Delete tombstones the label for id (the arena bytes stay until Compact). The
+// forward entry is removed so the id can be re-Interned to a fresh label.
+func (d *IDDict) Delete(id []byte) (label uint32, ok bool) {
+	l, ok := d.forward[string(id)]
+	if !ok || !d.live[l] {
+		return 0, false
+	}
+	d.live[l] = false
+	d.liveN--
+	delete(d.forward, string(id))
+	return l, true
+}
+
+// Len returns the number of live ids.
+func (d *IDDict) Len() int { return d.liveN }
+
+// MemBytes approximates the dictionary's resident size. The forward map is
+// estimated (Go does not expose its true footprint); the arenas are exact.
+func (d *IDDict) MemBytes() int {
+	// Rough Go map cost: ~ (len(key)+ ptr + uint32 + bucket overhead). We use a
+	// conservative per-entry constant plus the key bytes.
+	const mapPerEntry = 48
+	var keyBytes int
+	for k := range d.forward {
+		keyBytes += len(k) + mapPerEntry
+	}
+	return cap(d.data) + cap(d.ends)*4 + cap(d.live) + keyBytes
+}
