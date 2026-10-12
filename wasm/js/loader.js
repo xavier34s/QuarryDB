@@ -29,3 +29,17 @@ export async function loadAnyStoreWasm(wasmUrl = './anystore.wasm') {
     } else {
         // Safari < 15 and older Firefox: fall back to arrayBuffer.
         const resp = await fetch(wasmUrl);
+        const bytes = await resp.arrayBuffer();
+        const src = await WebAssembly.instantiate(bytes, go.importObject);
+        instance = src.instance;
+    }
+
+    // go.run is non-blocking from the caller's POV — it registers its
+    // goroutines on the JS event loop and returns a Promise that resolves
+    // when main exits. Our main.go blocks forever on a channel by design,
+    // so the returned promise stays pending. That's intentional: we want
+    // the runtime to stay loaded.
+    go.run(instance);
+
+    return { go, instance };
+}
