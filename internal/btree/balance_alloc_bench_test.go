@@ -27,3 +27,45 @@ func BenchmarkBalanceAlloc_IVFCellInterleaved(b *testing.B) {
 	}
 	defer func() { _ = db.Close() }()
 
+	tx, err := db.BeginWrite()
+	if err != nil {
+		b.Fatal(err)
+	}
+	if _, err = tx.CreateNamespace("cell"); err != nil {
+		b.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		b.Fatal(err)
+	}
+
+	val := make([]byte, 772) // 4 + 768 int8, fits locally (no overflow)
+	tx, err = db.BeginWrite()
+	if err != nil {
+		b.Fatal(err)
+	}
+	ns, err := db.getNamespaceLocked("cell")
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	b.ResetTimer()
+	b.ReportAllocs()
+
+	for i := 0; i < b.N; i++ {
+		// key = cellID‖label: round-robin the cell prefix so consecutive inserts
+		// land in different prefixes (interleaved), with the label ascending
+		// within each prefix — the real IVF-SQ :cell insert pattern.
+		cell := uint32(i % numIVFCells)
+		label := uint32(i / numIVFCells)
+		key := binary.BigEndian.AppendUint32(nil, cell)
+		key = binary.BigEndian.AppendUint32(key, label)
+		if err := tx.Put(ns, key, val); err != nil {
+			b.Fatal(err)
+		}
+	}
+
+	b.StopTimer()
+	if err := tx.Commit(); err != nil {
+		b.Fatal(err)
+	}
+}
