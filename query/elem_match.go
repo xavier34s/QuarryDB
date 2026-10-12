@@ -75,3 +75,171 @@ func (e ElemMatch) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 }
 
 // ElemMatchSubField resolves fieldName, a path below this key's, to the
+// condition an object-form $elemMatch on the key puts on that sub-field:
+// {"a":{"$elemMatch":{"b":1}}} resolves "a.b" to {"b":1} with sub "b". ok is
+// false when the key is not such an $elemMatch or the path is not below it.
+func (e Key) ElemMatchSubField(fieldName string) (cond Filter, sub string, ok bool) {
+	return e.elemMatchSubField(fieldName)
+}
+
+// elemMatchSubField reports whether the Key holds an object-form $elemMatch
+// — or an $all conjunction of them — whose condition constrains fieldName
+// below the Key's path, and returns that condition with the sub-field name.
+// Sound because the index fans an element's values out under the sub-field,
+// so a matching element's value is an entry there. Not on a positional path:
+// its leaf is stored whole and has no element entries to seek. The prefix
+// test joins nothing: Key.IndexBounds asks it for every index field.
+func (e Key) elemMatchSubField(fieldName string) (cond Filter, sub string, ok bool) {
+	pathLen := len(e.Path) - 1
+	for _, seg := range e.Path {
+		pathLen += len(seg)
+	}
+	if len(e.Path) == 0 || len(fieldName) <= pathLen+1 || fieldName[pathLen] != '.' ||
+		!e.PathIs(fieldName[:pathLen]) || lastSegmentNumeric(e.Path[len(e.Path)-1]) {
+		return nil, "", false
+	}
+	sub = fieldName[pathLen+1:]
+	// A numeric first segment indexes the ARRAY on the index side (the leaf
+	// is stored whole) but names an object key inside the element on the
+	// condition side: nothing to seek.
+	first := sub
+	if i := strings.IndexByte(first, '.'); i >= 0 {
+		first = first[:i]
+	}
+	if _, numeric := anyenc.ParseIndexSegment(first); numeric {
+		return nil, "", false
+	}
+	objectForm := func(f Filter) (Filter, bool) {
+		switch em := f.(type) {
+		case ElemMatch:
+			return em.Cond, !em.ValueForm
+		case *ElemMatch:
+			return em.Cond, !em.ValueForm
+		}
+		return nil, false
+	}
+	if c, ok := objectForm(e.Filter); ok {
+		return c, sub, true
+	}
+	var children []Filter
+	switch ft := e.Filter.(type) {
+	case And:
+		children = ft
+	case *And:
+		children = *ft
+	default:
+		return nil, "", false
+	}
+	if len(children) == 0 {
+		return nil, "", false
+	}
+	conds := make(And, 0, len(children))
+	for _, child := range children {
+		c, ok := objectForm(child)
+		if !ok {
+			return nil, "", false
+		}
+		conds = append(conds, c)
+	}
+	return conds, sub, true
+}
+
+func (e ElemMatch) String() string {
+	return fmt.Sprintf(`{"$elemMatch": %s}`, e.Cond.String())
+}
+
+// lastSegmentNumeric reports whether the dotted field name ends in an array
+// index segment — a positional path, whose leaf the index stores whole.
+func lastSegmentNumeric(fieldName string) bool {
+	last := fieldName
+	if i := strings.LastIndexByte(fieldName, '.'); i >= 0 {
+		last = fieldName[i+1:]
+	}
+	_, numeric := anyenc.ParseIndexSegment(last)
+	return numeric
+}
+
+// parseElemMatch compiles a $elemMatch operand. The first key decides the
+// form: a field-level operator ($gt, $not, $in, …, $elemMatch itself) means
+// the value form; anything else — a field name, {}, or a top-level logical
+// operator like $or — means the object form.
+func parseElemMatch(v *anyenc.Value) (Filter, error) {
+	obj, err := v.Object()
+	if err != nil {
+		return nil, &ParseError{Op: "$elemMatch", Reason: "$elemMatch must be an object"}
+	}
+	valueForm := false
+	first := true
+	obj.Visit(func(key []byte, _ *anyenc.Value) {
+		if !first {
+			return
+		}
+		first = false
+		isOp, op, opErr := isOperator(key)
+		valueForm = opErr == nil && isOp && !isTopLevel(op)
+	})
+	if valueForm {
+		hasOp, cond, err := parseCompObjOp(v)
+		if err != nil {
+			return nil, err
+		}
+		if !hasOp {
+			return nil, &ParseError{Op: "$elemMatch", Reason: "expected an object of operators"}
+		}
+		if ContainsKnn(cond) {
+			return nil, &ParseError{Op: "$knn", Reason: "$knn is not allowed under $elemMatch"}
+		}
+		return ElemMatch{Cond: cond, ValueForm: true}, nil
+	}
+	cond, err := parseAnd(v)
+	if err != nil {
+		return nil, err
+	}
+	if cond == nil {
+		cond = All{} // {"$elemMatch": {}}: any object element
+	}
+	if ContainsSourceFilter(cond) {
+		return nil, &ParseError{Op: "$elemMatch", Reason: "$text and $knn are not allowed under $elemMatch"}
+	}
+	return ElemMatch{Cond: cond}, nil
+}
+
+// parseAllElemMatch handles {"$all": [{"$elemMatch": …}, …]}: every element
+// must be a single-key {"$elemMatch": …} object (Mongo's rule — mixing
+// $elemMatch with plain values is a rejection), and the result is the
+// conjunction of the element matches. ok=false means no element is an
+// $elemMatch object and the caller keeps the plain equality form.
+func parseAllElemMatch(vals []*anyenc.Value) (f Filter, ok bool, err error) {
+	n := 0
+	for _, el := range vals {
+		if isElemMatchObject(el) {
+			n++
+		}
+	}
+	if n == 0 {
+		return nil, false, nil
+	}
+	if n != len(vals) {
+		return nil, false, &ParseError{Op: "$all", Reason: "$all cannot mix $elemMatch with values"}
+	}
+	fs := make(And, 0, len(vals))
+	for i, el := range vals {
+		em, err := parseElemMatch(el.Get("$elemMatch"))
+		if err != nil {
+			return nil, false, atPath(atPath(err, "$elemMatch"), fmt.Sprint(i))
+		}
+		fs = append(fs, em)
+	}
+	if len(fs) == 1 {
+		return fs[0], true, nil
+	}
+	return fs, true, nil
+}
+
+func isElemMatchObject(v *anyenc.Value) bool {
+	obj, err := v.Object()
+	if err != nil || obj.Len() != 1 {
+		return false
+	}
+	return v.Get("$elemMatch") != nil
+}
