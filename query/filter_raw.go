@@ -55,3 +55,68 @@ func (e And) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
 	allHandled := true
 	for _, f := range e {
 		rf, isRaw := f.(RawFilter)
+		if !isRaw {
+			allHandled = false
+			continue
+		}
+		ok, handled := rf.OkRaw(doc, buf)
+		if !handled {
+			allHandled = false
+			continue
+		}
+		if !ok {
+			return false, true // short-circuit reject, like And.Ok
+		}
+	}
+	if !allHandled {
+		return false, false
+	}
+	return true, true
+}
+
+func (e Or) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
+	// A handled child that matches proves the Or regardless of the children we
+	// cannot evaluate lazily; concluding false requires every child handled.
+	allHandled := true
+	for _, f := range e {
+		rf, isRaw := f.(RawFilter)
+		if !isRaw {
+			allHandled = false
+			continue
+		}
+		ok, handled := rf.OkRaw(doc, buf)
+		if !handled {
+			allHandled = false
+			continue
+		}
+		if ok {
+			return true, true
+		}
+	}
+	if !allHandled {
+		return false, false
+	}
+	return false, true
+}
+
+func (e Nor) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
+	// Nor is exactly not(Or); delegate so the lazy-evaluation logic (handled
+	// short-circuits, unhandled bookkeeping) lives in one place.
+	ok, handled := Or(e).OkRaw(doc, buf)
+	if !handled {
+		return false, false
+	}
+	return !ok, true
+}
+
+func (e Not) OkRaw(doc []byte, buf *syncpool.DocBuffer) (bool, bool) {
+	rf, isRaw := e.Filter.(RawFilter)
+	if !isRaw {
+		return false, false
+	}
+	ok, handled := rf.OkRaw(doc, buf)
+	if !handled {
+		return false, false
+	}
+	return !ok, true
+}
