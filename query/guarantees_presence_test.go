@@ -48,3 +48,74 @@ func TestGuaranteesPresence(t *testing.T) {
 		{"nin", `{"a":{"$nin":[5]}}`, "a", false},
 		{"not", `{"a":{"$not":{"$gt":5}}}`, "a", false},
 		// {"$gte":null} / {"$lte":null} match null and missing.
+		{"gte null admits missing", `{"a":{"$gte":null}}`, "a", false},
+		{"lte null admits missing", `{"a":{"$lte":null}}`, "a", false},
+
+		// A sibling predicate that admits a missing leaf AND bounds the field:
+		// over an array the conjuncts match leaf by leaf, so its null bound can
+		// be met through a leaf the sparse index never wrote.
+		{"exists true with eq null", `{"a":{"$exists":true,"$eq":null}}`, "a", false},
+		{"exists true and eq null", `{"$and":[{"a":{"$exists":true}},{"a":null}]}`, "a", false},
+		{"exists true with gte null", `{"a":{"$exists":true,"$gte":null}}`, "a", false},
+		{"exists true with in null", `{"a":{"$exists":true,"$in":[null,1]}}`, "a", false},
+		// ...or whose bounds hold every existing leaf: $ne is met by ALL leaves.
+		{"exists true with ne", `{"a":{"$exists":true,"$ne":5}}`, "a", true},
+		{"exists true and ne", `{"$and":[{"a":{"$exists":true}},{"a":{"$ne":5}}]}`, "a", true},
+		{"exists true with nin", `{"a":{"$exists":true,"$nin":[5]}}`, "a", true},
+		{"ne alone", `{"a":{"$ne":5}}`, "a", false},
+		{"exists true beside or", `{"a":{"$exists":true},"$or":[{"a":null},{"a":1}]}`, "a", false},
+		{"exists true beside parent elemMatch", `{"x.y":{"$exists":true},"x":{"$elemMatch":{"y":null}}}`, "x.y", false},
+		// ...while one that contributes no bounds is harmless.
+		{"exists true with not", `{"a":{"$exists":true,"$not":{"$gt":5}}}`, "a", true},
+		{"exists true beside other field", `{"a":{"$exists":true},"b":null}`, "a", true},
+		{"range beside parent elemMatch", `{"x.y":{"$gt":0},"x":{"$elemMatch":{"y":{"$gt":1}}}}`, "x.y", true},
+		{"parent elemMatch alone", `{"x":{"$elemMatch":{"y":{"$gt":1}}}}`, "x.y", true},
+		{"parent elemMatch on null", `{"x":{"$elemMatch":{"y":null}}}`, "x.y", false},
+
+		// OR is not a conjunction — presence cannot be guaranteed.
+		{"or", `{"$or":[{"a":1},{"b":2}]}`, "a", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := MustParseCondition(tc.cond)
+			assert.Equal(t, tc.want, GuaranteesPresence(f, tc.field))
+		})
+	}
+}
+
+func TestPathIsParent(t *testing.T) {
+	for _, tc := range []struct {
+		path []string
+		name string
+		want bool
+	}{
+		{[]string{"x"}, "x.y", true},
+		{[]string{"x", "y"}, "x.y.z", true},
+		{[]string{"x"}, "x", false},
+		{[]string{"x"}, "x.", false},
+		{[]string{"x"}, "xy.z", false},
+		{[]string{"x", "y"}, "x.y", false},
+		{nil, "x", false},
+	} {
+		assert.Equal(t, tc.want, pathIsParent(tc.path, tc.name), "%v vs %q", tc.path, tc.name)
+	}
+}
+
+func TestPathIs(t *testing.T) {
+	for _, tc := range []struct {
+		path []string
+		name string
+		want bool
+	}{
+		{[]string{"a"}, "a", true},
+		{[]string{"a", "b"}, "a.b", true},
+		{[]string{"a", "b"}, "a.bc", false},
+		{[]string{"a", "b"}, "a", false},
+		{[]string{"a"}, "a.b", false},
+		{[]string{"ab"}, "a.b", false},
+		{[]string{"a", "b"}, "ab", false},
+		{nil, "", false},
+	} {
+		assert.Equal(t, tc.want, pathIs(tc.path, tc.name), "%v vs %q", tc.path, tc.name)
+	}
+}

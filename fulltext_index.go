@@ -161,3 +161,510 @@ func newFtsIndex(c *collection, collName string, info IndexInfo) (*ftsIndex, err
 	return fx, nil
 }
 
+// Len returns the number of indexed documents — the maintained N counter, not
+// a namespace scan; documents with no indexable text are excluded (Index
+// interface).
+// Len is the document count of the index of this name as the transaction of
+// ctx has it (see index.Len).
+func (fx *ftsIndex) Len(ctx context.Context) (count int, err error) {
+	err = fx.c.db.doReadTx(ctx, func(tx *btree.ReadTx) error {
+		s, txErr := fx.c.resolve(tx)
+		if txErr != nil {
+			return txErr
+		}
+		for _, cur := range s.ftsIndexes {
+			if cur.info.Name == fx.info.Name {
+				n, nErr := ftsGetUint(tx, cur.nsMeta, ftsMetaCount)
+				count = int(n)
+				return nErr
+			}
+		}
+		return ErrIndexNotFound
+	})
+	return
+}
+
+// bindNamespaces resolves (does not create) the five namespaces of the index
+// of the collection collName through resolve, a view's GetNamespace.
+func (fx *ftsIndex) bindNamespaces(collName string, resolve func(name string) (*btree.Namespace, error)) (err error) {
+	parts := []struct {
+		name string
+		dst  **btree.Namespace
+	}{
+		{ftsPartMap, &fx.nsMap},
+		{ftsPartMeta, &fx.nsMeta},
+		{ftsPartVocab, &fx.nsVocab},
+		{ftsPartDocinfo, &fx.nsDocinfo},
+		{ftsPartPost, &fx.nsPost},
+	}
+	for i, p := range parts {
+		name := ftsNsName(collName, fx.info.Name, p.name)
+		ns, e := resolve(name)
+		if e != nil {
+			return e
+		}
+		*p.dst = ns
+		fx.nsNames[i] = name
+	}
+	return nil
+}
+
+func (fx *ftsIndex) Info() IndexInfo { return fx.info }
+
+// sameRoots reports that o binds the same five namespaces at the same root
+// pages. All five, not just meta: freelist reuse can land one recreated root
+// on its freed predecessor's page number.
+func (fx *ftsIndex) sameRoots(o *ftsIndex) bool {
+	mine := [...]*btree.Namespace{fx.nsMap, fx.nsMeta, fx.nsVocab, fx.nsDocinfo, fx.nsPost}
+	theirs := [...]*btree.Namespace{o.nsMap, o.nsMeta, o.nsVocab, o.nsDocinfo, o.nsPost}
+	for i := range mine {
+		if mine[i] == nil || theirs[i] == nil || fx.nsNames[i] != o.nsNames[i] ||
+			mine[i].RootPage() != theirs[i].RootPage() {
+			return false
+		}
+	}
+	return true
+}
+
+// ---- analysis -------------------------------------------------------------
+
+// analyzeInto runs the analyzer over all indexed fields of the document,
+// appending the flat token stream to dst (positions are offset per field by
+// ftsPosGap so phrases cannot bridge fields) and returning the extended slice. It
+// also records fx.fieldStarts: the global position at which each field begins (and
+// fieldStarts[nFields] = the end), so fieldBreakdown can attribute every term
+// position to its field for the per-field TF of the v2 postings. The next field's
+// base is the current field's max position + 1 + gap, which keeps field position
+// ranges contiguous and non-overlapping even for multi-element array fields.
+func (fx *ftsIndex) analyzeInto(dst []fts.Token, it item) []fts.Token {
+	dst = dst[:0]
+	val := it.Value()
+	fx.fieldStarts = append(fx.fieldStarts[:0], make([]uint32, fx.nFields+1)...)
+	fx.leadingTokenless = false
+	var base uint32
+	for fieldIdx, path := range fx.fieldPaths {
+		fx.fieldStarts[fieldIdx] = base
+		fv := val.Get(path...)
+		before := len(dst)
+		dst = fx.appendFieldTokens(dst, fv, base)
+		if len(dst) > before {
+			base = dst[len(dst)-1].Pos + 1 + ftsPosGap
+		}
+	}
+	fx.fieldStarts[fx.nFields] = base
+	return dst
+}
+
+// fieldBreakdown attributes a term's ascending global positions to their indexed
+// fields (using fieldStarts) and returns the FieldMask plus the dense per-field
+// TF (length nFields, reusing fieldTFBuf). Positions are ascending and field
+// ranges are contiguous, so a single forward walk suffices.
+func (fx *ftsIndex) fieldBreakdown(positions []uint32) (mask uint64, denseTF []uint32) {
+	tf := fx.fieldTFBuf[:0]
+	for i := 0; i < fx.nFields; i++ {
+		tf = append(tf, 0)
+	}
+	f := 0
+	for _, p := range positions {
+		for f+1 < fx.nFields && p >= fx.fieldStarts[f+1] {
+			f++
+		}
+		tf[f]++
+	}
+	for i, c := range tf {
+		if c > 0 {
+			mask |= uint64(1) << uint(i)
+		}
+	}
+	fx.fieldTFBuf = tf
+	return mask, tf
+}
+
+// appendFieldTokens analyzes a single field value (string, or array of strings)
+// and appends its tokens to dst with positions shifted by base.
+func (fx *ftsIndex) appendFieldTokens(dst []fts.Token, fv *anyenc.Value, base uint32) []fts.Token {
+	if fv == nil {
+		return dst
+	}
+	switch fv.Type() {
+	case anyenc.TypeString:
+		sb, err := fv.StringBytes()
+		if err != nil {
+			return dst
+		}
+		dst = fx.appendText(dst, string(sb), base)
+	case anyenc.TypeArray:
+		arr, err := fv.Array()
+		if err != nil {
+			return dst
+		}
+		tokenlessFirst := false // a token-less element seen before the document's first token
+		for _, av := range arr {
+			if av.Type() != anyenc.TypeString {
+				continue
+			}
+			sb, err := av.StringBytes()
+			if err != nil {
+				continue
+			}
+			before := len(dst)
+			dst = fx.appendText(dst, string(sb), base)
+			if before == 0 && len(dst) > 0 && tokenlessFirst {
+				fx.leadingTokenless = true // the shape builds up to v2.3.0 shifted
+			}
+			// Keep array elements on separate position runs too. Advance past the
+			// element's last emitted position (not by a fixed step): an element with
+			// >= ftsPosGap tokens would otherwise overlap the next element's range,
+			// producing false cross-element phrase matches and non-ascending
+			// per-term position lists (breaking AppendChunk's ascending contract
+			// and countAdjacent's binary search). An element with no tokens
+			// leaves the base alone, so a token-less leading element keeps the
+			// document's first token at position 0 (the ^ anchor); builds before
+			// this rule advanced it (see leadingTokenless).
+			switch {
+			case len(dst) > 0:
+				base = dst[len(dst)-1].Pos + 1 + ftsPosGap
+			case fx.legacyLeadingGap:
+				base += ftsPosGap
+			default:
+				tokenlessFirst = true
+			}
+		}
+	}
+	return dst
+}
+
+func (fx *ftsIndex) appendText(dst []fts.Token, text string, base uint32) []fts.Token {
+	start := len(dst)
+	dst = fx.az.Append(dst, text)
+	if base != 0 {
+		for i := start; i < len(dst); i++ {
+			dst[i].Pos += base
+		}
+	}
+	return dst
+}
+
+// termPostingsInto groups a token stream into per-term ascending position lists
+// for a single document, reusing the provided map (cleared first) to avoid a
+// per-document map allocation on the hot write path. Returns the (same) map and
+// the document length. Tokens arrive in ascending position order, so the lists
+// are already sorted.
+func (fx *ftsIndex) termPostingsInto(dst map[string][]uint32, tokens []fts.Token) (map[string][]uint32, uint32) {
+	if dst == nil {
+		dst = make(map[string][]uint32, len(tokens))
+	} else {
+		// Harvest the previous document's position slices for reuse before
+		// clearing the map.
+		for _, v := range dst {
+			if cap(v) > 0 {
+				fx.posFree = append(fx.posFree, v[:0])
+			}
+		}
+		clear(dst)
+	}
+	for _, t := range tokens {
+		cur, ok := dst[t.Term]
+		if !ok {
+			if n := len(fx.posFree); n > 0 {
+				cur = fx.posFree[n-1]
+				fx.posFree = fx.posFree[:n-1]
+			}
+		}
+		dst[t.Term] = append(cur, t.Pos)
+	}
+	return dst, uint32(len(tokens))
+}
+
+// ---- IntDocID allocation & docmap -----------------------------------------
+
+func (fx *ftsIndex) readMetaUint(tx *btree.WriteTx, key []byte) (uint64, error) {
+	return ftsGetUint(&tx.ReadTx, fx.nsMeta, key)
+}
+
+func (fx *ftsIndex) putMetaUint(tx *btree.WriteTx, key []byte, n uint64) error {
+	fx.valBuf = binary.AppendUvarint(fx.valBuf[:0], n)
+	return tx.Put(fx.nsMeta, key, fx.valBuf)
+}
+
+// addMetaDelta applies a signed delta to a meta counter (clamped at 0).
+func (fx *ftsIndex) addMetaDelta(tx *btree.WriteTx, key []byte, delta int64) error {
+	cur, err := fx.readMetaUint(tx, key)
+	if err != nil {
+		return err
+	}
+	next := max(int64(cur)+delta, 0)
+	return fx.putMetaUint(tx, key, uint64(next))
+}
+
+// allocDocID returns the next monotonic IntDocID (never reused).
+func (fx *ftsIndex) allocDocID(tx *btree.WriteTx) (uint64, error) {
+	seq, err := fx.readMetaUint(tx, ftsMetaSeq)
+	if err != nil {
+		return 0, err
+	}
+	seq++
+	if err = fx.putMetaUint(tx, ftsMetaSeq, seq); err != nil {
+		return 0, err
+	}
+	return seq, nil
+}
+
+func ftsMapForwardKey(dst, stringID []byte) []byte {
+	dst = append(dst[:0], ftsMapForward)
+	return append(dst, stringID...)
+}
+
+func ftsMapReverseKey(dst []byte, docID uint64) []byte {
+	dst = append(dst[:0], ftsMapReverse)
+	var b [8]byte
+	binary.BigEndian.PutUint64(b[:], docID)
+	return append(dst, b[:]...)
+}
+
+// lookupDocID returns the IntDocID for a string id, or ok=false if absent.
+func (fx *ftsIndex) lookupDocID(tx *btree.WriteTx, stringID []byte) (uint64, bool, error) {
+	fx.keyBuf = ftsMapForwardKey(fx.keyBuf, stringID)
+	return ftsGetUintOk(&tx.ReadTx, fx.nsMap, fx.keyBuf)
+}
+
+// ---- postings key ---------------------------------------------------------
+
+// postingsKey builds the key Tuple(term, chunkID) as
+// uvarint(len(term)) | term | chunkID(8 BE). The length prefix keeps all chunks
+// of one term contiguous and ordered by chunkID (we only ever scan within a
+// single term, so cross-term ordering is irrelevant).
+func postingsKey(dst []byte, term string, chunkID uint64) []byte {
+	dst = binary.AppendUvarint(dst[:0], uint64(len(term)))
+	dst = append(dst, term...)
+	var b [8]byte
+	binary.BigEndian.PutUint64(b[:], chunkID)
+	return append(dst, b[:]...)
+}
+
+// ---- maintenance ----------------------------------------------------------
+
+// insertDoc indexes a document: allocates a stable IntDocID, writes the docmap,
+// docinfo and counters directly, and BUFFERS the postings + vocab deltas in the
+// per-tx write-back buffer (flushed once per touched chunk/term at commit).
+func (fx *ftsIndex) insertDoc(tx *btree.WriteTx, it item) error {
+	fx.tokBuf = fx.analyzeInto(fx.tokBuf, it)
+	var docLen uint32
+	fx.termBufA, docLen = fx.termPostingsInto(fx.termBufA, fx.tokBuf)
+	terms := fx.termBufA
+	if docLen == 0 {
+		// Nothing to index (no text / empty fields). The doc is simply absent
+		// from this fts index.
+		return nil
+	}
+
+	stringID := fx.c.appendId(nil, it.Value())
+	docID, err := fx.allocDocID(tx)
+	if err != nil {
+		return err
+	}
+
+	// docmap forward + reverse, docinfo — direct point Puts (no decode, cheap).
+	fx.keyBuf = ftsMapForwardKey(fx.keyBuf, stringID)
+	fx.valBuf = binary.AppendUvarint(fx.valBuf[:0], docID)
+	if err = tx.Put(fx.nsMap, fx.keyBuf, fx.valBuf); err != nil {
+		return err
+	}
+	fx.keyBuf = ftsMapReverseKey(fx.keyBuf, docID)
+	if err = tx.Put(fx.nsMap, fx.keyBuf, stringID); err != nil {
+		return err
+	}
+	if err = fx.putDocLen(tx, docID, docLen); err != nil {
+		return err
+	}
+
+	// postings + vocab — buffered, flushed at commit. fieldBreakdown reuses
+	// fieldTFBuf, so consume it immediately inside addPostingPending (it copies
+	// the dense TF into the per-tx arena).
+	for term, positions := range terms {
+		_, denseTF := fx.fieldBreakdown(positions)
+		fx.addPostingPending(term, docID, positions, denseTF)
+		fx.vocabDeltaPending(term, +1)
+	}
+
+	// global counters — direct (same meta page, coalesced in the page cache).
+	if err = fx.addMetaDelta(tx, ftsMetaCount, +1); err != nil {
+		return err
+	}
+	if err = fx.addMetaDelta(tx, ftsMetaTokens, int64(docLen)); err != nil {
+		return err
+	}
+	return fx.maybeSpill(tx)
+}
+
+// deleteDoc removes a document from the index. No-op if it was never indexed.
+func (fx *ftsIndex) deleteDoc(tx *btree.WriteTx, it item) error {
+	stringID := fx.c.appendId(nil, it.Value())
+	docID, ok, err := fx.lookupDocID(tx, stringID)
+	if err != nil || !ok {
+		return err
+	}
+	fx.tokBuf = fx.analyzeInto(fx.tokBuf, it)
+	var docLen uint32
+	fx.termBufA, docLen = fx.termPostingsInto(fx.termBufA, fx.tokBuf)
+	return fx.removeIndexedDoc(tx, stringID, docID, fx.termBufA, docLen)
+}
+
+// removeIndexedDoc buffers removal of all of a doc's postings/df and deletes its
+// docmap/docinfo + counters. Shared by deleteDoc and the "update to empty" path.
+func (fx *ftsIndex) removeIndexedDoc(tx *btree.WriteTx, stringID []byte, docID uint64, terms map[string][]uint32, docLen uint32) error {
+	for term := range terms {
+		fx.removePostingPending(term, docID)
+		fx.vocabDeltaPending(term, -1)
+	}
+	fx.keyBuf = appendDocIDKey(fx.keyBuf, docID)
+	if err := deleteIfExists(tx, fx.nsDocinfo, fx.keyBuf); err != nil {
+		return err
+	}
+	fx.keyBuf = ftsMapForwardKey(fx.keyBuf, stringID)
+	if err := deleteIfExists(tx, fx.nsMap, fx.keyBuf); err != nil {
+		return err
+	}
+	fx.keyBuf = ftsMapReverseKey(fx.keyBuf, docID)
+	if err := deleteIfExists(tx, fx.nsMap, fx.keyBuf); err != nil {
+		return err
+	}
+	if err := fx.addMetaDelta(tx, ftsMetaCount, -1); err != nil {
+		return err
+	}
+	if err := fx.addMetaDelta(tx, ftsMetaTokens, -int64(docLen)); err != nil {
+		return err
+	}
+	return fx.maybeSpill(tx)
+}
+
+// updateDoc re-indexes a changed document by DIFFING its old and new token
+// streams, keeping the IntDocID STABLE and touching only the chunks/terms that
+// actually changed. Editing one word in a long note touches a couple of chunks,
+// not all of them — and never accretes tombstones (the IntDocID is reused).
+func (fx *ftsIndex) updateDoc(tx *btree.WriteTx, oldIt, newIt item) error {
+	stringID := fx.c.appendId(nil, newIt.Value())
+	docID, ok, err := fx.lookupDocID(tx, stringID)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		// The previous version had no indexable text → this is a fresh insert.
+		return fx.insertDoc(tx, newIt)
+	}
+
+	fx.tokBuf = fx.analyzeInto(fx.tokBuf, oldIt)
+	var oldLen, newLen uint32
+	fx.termBufA, oldLen = fx.termPostingsInto(fx.termBufA, fx.tokBuf)
+	oldTerms := fx.termBufA
+	fx.fieldStartsOld = append(fx.fieldStartsOld[:0], fx.fieldStarts...)
+	// The old document's stored positions may follow an earlier build's layout
+	// (a token-less leading array element once shifted them); the diff below
+	// would keep some of those and mix them with new ones, so such a document
+	// is rewritten whole.
+	rewriteAll := fx.leadingTokenless
+	fx.tokBufB = fx.analyzeInto(fx.tokBufB, newIt)
+	fx.termBufB, newLen = fx.termPostingsInto(fx.termBufB, fx.tokBufB)
+	newTerms := fx.termBufB
+	// Field ranges moved (e.g. an earlier field emptied, so a later field inherits
+	// its base): identical positions may now map to different fields, so every
+	// surviving term must be re-attributed even when its positions are unchanged.
+	startsChanged := rewriteAll || !slices.Equal(fx.fieldStartsOld, fx.fieldStarts)
+
+	if newLen == 0 {
+		// Doc lost all indexable text → drop it from the index entirely.
+		return fx.removeIndexedDoc(tx, stringID, docID, oldTerms, oldLen)
+	}
+
+	// fx.fieldStarts now reflects newIt (analyzed last), so fieldBreakdown below
+	// attributes new positions to the new document's fields.
+	// Terms gone or whose positions changed.
+	for term, oldPos := range oldTerms {
+		newPos, inNew := newTerms[term]
+		switch {
+		case !inNew:
+			fx.removePostingPending(term, docID)
+			fx.vocabDeltaPending(term, -1)
+		case startsChanged || !slices.Equal(oldPos, newPos):
+			// term still present, positions changed (or the field ranges moved):
+			// re-add (df unchanged). With unchanged fieldStarts, identical positions
+			// imply identical field attribution, so the skip below is safe.
+			fx.removePostingPending(term, docID)
+			_, denseTF := fx.fieldBreakdown(newPos)
+			fx.addPostingPending(term, docID, newPos, denseTF)
+		}
+		// identical positions with unchanged field ranges → nothing to do.
+	}
+	// Newly added terms.
+	for term, newPos := range newTerms {
+		if _, inOld := oldTerms[term]; !inOld {
+			_, denseTF := fx.fieldBreakdown(newPos)
+			fx.addPostingPending(term, docID, newPos, denseTF)
+			fx.vocabDeltaPending(term, +1)
+		}
+	}
+
+	if newLen != oldLen {
+		if err = fx.putDocLen(tx, docID, newLen); err != nil {
+			return err
+		}
+		if err = fx.addMetaDelta(tx, ftsMetaTokens, int64(newLen)-int64(oldLen)); err != nil {
+			return err
+		}
+	}
+	return fx.maybeSpill(tx)
+}
+
+func (fx *ftsIndex) putDocLen(tx *btree.WriteTx, docID uint64, docLen uint32) error {
+	fx.keyBuf = appendDocIDKey(fx.keyBuf, docID)
+	fx.valBuf = binary.AppendUvarint(fx.valBuf[:0], uint64(docLen))
+	return tx.Put(fx.nsDocinfo, fx.keyBuf, fx.valBuf)
+}
+
+func appendDocIDKey(dst []byte, docID uint64) []byte {
+	var b [8]byte
+	binary.BigEndian.PutUint64(b[:], docID)
+	return append(dst[:0], b[:]...)
+}
+
+// bumpVocab adjusts a term's document frequency by delta, deleting the key when
+// it reaches zero.
+func (fx *ftsIndex) bumpVocab(tx *btree.WriteTx, term string, delta int64) error {
+	key := []byte(term)
+	var cur uint64
+	v, err := tx.Get(fx.nsVocab, key)
+	if err != nil {
+		if !errors.Is(err, btree.ErrKeyNotFound) {
+			return err
+		}
+	} else {
+		cur, _ = binary.Uvarint(v)
+	}
+	next := int64(cur) + delta
+	if next <= 0 {
+		return deleteIfExists(tx, fx.nsVocab, key)
+	}
+	fx.valBuf = binary.AppendUvarint(fx.valBuf[:0], uint64(next))
+	return tx.Put(fx.nsVocab, key, fx.valBuf)
+}
+
+func deleteIfExists(tx *btree.WriteTx, ns *btree.Namespace, key []byte) error {
+	if err := tx.Delete(ns, key); err != nil && !errors.Is(err, btree.ErrKeyNotFound) {
+		return err
+	}
+	return nil
+}
+
+// ftsIndexNames returns the five namespace names for an fts index (creation /
+// drop helper).
+func ftsIndexNames(collName, indexName string) []string {
+	parts := []string{ftsPartMap, ftsPartMeta, ftsPartVocab, ftsPartDocinfo, ftsPartPost}
+	names := make([]string, len(parts))
+	for i, p := range parts {
+		names[i] = ftsNsName(collName, indexName, p)
+	}
+	return names
+}
+
+// isFulltext reports whether an IndexInfo declares a full-text index.
+func isFulltext(info IndexInfo) bool { return info.Kind == IndexKindFulltext }
