@@ -34,3 +34,29 @@ func TestFinalizeIndexBounds_CompoundDescTail_EdgeUnpadded(t *testing.T) {
 }
 
 // Two bounds in one bracket on a descending index: the edge Start [0xFD] is
+// a byte-prefix of every inverted number key, so the escape-continuation
+// ordering rule must not apply to it — it sorts first.
+func TestTransformReverseBounds_EdgeStartOrdersFirst(t *testing.T) {
+	idx := &IndexInfo{FieldNames: []string{"a"}, Reverse: []bool{true}}
+	cond := query.MustParseCondition(`{"$or":[{"a":{"$gt":5}},{"a":{"$lt":1}}]}`)
+	bounds, _ := ComputeIndexBounds(idx, buildBoundsResult(idx, cond))
+	require.Len(t, bounds, 2)
+	// (5, <string>) inverts to [0xFD, ^5): the numbers above 5 come first in
+	// stored order; [<number>, 1) inverts to (^1, 0xFE).
+	assert.Equal(t, []byte{^byte(anyenc.TypeNumber+1) + 1}, []byte(bounds[0].Start))
+	assert.True(t, bounds[0].StartIsTypeEdge())
+	assert.Equal(t, invAll(encNum(5)), []byte(bounds[0].End))
+	assert.Equal(t, invAll(encNum(1)), []byte(bounds[1].Start))
+	assert.True(t, bounds[1].EndIsTypeEdge())
+}
+
+// $gt null on a descending index inverts to Start == End with an exclusive
+// side: an empty range, never a point lookup.
+func TestComputeIndexBounds_EmptyRangeIsNotFixed(t *testing.T) {
+	idx := &IndexInfo{FieldNames: []string{"a"}, Reverse: []bool{true}}
+	for _, cond := range []string{`{"a":{"$gt":null}}`, `{"a":{"$gt":true}}`} {
+		bounds, _ := ComputeIndexBounds(idx, buildBoundsResult(idx, query.MustParseCondition(cond)))
+		require.Len(t, bounds, 1, cond)
+		assert.False(t, AllBoundsFixed(bounds), cond)
+	}
+}
