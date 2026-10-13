@@ -18,3 +18,4 @@ package asm
 import "unsafe"
 
 //go:noescape
+func l2_neon(a, b, res, len unsafe.Pointer)
