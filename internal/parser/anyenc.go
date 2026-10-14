@@ -13,3 +13,17 @@ func Parse(v any) (*anyenc.Value, error) {
 	case *anyenc.Value:
 		return vt, nil
 	case *fastjson.Value:
+		a := &anyenc.Arena{}
+		return a.NewFromFastJson(vt), nil
+	case string:
+		return anyenc.ParseJson(vt)
+	case []byte:
+		return anyenc.Parse(vt)
+	default:
+		jb, err := json.Marshal(v)
+		if err != nil {
+			return nil, err
+		}
+		return anyenc.ParseJson(string(jb))
+	}
+}
