@@ -51,3 +51,60 @@ func (s *heapShm) region(index int, create bool) ([]byte, error) {
 	}
 	s.regions[index] = make([]byte, shmRegionSize)
 	return s.regions[index], nil
+}
+
+// DRIFT: heap/inProcess SHM implement real per-slot locks (not no-ops); NOTES conflates them See docs/btree/NOTES.md#drift-117-heap-and-inprocess-shm-implement-real-locks-contradicting-no
+func (s *heapShm) lock(slot int, lockType int) error {
+	if slot < 0 || slot >= lockSlotCount {
+		return fmt.Errorf("btree: invalid lock slot %d", slot)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	current := s.locks[slot]
+	switch lockType {
+	case lockShared:
+		if current < 0 {
+			return ErrBusy // exclusive lock held
+		}
+		s.locks[slot] = current + 1
+	case lockExclusive:
+		if current != 0 {
+			return ErrBusy // any lock held
+		}
+		s.locks[slot] = -1
+	}
+	return nil
+}
+
+// DRIFT: heap/inProcess SHM implement real per-slot locks (not no-ops); NOTES conflates them See docs/btree/NOTES.md#drift-117-heap-and-inprocess-shm-implement-real-locks-contradicting-no
+func (s *heapShm) unlock(slot int, lockType int) error {
+	if slot < 0 || slot >= lockSlotCount {
+		return fmt.Errorf("btree: invalid lock slot %d", slot)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	current := s.locks[slot]
+	switch lockType {
+	case lockShared:
+		if current > 0 {
+			s.locks[slot] = current - 1
+		}
+	case lockExclusive:
+		if current == -1 {
+			s.locks[slot] = 0
+		}
+	}
+	return nil
+}
+
+func (s *heapShm) close(isLastClient bool) error {
+	_ = isLastClient
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.regions = nil
+	return nil
+}
