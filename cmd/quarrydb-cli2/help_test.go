@@ -28,3 +28,46 @@ func helpOutput(forAgent bool) string {
 	var b strings.Builder
 	printHelp(&b, "quarrydb-cli2", forAgent)
 	return b.String()
+}
+
+// Test_HelpExamples runs the help's examples, in order, on the data they
+// describe and checks the output line the help shows for each.
+func Test_HelpExamples(t *testing.T) {
+	require.NoError(t, openConn(filepath.Join(t.TempDir(), "shop.db")))
+	defer func() {
+		conn.closeLastIter()
+		require.NoError(t, conn.db.Close())
+		conn = nil
+	}()
+	for _, cmd := range helpExampleData {
+		_, err := conn.Exec(cmd)
+		require.NoError(t, err, cmd)
+	}
+	conn.pageSize = 0 // as with -e
+	for _, e := range helpExamples {
+		var result string
+		out := captureStdout(t, func() {
+			var err error
+			result, err = conn.Exec(e.cmd)
+			require.NoError(t, err, e.cmd)
+		})
+		assert.Contains(t, out+result, e.out, e.cmd)
+	}
+}
+
+func Test_HelpListsVocabulary(t *testing.T) {
+	out := helpOutput(false)
+	for _, list := range [][]string{query.Operators(), query.ModifierOperators(), quarrydb.AggregateStages(), quarrydb.AggregateAccumulators()} {
+		for _, op := range list {
+			assert.Contains(t, out, " "+op, "help must list %s", op)
+		}
+	}
+}
+
+func Test_HelpScriptingOnlyForAgents(t *testing.T) {
+	assert.NotContains(t, helpOutput(false), "\nScripting\n")
+	agent := helpOutput(true)
+	assert.Contains(t, agent, "\nScripting\n")
+	assert.NotContains(t, agent, "{name}")
+	assert.True(t, strings.HasPrefix(agent, helpOutput(false)), "the agent help extends the human help")
+}
