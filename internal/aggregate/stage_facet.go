@@ -106,3 +106,157 @@ func newFacetStage(src Stage, spec FacetSpec, limits Limits, env Env) (*FacetSta
 	s := &FacetStage{Src: src, Spec: spec, facets: make([]facetPipe, len(spec.Names))}
 	for i := range spec.Names {
 		f := &s.facets[i]
+		f.name = spec.Names[i]
+		f.feed = &facetFeed{}
+		f.copyRow = mutatesInput(spec.Pipelines[i])
+		f.buf = &syncpool.DocBuffer{Arena: &anyenc.Arena{}, Parser: &anyenc.Parser{}}
+		f.ctx = Ctx{RowArena: f.buf.Arena, Buf: f.buf}
+		root, err := Build(f.feed, spec.Pipelines[i], limits, env)
+		if err != nil {
+			return nil, err
+		}
+		f.root = root
+		f.res = append(f.res, byte(anyenc.TypeArray))
+	}
+	return s, nil
+}
+
+// mutatesInput reports whether the sub-pipeline mutates the rows it is fed in
+// place before any stage replaces them with fresh documents: $addFields,
+// $lookup and $unwind overlay/repoint fields of the incoming document, while
+// $project/$group/$sort/$count emit facet-owned rows, making later mutators
+// internal to the facet.
+func mutatesInput(p Pipeline) bool {
+	for _, spec := range p {
+		switch spec.(type) {
+		case AddFieldsSpec, LookupSpec, UnwindSpec:
+			return true
+		case ProjectSpec, GroupSpec, SortSpec, CountSpec:
+			return false
+		}
+	}
+	return false
+}
+
+func (s *FacetStage) Next(ctx *Ctx) (*anyenc.Value, error) {
+	if s.err != nil {
+		return nil, s.err
+	}
+	if !s.built {
+		if err := s.run(ctx); err != nil {
+			s.err = err
+			return nil, err
+		}
+		s.built = true
+	}
+	if s.done {
+		return nil, nil
+	}
+	s.done = true
+	// The drain is over: nothing below is live, so the stage owns the row
+	// arena for its single emission. Facet arrays are parsed from the
+	// stage-owned result buffers; the wrapping object lives on RowArena.
+	ctx.RowArena.Reset()
+	out := ctx.RowArena.NewObject()
+	for i := range s.facets {
+		f := &s.facets[i]
+		f.res = append(f.res, anyenc.EOS)
+		arr, err := f.parser.ParseOwned(f.res)
+		if err != nil {
+			s.err = err
+			return nil, err
+		}
+		out.Set(f.name, arr)
+	}
+	return out, nil
+}
+
+// run drains the shared input, fanning each row out to every unfinished
+// facet, then unblocks the feeds so blocking sub-stages emit.
+func (s *FacetStage) run(ctx *Ctx) error {
+	live := len(s.facets)
+	for rows := 1; live > 0; rows++ { // all facets finished early: stop scanning
+		v, err := s.Src.Next(ctx)
+		if err != nil {
+			return err
+		}
+		if v == nil {
+			break
+		}
+		if rows%ctxCheckEvery == 0 {
+			if cerr := ctx.Context.Err(); cerr != nil {
+				return cerr
+			}
+		}
+		marshaled := false
+		for i := range s.facets {
+			f := &s.facets[i]
+			if f.finished {
+				continue
+			}
+			row := v
+			if f.copyRow {
+				if !marshaled {
+					s.rowBuf = v.MarshalTo(s.rowBuf[:0])
+					marshaled = true
+				}
+				if row, err = f.rowParser.ParseOwned(s.rowBuf); err != nil {
+					return err
+				}
+			}
+			f.feed.row = row
+			if err = s.drive(ctx, f); err != nil {
+				return err
+			}
+			if f.finished {
+				live--
+			}
+		}
+	}
+	for i := range s.facets {
+		f := &s.facets[i]
+		f.feed.done = true
+		if f.finished {
+			continue
+		}
+		if err := s.drive(ctx, f); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// drive pulls the sub-pipeline until it pauses on its feed (round complete,
+// chain quiesced) or ends, marshaling every emitted document into the
+// facet's result buffer against the shared memory budget.
+func (s *FacetStage) drive(ctx *Ctx, f *facetPipe) error {
+	f.ctx.Context, f.ctx.Mem = ctx.Context, ctx.Mem
+	for {
+		out, err := f.root.Next(&f.ctx)
+		if err != nil {
+			if err == errFacetPause {
+				return nil
+			}
+			return err
+		}
+		if out == nil {
+			f.finished = true
+			f.feed.row = nil // a $limit may finish without consuming the row
+			return nil
+		}
+		prev := len(f.res)
+		f.res = out.MarshalTo(f.res)
+		if err = ctx.Mem.Add(len(f.res) - prev); err != nil {
+			return err
+		}
+	}
+}
+
+func (s *FacetStage) Close() {
+	s.Src.Close()
+	for i := range s.facets {
+		s.facets[i].root.Close()
+	}
+}
+
+func (s *FacetStage) String() string { return s.Spec.String() }
