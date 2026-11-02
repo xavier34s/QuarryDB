@@ -24,3 +24,34 @@ type MatchStage struct {
 }
 
 func (s *MatchStage) Next(ctx *Ctx) (*anyenc.Value, error) {
+	for {
+		if s.resetArena {
+			ctx.RowArena.Reset()
+		}
+		v, err := s.Src.Next(ctx)
+		if v == nil || err != nil {
+			return nil, err
+		}
+		if s.Filter != nil && !s.Filter.Ok(v, ctx.Buf) {
+			continue
+		}
+		matched := true
+		for _, e := range s.Exprs {
+			ev, eerr := e.Eval(ctx.RowArena, v)
+			if eerr != nil {
+				return nil, eerr
+			}
+			if !truthy(ev) {
+				matched = false
+				break
+			}
+		}
+		if matched {
+			return v, nil
+		}
+	}
+}
+
+func (s *MatchStage) Close() { s.Src.Close() }
+
+func (s *MatchStage) String() string { return MatchSpec{Filter: s.Filter, Exprs: s.Exprs}.String() }

@@ -131,3 +131,265 @@ Query.prototype.count = function () {
         result: function () {
             return res
         }
+    }
+}
+
+Query.prototype.explain = function () {
+    this.query.explain = true;
+    var res = JSON.stringify(this);
+    this.query = {};
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Query.prototype.delete = function () {
+    this.query.delete = true;
+    var res = JSON.stringify(this);
+    this.query = {};
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Query.prototype.update = function (upd) {
+    this.query.update = upd || {};
+    var res = JSON.stringify(this);
+    this.query = {};
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Query.prototype.result = function () {
+    var res = JSON.stringify(this);
+    this.reset();
+    return res
+}
+
+
+function Collection(name) {
+    this.collection = name;
+    this.index = {};
+    this.query = new Query(name);
+}
+
+Collection.prototype.find = function (condition) {
+    this.query.reset();
+    this.query.query.find = condition || {}
+    return this.query;
+}
+
+Collection.prototype.aggregate = function (pipeline) {
+    this.query.reset();
+    this.query.cmd = "aggregate";
+    var stages = Array.prototype.slice.call(arguments);
+    if (stages.length === 1 && Array.isArray(stages[0])) {
+        stages = stages[0];
+    }
+    this.query.query.pipeline = stages;
+    return this.query;
+}
+
+Collection.prototype.findOne = function (condition) {
+    this.query.reset();
+    this.query.query.find = condition || {}
+    this.query.query.limit = 1
+    this.query.query.pretty = true
+    this.query.cmd = "findOne"
+    var res = JSON.stringify(this.query);
+    this.query.cmd = "find";
+    this.query.reset();
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.count = function () {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "count",
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.stats = function () {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "stats",
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.getIndexes = function () {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "getIndexes",
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.rename = function (newName) {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "rename",
+        path: newName,
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.ensureIndex = function (index) {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "ensureIndex",
+        index: index,
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.dropIndex = function (indexName) {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "dropIndex",
+        index: {name:indexName},
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.drop = function () {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "drop",
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.insert = function () {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "insert",
+        documents: Array.prototype.slice.call(arguments)
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.upsert = function () {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "upsert",
+        documents: Array.prototype.slice.call(arguments)
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.update = function () {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "update",
+        documents: Array.prototype.slice.call(arguments)
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.updateId = function (id, mod) {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "updateId",
+        documents: [id, mod]
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.upsertId = function (id, mod) {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "upsertId",
+        documents: [id, mod]
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.deleteId = function () {
+    var res = JSON.stringify({
+        collection: this.collection,
+        cmd: "deleteId",
+        documents: Array.prototype.slice.call(arguments)
+    });
+    return {
+        result: function () {
+            return res
+        }
+    }
+}
+
+Collection.prototype.findId = function () {
+    this.query.cmd = "findId"
+    this.query.documents = Array.prototype.slice.call(arguments)
+    return this.query
+}
+
+var it = {
+    result: function () {
+        return JSON.stringify({
+            cmd: 'it',
+        })
+    }
+}
+
+var db = new DB();
