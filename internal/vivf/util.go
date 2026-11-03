@@ -19,3 +19,14 @@ func normalizeInto(dst, v []float32) []float32 {
 func sqNorm(v []float32) float32 {
 	return simd.Dot(v, v)
 }
+
+func cmpF32(a, b float32) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	default:
+		return 0
+	}
+}

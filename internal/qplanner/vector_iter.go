@@ -44,3 +44,97 @@ type VectorQuerySpec struct {
 	// (Comp.Ok(nil) is true for $lt against null) on Count/Update/Delete.
 	NeedDistances bool
 	// TotallyOrdered is true when Search returns candidates in (distance, docId)
+	// ascending order — a TOTAL order, ties included. All three backends (HNSW,
+	// IVF, brute-force) enforce it at the source; the planner then skips the
+	// SortIter for the default distance order and streams straight through. It
+	// must be total, not merely closest-first: the k-cut and pagination windows
+	// slice this sequence, so an under-specified tie order would make different
+	// verbs page different documents.
+	TotallyOrdered bool
+
+	// ---- probe (pre-filter exact) form, filled by the quarrydb layer ----
+
+	// SearchCostPerCand estimates the ANN search's own cost per ef candidate
+	// (graph/list traversal + rerank, amortized); BruteDriver marks the
+	// brute-force backend, whose driver cost is a full collection scan.
+	BruteDriver       bool
+	SearchCostPerCand float64
+	// DistFromDoc computes the query↔document distance from a parsed document
+	// (the same vector source and kernel as the brute-force backend). nil
+	// means the probe form is unavailable and only the ANN driver is legal.
+	DistFromDoc func(doc *anyenc.Value) (float32, bool)
+}
+
+// VectorIter is the source iterator for a vector query. On first Next it runs
+// the ANN search, then streams candidates: for each it fetches+parses the
+// document, injects the _distance virtual field, and records the distance in
+// Plan.Distances (so a post-sort re-fetch and the public Distance() still work).
+type VectorIter struct {
+	Spec *VectorQuerySpec
+	Data *CursorSource
+	Buf  *syncpool.DocBuffer
+	Plan *Plan
+
+	arena      anyenc.Arena
+	candidates []VectorCandidate
+	idx        int
+	inited     bool
+}
+
+func (it *VectorIter) Next() (key []byte, docId []byte, multiKey bool, err error) {
+	if !it.inited {
+		it.inited = true
+		it.candidates, err = it.Spec.Search(it.Data.Tx, it.Spec.Query, it.Spec.Ef)
+		if err != nil {
+			return nil, nil, false, err
+		}
+		// The sidecar (public Distance()) is kept only when the verb asked for
+		// it; injectDistance below stays UNCONDITIONAL — see NeedDistances.
+		if it.Spec.NeedDistances && it.Plan != nil {
+			if it.Plan.Distances == nil {
+				it.Plan.Distances = &FloatSidecar{}
+			}
+			for _, c := range it.candidates {
+				it.Plan.Distances.Set(c.DocId, float64(c.Distance))
+			}
+		}
+	}
+
+	for it.idx < len(it.candidates) {
+		c := it.candidates[it.idx]
+		it.idx++
+
+		it.Buf.DocBuf, err = it.Data.AppendValue(c.DocId, it.Buf.DocBuf[:0])
+		if err != nil {
+			if err == btree.ErrKeyNotFound {
+				continue // doc gone since the index entry — skip
+			}
+			return nil, nil, false, err
+		}
+		doc, perr := it.Buf.Parser.ParseOwned(it.Buf.DocBuf)
+		if perr != nil {
+			return nil, nil, false, perr
+		}
+		if it.Plan != nil {
+			injectDistance(&it.arena, doc, c.Distance)
+			it.Plan.DocParsed = doc
+		}
+		return c.DocId, c.DocId, false, nil
+	}
+	return nil, nil, false, nil
+}
+
+// injectDistance sets the _distance virtual field on the in-flight document. The
+// arena is reset each call: the previous candidate's doc has already been
+// consumed downstream (SortIter copies the sort key into its own arena, and
+// FilterIter evaluates synchronously) by the time the next candidate is read.
+func injectDistance(arena *anyenc.Arena, doc *anyenc.Value, dist float32) {
+	arena.Reset()
+	doc.Set(DistanceField, arena.NewNumberFloat64(float64(dist)))
+}
+
+func (it *VectorIter) Close() {}
+
+func (it *VectorIter) String() string {
+	return fmt.Sprintf("KnnSearch(k=%d,ef=%d)", it.Spec.K, it.Spec.Ef)
+}

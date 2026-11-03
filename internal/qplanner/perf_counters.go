@@ -45,3 +45,39 @@ func setPerfCountersEnabled(enabled bool) {
 }
 
 func perfCountersEnabled() bool {
+	return qpPerf.enabled.Load()
+}
+
+func resetPerfCounters() {
+	qpPerf.indexNextCalls.Store(0)
+	qpPerf.indexYields.Store(0)
+	qpPerf.indexNextNs.Store(0)
+	qpPerf.fetchNextCalls.Store(0)
+	qpPerf.fetchYields.Store(0)
+	qpPerf.fetchNextNs.Store(0)
+	qpPerf.fetchLookupNs.Store(0)
+	qpPerf.fetchParseNs.Store(0)
+	qpPerf.filterNextCalls.Store(0)
+	qpPerf.filterYields.Store(0)
+	qpPerf.filterNextNs.Store(0)
+	qpPerf.filterEvalNs.Store(0)
+}
+
+func snapshotPerfCounters() PerfCounters {
+	return PerfCounters{
+		IndexNextCalls: qpPerf.indexNextCalls.Load(),
+		IndexYields:    qpPerf.indexYields.Load(),
+		IndexNextNs:    qpPerf.indexNextNs.Load(),
+
+		FetchNextCalls: qpPerf.fetchNextCalls.Load(),
+		FetchYields:    qpPerf.fetchYields.Load(),
+		FetchNextNs:    qpPerf.fetchNextNs.Load(),
+		FetchLookupNs:  qpPerf.fetchLookupNs.Load(),
+		FetchParseNs:   qpPerf.fetchParseNs.Load(),
+
+		FilterNextCalls: qpPerf.filterNextCalls.Load(),
+		FilterYields:    qpPerf.filterYields.Load(),
+		FilterNextNs:    qpPerf.filterNextNs.Load(),
+		FilterEvalNs:    qpPerf.filterEvalNs.Load(),
+	}
+}
