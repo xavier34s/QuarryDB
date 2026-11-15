@@ -135,3 +135,206 @@ func (q *aggQuery) materialize(ctx context.Context, cq *collQuery, rest aggregat
 		// this same transaction, so a failed apply leaves no empty shell.
 		target, terr := q.c.db.collection(wtx.Context(), targetName)
 		if terr != nil {
+			return terr
+		}
+		tc := target.(*collection)
+		// The target's write gate (collection.doWriteTxModifiedW): the
+		// operation running the target's modifier holds the document's
+		// pre-image and diffs the index keys against it, so a sink written
+		// under it would leave the index out of step with the document.
+		if terr = tc.writable(); terr != nil {
+			return terr
+		}
+		ts, terr := tc.resolve(&tx.ReadTx)
+		if terr != nil {
+			return terr
+		}
+		if isMerge {
+			if tc.primaryKey != "id" {
+				return fmt.Errorf("%w: collection %q's primary key is %q", errAggMergePrimaryKey, targetName, tc.primaryKey)
+			}
+			written, terr = applyMerge(tx, tc, ts, slab, offs, merge)
+		} else {
+			written, terr = applyOut(tx, tc, ts, slab, offs)
+		}
+		if terr != nil {
+			return terr
+		}
+		targetC = tc
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	// Same post-write maintenance hook as Insert/UpdateOne on the target.
+	targetC.maybeAutoCompactVectors(ctx)
+	return written, nil
+}
+
+// applyOut replaces tc's contents with the buffered documents: every existing
+// document is deleted and every result inserted through the regular item
+// write path, inside the caller's tx. Declared indexes are untouched as
+// objects and rebuilt entry-by-entry by the same maintenance the normal write
+// path runs. A duplicate id among the results fails with ErrDocExists; a
+// result without tc's primary key fails with ErrDocWithoutId (same contract
+// as Insert).
+func applyOut(tx *btree.WriteTx, tc *collection, ts *collSchema, slab []byte, offs []int) (written int, err error) {
+	buf := tc.db.syncPool.GetDocBuf()
+	defer tc.db.syncPool.ReleaseDocBuf(buf)
+
+	// Collect the current keys first — deleteItem mutates the tree under a
+	// live cursor otherwise.
+	var (
+		keySlab []byte
+		keyOffs []int
+	)
+	cursor := tx.NewCursor(ts.ns)
+	if err = cursor.First(); err != nil {
+		cursor.Close()
+		return 0, err
+	}
+	for cursor.Valid() {
+		key, kerr := cursor.Key()
+		if kerr != nil {
+			cursor.Close()
+			return 0, kerr
+		}
+		keySlab = append(keySlab, key...)
+		keyOffs = append(keyOffs, len(keySlab))
+		if err = cursor.Next(); err != nil {
+			cursor.Close()
+			return 0, err
+		}
+	}
+	cursor.Close()
+
+	start := 0
+	for _, end := range keyOffs {
+		if err = tc.deleteItem(tx, ts, buf, keySlab[start:end]); err != nil {
+			return 0, err
+		}
+		start = end
+	}
+
+	start = 0
+	for _, end := range offs {
+		buf.Arena.Reset()
+		doc, perr := buf.Parser.ParseOwned(slab[start:end])
+		if perr != nil {
+			return written, perr
+		}
+		it, ierr := tc.newItem(doc)
+		if ierr != nil {
+			return written, ierr
+		}
+		if err = tc.insertItem(tx, ts, buf, it); err != nil {
+			return written, err
+		}
+		written++
+		start = end
+	}
+	return written, nil
+}
+
+// applyMerge upserts the buffered documents into tc by primary key, inside
+// the caller's tx. Matched/not-matched routing follows spec; a "fail" mode
+// returns an error naming the offending id, aborting the whole tx.
+func applyMerge(tx *btree.WriteTx, tc *collection, ts *collSchema, slab []byte, offs []int, spec aggregate.MergeSpec) (written int, err error) {
+	buf := tc.db.syncPool.GetDocBuf() // result-doc parse + insert scratch
+	defer tc.db.syncPool.ReleaseDocBuf(buf)
+	bufPrev := tc.db.syncPool.GetDocBuf() // existing-doc load
+	defer tc.db.syncPool.ReleaseDocBuf(bufPrev)
+	bufMerged := tc.db.syncPool.GetDocBuf() // merged-doc copy
+	defer tc.db.syncPool.ReleaseDocBuf(bufMerged)
+
+	start := 0
+	for _, end := range offs {
+		doc, perr := buf.Parser.ParseOwned(slab[start:end])
+		if perr != nil {
+			return written, perr
+		}
+		start = end
+		it, ierr := tc.newItem(doc) // pk presence + array-pk validation
+		if ierr != nil {
+			return written, ierr
+		}
+		buf.SmallBuf = tc.appendId(buf.SmallBuf[:0], doc)
+		_, gerr := tx.Get(ts.ns, buf.SmallBuf)
+		if gerr != nil && !errors.Is(gerr, btree.ErrKeyNotFound) {
+			return written, gerr
+		}
+		if gerr == nil { // matched
+			switch spec.WhenMatched {
+			case aggregate.MergeMatchedKeepExisting:
+			case aggregate.MergeMatchedFail:
+				return written, fmt.Errorf("%w: id %s", ErrMergeMatched, doc.Get(tc.primaryKey))
+			case aggregate.MergeMatchedReplace:
+				modified, uerr := tc.update(tx, ts, it, item{})
+				if uerr != nil {
+					return written, uerr
+				}
+				if modified {
+					written++
+				}
+			case aggregate.MergeMatchedMerge:
+				prevIt, lerr := tc.loadById(tx, ts, bufPrev, buf.SmallBuf)
+				if lerr != nil {
+					return written, lerr
+				}
+				// Shallow merge (Mongo whenMatched "merge"): copy the
+				// existing document, then overlay the result's top-level
+				// fields; fields the result lacks keep their existing values.
+				// prevIt stays untouched — update derives the old index
+				// entries from it.
+				mergedIt := copyItem(bufMerged, prevIt)
+				resObj, oerr := doc.Object()
+				if oerr != nil {
+					return written, oerr
+				}
+				resObj.Visit(func(key []byte, val *anyenc.Value) {
+					mergedIt.val.Set(string(key), val)
+				})
+				if _, err = tc.update(tx, ts, mergedIt, prevIt); err != nil {
+					return written, err
+				}
+				written++
+			}
+		} else { // not matched
+			switch spec.WhenNotMatched {
+			case aggregate.MergeNotMatchedDiscard:
+			case aggregate.MergeNotMatchedFail:
+				return written, fmt.Errorf("%w: id %s", ErrMergeNotMatched, doc.Get(tc.primaryKey))
+			case aggregate.MergeNotMatchedInsert:
+				if err = tc.insertItem(tx, ts, buf, it); err != nil {
+					return written, err
+				}
+				written++
+			}
+		}
+	}
+	return written, nil
+}
+
+// sinkIterator is the empty cursor a $merge/$out pipeline returns from Iter:
+// the write already executed inside Iter itself.
+type sinkIterator struct {
+	closed bool
+}
+
+func (it *sinkIterator) Next() bool { return false }
+
+func (it *sinkIterator) Doc() (Doc, error) { return nil, ErrDocNotFound }
+
+func (it *sinkIterator) Distance() float32 { return 0 }
+
+func (it *sinkIterator) Score() float64 { return 0 }
+
+func (it *sinkIterator) Err() error { return nil }
+
+func (it *sinkIterator) Close() error {
+	if it.closed {
+		return ErrIterClosed
+	}
+	it.closed = true
+	return nil
+}
