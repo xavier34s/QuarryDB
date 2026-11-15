@@ -77,3 +77,130 @@ func TestFilterOkRawParity(t *testing.T) {
 				decoded, derr := buf.Parser.DecodedDoc(doc)
 				if derr != nil {
 					t.Fatalf("decode doc %s: %v", docJSON, derr)
+				}
+				got, handled := rf.OkRaw(decoded, buf)
+				if handled && got != want {
+					t.Errorf("parity broken (%s): doc=%s cond=%v OkRaw=%v Ok=%v", enc, docJSON, cond, got, want)
+				}
+				sp.ReleaseDocBuf(buf)
+			}
+		}
+	}
+}
+
+// TestFilterOkRawLazyCoverage pins which filter shapes are expected to be
+// handled lazily, so a refactor silently degrading the fast path to
+// full-parse fallback fails a test instead of only a benchmark.
+func TestFilterOkRawLazyCoverage(t *testing.T) {
+	doc := `{"a":50,"b":25,"addr":{"city":"berlin"},"tags":["x"]}`
+	sp := syncpool.NewSyncPool(0)
+
+	cases := []struct {
+		cond    any
+		handled bool
+	}{
+		{`{"a":50}`, true},
+		{`{"a":{"$gt":10},"b":{"$lt":30}}`, true},
+		{`{"addr.city":"berlin"}`, true},
+		{`{"$or":[{"a":1},{"b":25}]}`, true},
+		{`{"$nor":[{"a":1},{"b":1}]}`, true},
+		{`{"a":{"$not":{"$eq":1}}}`, true},
+		{`{"tags":"x"}`, true},     // array as terminal value stays lazy
+		{`{"tags.0":"x"}`, false},  // array as path container falls back
+	}
+
+	v, err := anyenc.ParseJson(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := v.MarshalTo(nil)
+
+	for _, tc := range cases {
+		f := MustParseCondition(tc.cond)
+		rf, isRaw := f.(RawFilter)
+		if !isRaw {
+			t.Fatalf("cond %v: filter %T does not implement RawFilter", tc.cond, f)
+		}
+		buf := sp.GetDocBuf()
+		_, handled := rf.OkRaw(raw, buf)
+		if handled != tc.handled {
+			t.Errorf("cond %v: handled=%v, want %v", tc.cond, handled, tc.handled)
+		}
+		sp.ReleaseDocBuf(buf)
+	}
+}
+
+var _ = fmt.Sprintf // keep fmt for debug edits
+
+// TestSortAppendKeyRawParity asserts the RawSort contract: whenever
+// AppendKeyRaw reports handled=true, the appended key bytes must equal
+// AppendKey on the parsed document — across asc/desc fields, dotted paths,
+// missing fields, arrays (as values and as blocking path containers), and
+// compressed roots.
+func TestSortAppendKeyRawParity(t *testing.T) {
+	docs := []string{
+		`{"id":1,"a":50,"name":"alice","addr":{"city":"berlin"},"tags":["x","y"]}`,
+		`{"id":2,"a":-3.5,"name":"","addr":{"city":null}}`,
+		`{"id":3,"a":"str","nested":{"deep":{"deeper":7}}}`,
+		`{"id":4,"tags":[{"k":1}],"a":true}`,
+		`{"id":5}`,
+		// leaf arrays: the min/max-element sort key must be byte-identical on
+		// both paths — plain, empty, nested, mixed types, array of objects.
+		`{"id":6,"a":[5,1],"tags":[]}`,
+		`{"id":7,"a":[[9],3,"s"],"tags":[[2,1],[0]]}`,
+		`{"id":8,"a":[{"k":2},{"k":1}]}`,
+	}
+	sortSpecs := [][]any{
+		{"a"},
+		{"-a"},
+		{"name", "-a"},
+		{"addr.city"},
+		{"-nested.deep.deeper", "id"},
+		{"missing.field"},
+		{"tags.0"},   // array container on path: must fall back (handled=false)
+		{"tags.k"},   // array of objects on path
+		{"tags"},     // leaf array as the sort value
+		{"-tags"},
+		{"a", "-tags"},
+	}
+
+	parser := &anyenc.Parser{}
+	sp := syncpool.NewSyncPool(0)
+
+	for _, docJSON := range docs {
+		v, err := anyenc.ParseJson(docJSON)
+		if err != nil {
+			t.Fatal(err)
+		}
+		plain := v.MarshalTo(nil)
+		compressed, _ := v.MarshalCompressed(nil, nil)
+		for _, spec := range sortSpecs {
+			s := MustParseSort(spec...)
+			rs, isRaw := s.(RawSort)
+			if !isRaw {
+				t.Fatalf("sort %v: %T does not implement RawSort", spec, s)
+			}
+			for enc, doc := range map[string][]byte{"plain": plain, "compressed": compressed} {
+				buf := sp.GetDocBuf()
+				parsed, perr := parser.ParseOwned(plain)
+				if perr != nil {
+					t.Fatal(perr)
+				}
+				want := s.AppendKey(nil, parsed)
+
+				decoded, derr := buf.Parser.DecodedDoc(doc)
+				if derr != nil {
+					t.Fatal(derr)
+				}
+				got, handled := rs.AppendKeyRaw(nil, decoded, buf)
+				if handled && !bytes.Equal(got, want) {
+					t.Errorf("parity broken (%s): doc=%s sort=%v raw=%x parsed=%x", enc, docJSON, spec, got, want)
+				}
+				if !handled && len(got) != 0 {
+					t.Errorf("unhandled must truncate (%s): doc=%s sort=%v leftover=%x", enc, docJSON, spec, got)
+				}
+				sp.ReleaseDocBuf(buf)
+			}
+		}
+	}
+}
