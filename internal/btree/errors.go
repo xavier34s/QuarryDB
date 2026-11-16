@@ -56,3 +56,52 @@ var (
 
 	// ErrWALCorrupt indicates the WAL file is corrupted.
 	ErrWALCorrupt = errors.New("btree: WAL is corrupt")
+
+	// ErrWALVersion indicates the WAL was written by an incompatible (newer)
+	// quarrydb version. Unlike ErrWALCorrupt it must never trigger
+	// recovery's start-fresh truncation: the WAL holds committed
+	// transactions this binary cannot read, and destroying it would lose
+	// them. Open fails instead; upgrade the binary to proceed.
+	ErrWALVersion = errors.New("btree: incompatible WAL version")
+
+	// ErrOldFormat indicates the database was created with an older schema format
+	// that is no longer supported. The database must be recreated.
+	ErrOldFormat = errors.New("btree: unsupported old schema format (requires version 5+)")
+
+	// ErrBusySnapshot indicates another connection committed since this
+	// transaction's snapshot was taken, so proceeding would violate
+	// snapshot isolation. Equivalent to SQLite's SQLITE_BUSY_SNAPSHOT
+	// (wal.c:3714). Surfaced to the caller after a short bounded in-line
+	// retry (see db.go busySnapshotInnerRetries) and a BusyHandler backoff
+	// pass. Callers should retry the whole transaction (BeginWrite → ... →
+	// Commit), optionally with their own backoff.
+	ErrBusySnapshot = errors.New("btree: busy snapshot")
+
+	// ErrBusyRecovery indicates another connection is currently executing
+	// WAL recovery (walIndexRecover). Equivalent to SQLite's
+	// SQLITE_BUSY_RECOVERY (wal.c:3063-3090). Callers should back off
+	// before retrying — recovery can take seconds on a large WAL and
+	// tight-spinning just burns CPU and amplifies lock contention.
+	ErrBusyRecovery = errors.New("btree: busy recovery")
+
+	// ErrProtocol indicates the WAL retry protocol was exhausted.
+	ErrProtocol = errors.New("btree: WAL protocol retry limit exhausted")
+
+	// ErrDatabaseOpen indicates the database file is already open in this process.
+	ErrDatabaseOpen = errors.New("btree: database already open in this process")
+
+	// ErrInProcessLocked indicates the database file is held by a DIFFERENT
+	// process. In-process mode uses heap-backed (process-local) WAL-index shared
+	// memory, so it is single-process only; on open it takes an exclusive
+	// whole-file lock and reports this error if another process already holds it.
+	ErrInProcessLocked = errors.New("btree: database is open by another process (in-process mode is single-process only)")
+
+	// ErrPageSlabNotInitialized indicates UsePageSlab was set but the global
+	// page slab was not initialized via ConfigPageCache.
+	ErrPageSlabNotInitialized = errors.New("btree: page slab not initialized (call ConfigPageCache first)")
+
+	// ErrPageBufferPoolSizeMismatch indicates a database was opened with a page
+	// size that differs from the page buffer pool's initialized size. All
+	// databases in a process must use the same page size.
+	ErrPageBufferPoolSizeMismatch = errors.New("btree: page buffer pool already initialized with a different page size")
+)
