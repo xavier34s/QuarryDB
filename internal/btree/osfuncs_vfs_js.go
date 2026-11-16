@@ -21,3 +21,14 @@ import "os"
 func init() {
 	defaultOpenFile = func(name string, _ int, _ os.FileMode) (File, error) {
 		panic("btree: SetVFS not called — quarrydb on wasm requires a VFS backend (path=" + name + ")")
+	}
+	defaultRemove = func(name string) error {
+		panic("btree: SetVFS not called — quarrydb on wasm requires a VFS backend (path=" + name + ")")
+	}
+	defaultFdatasync = func(File) error {
+		panic("btree: SetVFS not called — quarrydb on wasm requires a VFS backend")
+	}
+	osOpenFile = defaultOpenFile
+	osRemove = defaultRemove
+	fdatasync = defaultFdatasync
+}
