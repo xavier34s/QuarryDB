@@ -49,3 +49,123 @@ type FtsQuerySpec struct {
 	Probe FtsProbeFunc
 	// StatsFn fills Stats on the plan's read tx (called once by the query
 	// compiler); a failure leaves Stats zero (Valid == false) and the plan
+	// degrades to driver-only rather than erroring.
+	StatsFn FtsStatsFunc
+	// Stats feed the driver/probe cost comparison (see FtsPlanStats.Valid).
+	Stats FtsPlanStats
+	// IndexName is the driving full-text index, reported by Explain.
+	IndexName string
+	// Ordered is true when Search streams candidates already sorted by score
+	// descending (always the case for BM25). The planner can then skip the
+	// SortIter for the default relevance order and stream straight to LimitIter;
+	// an explicit sort on a real field still inserts a SortIter.
+	Ordered bool
+	// NeedScores is true when the per-document score sidecar must be kept for
+	// the public iterator's Score(). Count/Update/Delete plans never read
+	// scores, so they skip the sidecar entirely.
+	NeedScores bool
+}
+
+// FtsIter is the source iterator for a full-text query. On first Next it runs
+// the search, then streams candidates: for each it fetches+parses the document,
+// injects the _score virtual field, and records the score in Plan.Scores (so a
+// post-sort re-fetch and the public Score() still work). Mirrors VectorIter.
+// Because candidates stream lazily, a Limit-cut relevance query only ever pays
+// materialization cost for the candidates it consumes.
+type FtsIter struct {
+	Spec *FtsQuerySpec
+	Data *CursorSource
+	Buf  *syncpool.DocBuffer
+	Plan *Plan
+
+	// IDBounds, when set, gate each candidate's docId against the query's
+	// primary-key bounds BEFORE the document fetch: a candidate outside the
+	// bounds costs a byte comparison instead of a page read (+ parse). The
+	// bounds over-approximate the pk predicate by contract and the residual
+	// FilterIter still decides every row, so the gate only removes work.
+	IDBounds query.Bounds
+
+	arena    anyenc.Arena
+	stream   FtsCandidateStream
+	inited   bool
+	idSorted bool
+}
+
+func (it *FtsIter) Next() (key []byte, docId []byte, multiKey bool, err error) {
+	if !it.inited {
+		it.inited = true
+		it.stream, err = it.Spec.Search(it.Data.Tx)
+		if err != nil {
+			return nil, nil, false, err
+		}
+		if it.stream != nil && it.Plan != nil && it.Plan.Scores == nil && it.Spec.NeedScores {
+			it.Plan.Scores = &FloatSidecar{}
+		}
+		// One canonical-form check enables the binary-search gate; a
+		// non-canonical set (never produced by IndexBounds, but the contract
+		// is the caller's) falls back to the linear Contains.
+		it.idSorted = it.IDBounds.SortedDisjoint()
+	}
+	if it.stream == nil {
+		return nil, nil, false, nil
+	}
+
+	for {
+		cDocId, score, ok, serr := it.stream.Next()
+		if serr != nil {
+			return nil, nil, false, serr
+		}
+		if !ok {
+			return nil, nil, false, nil
+		}
+
+		// Primary-key gate: reject out-of-bounds candidates before the fetch.
+		if len(it.IDBounds) > 0 {
+			if it.idSorted {
+				if !it.IDBounds.ContainsSorted(cDocId) {
+					continue
+				}
+			} else if !it.IDBounds.Contains(cDocId) {
+				continue
+			}
+		}
+
+		it.Buf.DocBuf, err = it.Data.AppendValue(cDocId, it.Buf.DocBuf[:0])
+		if err != nil {
+			if err == btree.ErrKeyNotFound {
+				continue // doc gone since the search snapshot — skip
+			}
+			return nil, nil, false, err
+		}
+		doc, perr := it.Buf.Parser.ParseOwned(it.Buf.DocBuf)
+		if perr != nil {
+			return nil, nil, false, perr
+		}
+		if it.Plan != nil {
+			if it.Plan.Scores != nil {
+				it.Plan.Scores.Set(cDocId, score)
+			}
+			injectScore(&it.arena, doc, score)
+			it.Plan.DocParsed = doc
+		}
+		return cDocId, cDocId, false, nil
+	}
+}
+
+// injectScore sets the _score virtual field on the in-flight document. The arena
+// is reset each call: the previous candidate's doc has already been consumed
+// downstream by the time the next candidate is read (SortIter copies its sort
+// key out; FilterIter evaluates synchronously).
+func injectScore(arena *anyenc.Arena, doc *anyenc.Value, score float64) {
+	arena.Reset()
+	doc.Set(ScoreField, arena.NewNumberFloat64(score))
+}
+
+func (it *FtsIter) Close() {
+	if it.stream != nil {
+		it.stream.Close()
+		it.stream = nil
+	}
+}
+
+func (it *FtsIter) String() string { return "FtsSearch" }
