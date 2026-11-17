@@ -65,3 +65,14 @@ func BenchmarkObjectID_Hex(b *testing.B) {
 		sinkHex = id.Hex()
 	}
 }
+
+func BenchmarkObjectID_FromHex(b *testing.B) {
+	h := NewObjectID().Hex()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		sinkOID, _ = ObjectIDFromHex(h)
+	}
+}
+
+var sinkHex string
