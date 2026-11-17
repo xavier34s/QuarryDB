@@ -393,3 +393,1293 @@ func (e *Comp) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
 			startEdge:    true,
 		})
 	case CompOpLte:
+		return bs.Append(Bound{
+			Start:        tagBound[bracket(ev[0])],
+			StartInclude: true,
+			End:          ev,
+			EndInclude:   true,
+			startEdge:    true,
+		})
+	case CompOpNe:
+		return bs.Append(Bound{
+			End: ev,
+		}).Append(Bound{
+			Start: ev,
+		})
+	default:
+		panic(fmt.Errorf("unexpected comp op: %v", e.CompOp))
+	}
+}
+
+// comp compares an encoded probe against EqValue. Ordering ops are bracketed
+// here too (the marshal fallbacks, whole-array probes and the nil probe all
+// arrive through comp), so a same-bracket probe is the only one that reaches
+// bytes.Compare.
+func (e *Comp) comp(b []byte) bool {
+	if e.isOrderingOp() && !e.sameBracket(b) {
+		return false
+	}
+	return e.compResult(bytes.Compare(e.EqValue, b))
+}
+
+// compResult maps a bytes.Compare(EqValue, probe) result to the operator's verdict.
+func (e *Comp) compResult(comp int) bool {
+	switch e.CompOp {
+	case CompOpEq:
+		return comp == 0
+	case CompOpGt:
+		return comp < 0
+	case CompOpGte:
+		return comp <= 0
+	case CompOpLt:
+		return comp > 0
+	case CompOpLte:
+		return comp >= 0
+	case CompOpNe:
+		return comp != 0
+	default:
+		panic(fmt.Errorf("unexpected comp op: %v", e.CompOp))
+	}
+}
+
+func (e *Comp) String() string {
+	var op string
+	switch e.CompOp {
+	case CompOpEq:
+		op = opName(opEq)
+	case CompOpGt:
+		op = opName(opGt)
+	case CompOpGte:
+		op = opName(opGte)
+	case CompOpLt:
+		op = opName(opLt)
+	case CompOpLte:
+		op = opName(opLte)
+	case CompOpNe:
+		op = opName(opNe)
+	}
+	a := &fastjson.Arena{}
+	p := parserPool.Get()
+	defer parserPool.Put(p)
+	av, _ := p.Parse(e.EqValue)
+	val := av.FastJson(a)
+	return fmt.Sprintf(`{"%s": %s}`, op, val.String())
+}
+
+type Key struct {
+	Path []string
+	Filter
+}
+
+// Ok resolves the path to its leaf set. A path that crosses no array of
+// objects has one leaf (anyenc.Value.GetLeaf) and is evaluated by Ok exactly
+// as a Get result is; otherwise the leaves go through LeafFilter semantics.
+//
+// buf.Leaves is a stack: this frame's leaves live above base and are cut
+// back on return, so a Key nested in the inner filter ($elemMatch) appends
+// its own leaves above ours without disturbing the slice we iterate. The
+// frame is cleared before the cut so a pooled buffer does not pin the
+// document's values.
+func (e Key) Ok(v *anyenc.Value, buf *syncpool.DocBuffer) bool {
+	if leaf, single := v.GetLeaf(e.Path...); single {
+		return e.Filter.Ok(leaf, buf)
+	}
+	if buf == nil {
+		// No per-query scratch (hand-built callers, $pull conditions): a pooled
+		// leaf slice keeps this path alloc-free too.
+		lb := leafBufPool.Get().(*leafBuf)
+		lb.leaves = v.AppendLeaves(lb.leaves[:0], e.Path...)
+		ok := okLeafSet(e.Filter, lb.leaves, nil)
+		clear(lb.leaves)
+		leafBufPool.Put(lb)
+		return ok
+	}
+	base := len(buf.Leaves)
+	buf.Leaves = v.AppendLeaves(buf.Leaves, e.Path...)
+	ok := okLeafSet(e.Filter, buf.Leaves[base:], buf)
+	clear(buf.Leaves[base:])
+	buf.Leaves = buf.Leaves[:base]
+	return ok
+}
+
+func okLeafSet(f Filter, leaves []anyenc.Leaf, buf *syncpool.DocBuffer) bool {
+	if len(leaves) == 1 {
+		return okLeaf(f, leaves[0], buf)
+	}
+	return okLeaves(f, leaves, buf)
+}
+
+// PathIs reports whether the key's path names fieldName (segments joined by
+// dots), without building the joined string.
+func (e Key) PathIs(fieldName string) bool {
+	off := 0
+	for i, seg := range e.Path {
+		if i > 0 {
+			if off >= len(fieldName) || fieldName[off] != '.' {
+				return false
+			}
+			off++
+		}
+		if len(fieldName)-off < len(seg) || fieldName[off:off+len(seg)] != seg {
+			return false
+		}
+		off += len(seg)
+	}
+	return off == len(fieldName)
+}
+
+// IndexBounds delegates to the inner filter on this path's own field. An
+// object-form $elemMatch additionally constrains the fields BELOW the path:
+// {"a":{"$elemMatch":{"b":{"$gt":1}}}} bounds "a.b" exactly as
+// {"a.b":{"$gt":1}} would (elemMatchSubField).
+func (e Key) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
+	if strings.Join(e.Path, ".") == fieldName {
+		return e.Filter.IndexBounds(fieldName, bs)
+	}
+	if cond, sub, ok := e.elemMatchSubField(fieldName); ok {
+		return cond.IndexBounds(sub, bs)
+	}
+	return bs
+}
+
+func (e Key) String() string {
+	return fmt.Sprintf(`{"%s": %s}`, strings.Join(e.Path, "."), e.Filter.String())
+}
+
+type And []Filter
+
+func (e And) Ok(v *anyenc.Value, buf *syncpool.DocBuffer) bool {
+	for _, f := range e {
+		if !f.Ok(v, buf) {
+			return false
+		}
+	}
+	return true
+}
+
+// IndexBounds returns a SOUND OVER-APPROXIMATION of the index bounds for this
+// conjunction: the bounds of the first conjunct that constrains fieldName. The
+// result must be a SUPERSET of the matching set so the index seek (and Iter)
+// never miss a doc. Which conjunct seeds a seek is the planner's choice:
+// ConjunctBounds enumerates every conjunct's own bounds for it to rate
+// against the index statistics; this pick is the default it starts from.
+//
+// Intersecting conjunct bounds is UNSOUND for
+// ARRAY/multi-key fields: array filter semantics match each conjunct against
+// the whole array independently, so a doc matches {$gte:2,$lte:3} when one
+// element is >=2 and a DIFFERENT element is <=3 — it need not have any element
+// in [2,3]. Narrowing the seek to the intersection drops such docs from both
+// Count and Iter (and a FilterIter cannot re-add what the seek skipped). The
+// over-approximation here is correct for scalar AND array fields because every
+// matching doc has an element satisfying the first conjunct, hence in its
+// bounds; a FilterIter re-checks the full conjunction.
+//
+// The CountOnly fast path skips that FilterIter, so it would over-count when
+// these over-approx bounds are a strict superset of the matches. It is gated
+// separately: indexCoversFilter rejects a covered field carrying more than one
+// predicate, so the fast path is only taken when bounds exactly equal the
+// matches (a single In/Eq/range per field).
+//
+// Consumers that can prove fan-out entries are absent (pk namespace, indexes
+// with a scalar-proven multikey flag) — or that only ESTIMATE — get the
+// intersected variant from TightIndexBounds (query/tight_bounds.go); this
+// method's contract stays over-approximating regardless.
+func (e And) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
+	for _, f := range e {
+		if bounds = f.IndexBounds(fieldName, bs); len(bounds) != len(bs) {
+			return
+		}
+	}
+	return bs
+}
+
+func (e And) String() string {
+	var subS []string
+	for _, f := range e {
+		if f != nil {
+			subS = append(subS, f.String())
+		}
+	}
+	return fmt.Sprintf(`{"$and":[%s]}`, strings.Join(subS, ", "))
+}
+
+type In struct {
+	// Values is the membership set, keyed by anyenc-marshaled value. A
+	// built filter is immutable: once handed to a query it may be used by
+	// many queries concurrently, so Values must not be mutated (IndexBounds
+	// and Ok read it and the pre-sorted view without synchronization).
+	// Build In via NewInValue.
+	Values map[string]struct{}
+
+	// sorted holds the marshaled values in ascending byte order (== anyenc
+	// value order == btree key order), built once by NewInValue. IndexBounds
+	// emits bounds in this order so the executor walks the btree
+	// monotonically (hot interior pages, leaves touched in sequence) and the
+	// per-call sort+merge is skipped — unique point bounds are already
+	// disjoint. nil for a hand-constructed In, which falls back to sorting.
+	sorted []string
+
+	// numBits holds the numeric members as their encoded uint64 forms (see
+	// encodeFloatBits), ascending. Number probes binary-search here instead
+	// of marshaling + hashing into Values. Authoritative only when sorted is
+	// non-nil (built by NewInValue); a hand-constructed In takes the map path.
+	numBits []uint64
+}
+
+func NewInValue(values ...*anyenc.Value) In {
+	inValues := make(map[string]struct{}, len(values))
+	// All values are marshaled into one grow-only arena and the map keys are
+	// unsafe.Strings over their arena spans — no per-element key allocation.
+	// This is safe because the arena bytes are written once and never
+	// mutated: when append grows the arena, keys created earlier keep the
+	// previous backing array alive with their bytes intact.
+	var arena []byte
+	var numBits []uint64
+	sorted := make([]string, 0, len(values))
+	for _, v := range values {
+		start := len(arena)
+		arena = v.MarshalTo(arena)
+		span := arena[start:]
+		key := unsafe.String(unsafe.SliceData(span), len(span))
+		if _, dup := inValues[key]; dup {
+			arena = arena[:start] // duplicate input value — reuse the span
+			continue
+		}
+		inValues[key] = struct{}{}
+		sorted = append(sorted, key)
+		if len(span) == 1+8 && span[0] == byte(anyenc.TypeNumber) {
+			if numBits == nil {
+				numBits = make([]uint64, 0, len(values))
+			}
+			numBits = append(numBits, binary.BigEndian.Uint64(span[1:]))
+		}
+	}
+	slices.Sort(sorted)
+	slices.Sort(numBits)
+	return In{
+		Values:  inValues,
+		sorted:  sorted,
+		numBits: numBits,
+	}
+}
+
+func (e In) Ok(v *anyenc.Value, docBuf *syncpool.DocBuffer) bool {
+	if v == nil {
+		// $in is an OR of equalities and {"$eq":null} matches a MISSING field
+		// (Comp.Ok probes encodedNull for a nil value), so a null member must
+		// match here too — otherwise {"$in":[null]} disagrees with {"$eq":null},
+		// and Iter drops missing-field docs that IndexBounds' null point bound
+		// (a missing field is indexed under TypeNull) lets Count include.
+		_, ok := e.Values[string(encodedNull)]
+		return ok
+	}
+	if docBuf == nil {
+		docBuf = &syncpool.DocBuffer{}
+	}
+	if v.Type() == anyenc.TypeArray {
+		// Whole-array membership first: $in is an OR of equalities, and the
+		// $eq path (Comp.Ok) matches a whole array before falling back to its
+		// elements. An empty array can ONLY match this way (it has no
+		// elements), and whole arrays are indexed alongside their elements,
+		// so IndexBounds/Count already include these matches — without this
+		// probe Iter disagreed with Count for $in sets containing an array.
+		if e.containsValue(v, docBuf) {
+			return true
+		}
+		arr, _ := v.Array()
+		for _, item := range arr {
+			if e.containsValue(item, docBuf) {
+				return true
+			}
+		}
+		return false
+	}
+	return e.containsValue(v, docBuf)
+}
+
+// containsValue reports membership of one non-array value. Number probes skip
+// the marshal + map hash via a binary search over numBits when the In was
+// built by NewInValue (sorted non-nil ⇒ numBits is authoritative).
+func (e In) containsValue(v *anyenc.Value, docBuf *syncpool.DocBuffer) bool {
+	if e.sorted != nil && v.Type() == anyenc.TypeNumber {
+		f, _ := v.Float64()
+		_, found := slices.BinarySearch(e.numBits, encodeFloatBits(f))
+		return found
+	}
+	// Store the grown buffer back so the marshal is alloc-free from the
+	// second document on (Comp.Ok does the same).
+	docBuf.SmallBuf = v.MarshalTo(docBuf.SmallBuf[:0])
+	_, ok := e.Values[string(docBuf.SmallBuf)]
+	return ok
+}
+
+func (e In) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
+	if len(e.Values) >= orExpressionLimit {
+		return bs
+	}
+	// Fast path: no incoming bounds and the pre-sorted key list is intact.
+	// The unique point bounds are emitted ascending and are pairwise
+	// disjoint, so the result is already in SortAndMerge's canonical form —
+	// and the executor gets a monotonic btree access pattern for free.
+	if len(bs) == 0 && len(e.sorted) == len(e.Values) {
+		result := make(Bounds, 0, len(e.sorted))
+		for _, val := range e.sorted {
+			b := inBoundBytes(val)
+			result = append(result, Bound{
+				Start:        b,
+				End:          b,
+				StartInclude: true,
+				EndInclude:   true,
+			})
+		}
+		return result
+	}
+	result := make(Bounds, len(bs), len(bs)+len(e.Values))
+	copy(result, bs)
+	for val := range e.Values {
+		b := inBoundBytes(val)
+		result = append(result, Bound{
+			Start:        b,
+			End:          b,
+			StartInclude: true,
+			EndInclude:   true,
+		})
+	}
+	return result.SortAndMerge()
+}
+
+// inBoundBytes aliases a map key string's bytes for use as a read-only bound.
+// Bound bytes are never written in place downstream, and unsafe.Slice yields
+// cap == len, so even the planner's bound-extension appends are forced to
+// reallocate rather than scribble over the string.
+func inBoundBytes(val string) []byte {
+	return unsafe.Slice(unsafe.StringData(val), len(val))
+}
+
+func (e In) String() string {
+	subS := make([]string, len(e.Values))
+	i := 0
+	a := &fastjson.Arena{}
+	p := parserPool.Get()
+	defer parserPool.Put(p)
+	for k := range e.Values {
+		v, _ := p.Parse([]byte(k))
+		subS[i] = v.FastJson(a).String()
+		i++
+	}
+	return fmt.Sprintf(`{"$in":[%s]}`, strings.Join(subS, ", "))
+}
+
+type Or []Filter
+
+func (e Or) Ok(v *anyenc.Value, buf *syncpool.DocBuffer) bool {
+	for _, f := range e {
+		if f.Ok(v, buf) {
+			return true
+		}
+	}
+	return false
+}
+
+// IndexBounds is the union of the branches' bounds. Every branch must
+// constrain fieldName, or the disjunction cannot narrow at all and bs is
+// returned unchanged. Each branch is asked on its own (against nil): judging a
+// branch by whether it grew the accumulated list misreads a range that merges
+// into a sibling's — {"$or":[{"a":{"$lt":5}},{"a":{"$lt":7}}]} — as "no
+// bounds", which dropped the index for the whole $or.
+func (e Or) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
+	if len(e) > orExpressionLimit {
+		return bs
+	}
+	result := make(Bounds, len(bs), len(bs)+len(e))
+	copy(result, bs)
+	for _, f := range e {
+		sub := f.IndexBounds(fieldName, nil)
+		if len(sub) == 0 {
+			return bs // branch has no bounds on this field → can't narrow
+		}
+		result = append(result, sub...)
+	}
+	return result.SortAndMerge()
+}
+
+func (e Or) String() string {
+	var subS []string
+	for _, f := range e {
+		subS = append(subS, f.String())
+	}
+	return fmt.Sprintf(`{"$or":[%s]}`, strings.Join(subS, ", "))
+}
+
+type Nor []Filter
+
+func (e Nor) Ok(v *anyenc.Value, buf *syncpool.DocBuffer) bool {
+	for _, f := range e {
+		if f.Ok(v, buf) {
+			return false
+		}
+	}
+	return true
+}
+
+func (e Nor) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
+	return bs
+}
+
+func (e Nor) String() string {
+	var subS []string
+	for _, f := range e {
+		subS = append(subS, f.String())
+	}
+	return fmt.Sprintf(`{"$nor":[%s]}`, strings.Join(subS, ", "))
+}
+
+type Not struct {
+	Filter
+}
+
+func (e Not) Ok(v *anyenc.Value, buf *syncpool.DocBuffer) bool {
+	return !e.Filter.Ok(v, buf)
+}
+
+func (e Not) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
+	return bs
+}
+
+func (e Not) String() string {
+	return fmt.Sprintf(`{"$not": %s}`, e.Filter.String())
+}
+
+type All struct{}
+
+func (a All) Ok(_ *anyenc.Value, buf *syncpool.DocBuffer) bool {
+	return true
+}
+
+func (a All) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
+	return bs
+}
+
+func (a All) String() string {
+	return "null"
+}
+
+// Text is the {"$text":{"$search":"..."}} full-text predicate. Matching and
+// ranking are performed by the full-text index (the query is driven by an FTS
+// scan), so as a residual predicate Ok always passes: any document the FTS scan
+// yields has already matched. It contributes no index bounds.
+//
+// CAUTION: this makes Text meaningful only inside an FTS-driven query. Used
+// standalone — calling Ok directly to post-filter documents, as
+// subscription-style consumers of this package do — a $text condition silently
+// matches EVERY document; Ok never evaluates the search text. Placement rules
+// ($text only at the top level or inside $and, at most one per query) are also
+// enforced by the executor, not here. See docs/fts/DESIGN.md.
+type Text struct {
+	// Search is the raw $search string, preserved verbatim for String() and as
+	// the fallback source when Clauses is nil (a directly-constructed Text).
+	Search string
+	// DefaultAnd is set by {"$defaultOperator":"and"}: bare (should) terms then
+	// become required (AND) rather than the default OR.
+	DefaultAnd bool
+	// Clauses are the parsed clauses of the whole $text predicate: the should
+	// clauses from $search (plain terms, phrases, prefixes, phrase-prefixes,
+	// each optionally anchored) plus the required and excluded clauses from the
+	// $require / $exclude sub-fields. Populated by
+	// ParseCondition; a Text built directly with only Search set has nil Clauses
+	// and the executor re-parses Search on demand (yielding should clauses only).
+	Clauses []TextClause
+	// Fields is the {"$fields":[...]} scope: the indexed fields the clauses
+	// match in. Empty means every field of the index. A posting outside the
+	// scope neither matches nor scores; phrase adjacency and the ^ anchor are
+	// evaluated on the in-scope positions only. Names must be index fields —
+	// the executor rejects unknown ones.
+	Fields []string
+}
+
+// TextOp classifies a $text clause's boolean role within the query.
+type TextOp uint8
+
+const (
+	// TextShould is a default clause: OR'd with the other should-clauses, unless
+	// the query sets DefaultAnd, in which case it is required.
+	TextShould TextOp = iota
+	// TextMust is a $require entry: always required (AND), regardless of
+	// DefaultAnd.
+	TextMust
+	// TextMustNot is an $exclude entry: documents containing it are excluded.
+	TextMustNot
+)
+
+// TextClause is one parsed unit of a $text $search string: a single term, a
+// quoted phrase, a prefix term or a phrase-prefix, optionally anchored, together
+// with its boolean role. The raw text is NOT analyzed here — the query package
+// stays free of the fts analyzer; the FTS executor analyzes each clause with the
+// index's own pipeline.
+type TextClause struct {
+	// Raw is the unanalyzed clause text: a single word, or the inner text of a
+	// "quoted phrase".
+	Raw string
+	// Phrase marks a "..." clause: Raw analyzes to an ordered term list matched
+	// by positional adjacency.
+	Phrase bool
+	// Prefix marks a trailing-* clause: foo* or "foo bar"*. The LAST analyzed
+	// term of Raw is a prefix stem expanded against the vocabulary; any terms
+	// before it are matched as a phrase immediately preceding a completion.
+	Prefix bool
+	// Anchored marks a leading-^ clause (^foo, ^"foo bar", ^foo*): the clause
+	// matches only an occurrence starting at the document's first token.
+	Anchored bool
+	// Op is the clause's boolean role.
+	Op TextOp
+}
+
+// ParsedClauses returns the parsed clauses, parsing Search on demand for a Text
+// that was constructed directly (Clauses nil) rather than via ParseCondition.
+func (t Text) ParsedClauses() []TextClause {
+	if t.Clauses != nil {
+		return t.Clauses
+	}
+	return ParseTextSearch(t.Search)
+}
+
+func (t Text) Ok(v *anyenc.Value, buf *syncpool.DocBuffer) bool {
+	return true
+}
+
+func (t Text) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
+	return bs
+}
+
+// String renders the predicate as its $text object (valid JSON): $search, then
+// $defaultOperator, $require, $exclude (re-synthesized from the parsed
+// clauses) and $fields when set.
+func (t Text) String() string {
+	var sb strings.Builder
+	sb.WriteString(`{"$text":{"$search":`)
+	sb.WriteString(jsonQuote(t.Search))
+	if t.DefaultAnd {
+		sb.WriteString(`,"$defaultOperator":"and"`)
+	}
+	var require, exclude []string
+	for _, c := range t.Clauses {
+		switch c.Op {
+		case TextMust:
+			require = append(require, c.String())
+		case TextMustNot:
+			exclude = append(exclude, c.String())
+		}
+	}
+	if len(require) > 0 {
+		sb.WriteString(`,"$require":` + quoteList(require))
+	}
+	if len(exclude) > 0 {
+		sb.WriteString(`,"$exclude":` + quoteList(exclude))
+	}
+	if len(t.Fields) > 0 {
+		sb.WriteString(`,"$fields":` + quoteList(t.Fields))
+	}
+	sb.WriteString("}}")
+	return sb.String()
+}
+
+// String renders the clause in $search syntax: ^ for an anchor, quotes for a
+// phrase (a quote inside it doubled), a trailing * for a prefix.
+func (c TextClause) String() string {
+	var sb strings.Builder
+	if c.Anchored {
+		sb.WriteByte('^')
+	}
+	if c.Phrase {
+		sb.WriteByte('"')
+		sb.WriteString(strings.ReplaceAll(c.Raw, `"`, `""`))
+		sb.WriteByte('"')
+	} else {
+		sb.WriteString(c.Raw)
+	}
+	if c.Prefix {
+		sb.WriteByte('*')
+	}
+	return sb.String()
+}
+
+// quoteList renders ss as a JSON array of strings.
+func quoteList(ss []string) string {
+	var sb strings.Builder
+	sb.WriteByte('[')
+	for i, s := range ss {
+		if i > 0 {
+			sb.WriteByte(',')
+		}
+		sb.WriteString(jsonQuote(s))
+	}
+	sb.WriteByte(']')
+	return sb.String()
+}
+
+// jsonQuote renders s as a JSON string literal.
+func jsonQuote(s string) string {
+	b, err := json.Marshal(s)
+	if err != nil {
+		return fmt.Sprintf("%q", s)
+	}
+	return string(b)
+}
+
+// Knn is the {"<field>":{"$knn":{"$query":[…],"$k":N}}} approximate-nearest-neighbour
+// clause. It is NOT a predicate: it selects the K documents whose vector at this
+// field the field's vector index ranks closest to Query. "Is this document one of
+// the k nearest?" is a property of the CANDIDATE SET, not of the document, so no
+// per-document truth value exists.
+//
+// Ok therefore returns FALSE, unconditionally, and is unreachable in a correct
+// plan: the executor detects the clause on EVERY verb, drives the query from the
+// ANN source, strips the clause from the residual, and hard-errors on any
+// placement where it could not be stripped. The false FAILS CLOSED — a Knn that
+// somehow reaches a document-by-document evaluator matches nothing rather than
+// everything. Contrast query.Text, whose Ok returns TRUE: fail-open on
+// Query.Delete costs the collection. Never do that here.
+//
+// FAIL-CLOSED IS LOAD-BEARING IN TWO PLACES, both of which must be kept in sync:
+//   - ContainsKnn must walk Not/Nor: Not{Knn}.Ok == !false == MATCH-ALL. A $knn
+//     that reaches a Not is a mass delete through the front door, reachable from
+//     Query.Delete.
+//   - GuaranteesPresence must special-case Knn: it calls the inner filter's Ok
+//     DIRECTLY and reads !Ok(nil) && !Ok(null) as "guarantees presence" — so a
+//     fail-closed Ok yields TRUE, the AGGRESSIVE answer.
+type Knn struct {
+	Query []float32 // non-empty, finite; len checked against the index dim at detection
+	K     int       // required, 1..KnnMaxK
+	Ef    int       // 0 = auto; candidate/beam depth (numCandidates); >= K when set
+	Index string    // optional: vector index name (disambiguates 2 indexes on one field)
+}
+
+const (
+	// KnnMaxK bounds $k. Policy, not semantics: raising it later is
+	// non-breaking, lowering it is not — start conservative.
+	KnnMaxK = 10_000
+	// KnnMaxEf bounds $ef, the ANN candidate/beam depth.
+	KnnMaxEf = 65_536
+)
+
+// Ok fails closed: a Knn is not a predicate (see the type comment).
+func (k Knn) Ok(*anyenc.Value, *syncpool.DocBuffer) bool { return false }
+
+// IndexBounds returns bs verbatim: a Knn clause contributes no range-index
+// bounds, which Or.IndexBounds reads as "cannot narrow".
+func (k Knn) IndexBounds(_ string, bs Bounds) Bounds { return bs }
+
+// String renders the clause losslessly: MustParseCondition round-trips it.
+func (k Knn) String() string {
+	var b strings.Builder
+	b.WriteString(`{"$knn":{"$query":[`)
+	for i, f := range k.Query {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(strconv.FormatFloat(float64(f), 'g', -1, 32))
+	}
+	b.WriteString(`],"$k":`)
+	b.WriteString(strconv.Itoa(k.K))
+	if k.Ef != 0 {
+		b.WriteString(`,"$ef":`)
+		b.WriteString(strconv.Itoa(k.Ef))
+	}
+	if k.Index != "" {
+		b.WriteString(`,"$index":`)
+		b.WriteString(strconv.Quote(k.Index))
+	}
+	b.WriteString(`}}`)
+	return b.String()
+}
+
+// Validate checks the $knn argument rules — the ONE copy shared by the parser
+// (parseKnn, after its shape/presence checks) and the executor's detection
+// walk (which re-validates because programmatic NewKnn filters never see the
+// parser). Message texts are the normative parse-error strings.
+func (k Knn) Validate() error {
+	if len(k.Query) == 0 {
+		return errors.New("$knn: $query must be non-empty")
+	}
+	for _, f := range k.Query {
+		if math.IsNaN(float64(f)) || math.IsInf(float64(f), 0) {
+			return errors.New("$knn: $query must contain finite numbers")
+		}
+	}
+	if k.K < 1 || k.K > KnnMaxK {
+		return fmt.Errorf("$knn: $k must be an integer in [1, %d], got %d", KnnMaxK, k.K)
+	}
+	if k.Ef != 0 && (k.Ef < k.K || k.Ef > KnnMaxEf) {
+		return fmt.Errorf("$knn: $ef must be an integer in [$k, %d], got %d", KnnMaxEf, k.Ef)
+	}
+	return nil
+}
+
+// KnnOpt is an option for NewKnn.
+type KnnOpt func(*Knn)
+
+// KnnEf sets the explicit ANN candidate/beam depth ($ef).
+func KnnEf(ef int) KnnOpt { return func(k *Knn) { k.Ef = ef } }
+
+// KnnIndex names the vector index to search ($index) — required only when the
+// field has more than one vector index.
+func KnnIndex(name string) KnnOpt { return func(k *Knn) { k.Index = name } }
+
+// NewKnn is the programmatic constructor for the $knn clause: wrap it in a
+// query.Key naming the vector field. It exists because programmatic consumers
+// build their ANN filter as a Go value and never touch JSON; every validation
+// the parser applies is re-checked at query build time (detection), which is
+// the only validation a hand-built filter ever sees.
+func NewKnn(vec []float32, k int, opts ...KnnOpt) Knn {
+	kn := Knn{Query: vec, K: k}
+	for _, o := range opts {
+		o(&kn)
+	}
+	return kn
+}
+
+// FilterTreeAny walks the standard filter tree and reports whether pred is
+// true for any node. It descends And/Or/Nor/Not/Key — in BOTH their value and
+// pointer forms: every composite here has value-receiver methods, so a
+// pointer-built &Not{…}/&Key{…}/&Or{…} satisfies Filter too, and a walker that
+// switches only on value types silently skips such nodes. That is not a
+// stylistic gap — ContainsKnn is a mass-delete guard (see Knn), and a missed
+// node is a guard bypass.
+func FilterTreeAny(f Filter, pred func(Filter) bool) bool {
+	if f == nil {
+		return false
+	}
+	if pred(f) {
+		return true
+	}
+	switch ft := f.(type) {
+	case And:
+		return anyFilterTree(ft, pred)
+	case *And:
+		return anyFilterTree(*ft, pred)
+	case Or:
+		return anyFilterTree(ft, pred)
+	case *Or:
+		return anyFilterTree(*ft, pred)
+	case Nor:
+		return anyFilterTree(ft, pred)
+	case *Nor:
+		return anyFilterTree(*ft, pred)
+	case Not:
+		return FilterTreeAny(ft.Filter, pred)
+	case *Not:
+		return FilterTreeAny(ft.Filter, pred)
+	case Key:
+		return FilterTreeAny(ft.Filter, pred)
+	case *Key:
+		return FilterTreeAny(ft.Filter, pred)
+	case ElemMatch:
+		return FilterTreeAny(ft.Cond, pred)
+	case *ElemMatch:
+		return FilterTreeAny(ft.Cond, pred)
+	}
+	return false
+}
+
+func anyFilterTree(fs []Filter, pred func(Filter) bool) bool {
+	for _, f := range fs {
+		if FilterTreeAny(f, pred) {
+			return true
+		}
+	}
+	return false
+}
+
+func isKnnLeaf(f Filter) bool {
+	switch f.(type) {
+	case Knn, *Knn:
+		return true
+	}
+	return false
+}
+
+func isSourceLeaf(f Filter) bool {
+	switch f.(type) {
+	case Knn, *Knn, Text, *Text:
+		return true
+	}
+	return false
+}
+
+func isTextLeaf(f Filter) bool {
+	switch f.(type) {
+	case Text, *Text:
+		return true
+	}
+	return false
+}
+
+// ContainsText reports whether the tree contains a Text ANYWHERE, pointer
+// nodes included — same full-walk contract as ContainsKnn. Consumers use it
+// both to reject bad placements ($text under $or/$nor/$not) and as the
+// post-condition that the fts residual extraction stripped every Text node.
+func ContainsText(f Filter) bool {
+	return FilterTreeAny(f, isTextLeaf)
+}
+
+// ContainsKnn reports whether the tree contains a Knn ANYWHERE. It MUST walk
+// the whole tree, pointer nodes included: a Knn under Not would evaluate
+// !false == match-all (see the Knn type comment), so every consumer that
+// rejects bad placements needs the full walk.
+func ContainsKnn(f Filter) bool {
+	return FilterTreeAny(f, isKnnLeaf)
+}
+
+// ContainsSourceFilter reports whether the tree contains a SOURCE filter — one
+// matched by an index (Text, Knn) rather than by Ok. RECURSIVE, not a shallow
+// type check: the only legal shapes are Key{path, Knn} and And{Text, …}, so a
+// shallow test would return false for every real query and protect nobody.
+// External consumers that post-filter by calling Filter.Ok directly (the
+// subscription pattern) MUST reject these: Text.Ok matches everything, Knn.Ok
+// matches nothing.
+func ContainsSourceFilter(f Filter) bool {
+	return FilterTreeAny(f, isSourceLeaf)
+}
+
+// ContainsElemMatch reports whether f contains a $elemMatch anywhere. Index
+// bounds of such a filter are supersets, never the exact value image.
+func ContainsElemMatch(f Filter) bool {
+	return FilterTreeAny(f, func(f Filter) bool {
+		switch f.(type) {
+		case ElemMatch, *ElemMatch:
+			return true
+		}
+		return false
+	})
+}
+
+// IndexBoundsExact reports whether the index bounds of a Key's inner filter
+// f are the exact key image of its Ok set on a field stored ascending, or
+// inverted when reverse — the premise of every plan that skips the residual
+// FilterIter for a covered field (indexCoversFilter, indexScanCoversFilter
+// and the verify chain in the planner). IndexBounds is only contracted to
+// be a SUPERSET; these predicates widen it:
+//
+//   - $elemMatch: element-level or re-keyed sub-field bounds — a scalar, or
+//     an object carrying the value, sits inside them without matching;
+//   - $type null: a missing field and an empty array are indexed under the
+//     null key, and Ok rejects both;
+//   - $regex beyond a whole anchored literal: the prefix range admits every
+//     continuation, the pattern only some (^abc$, ^ab.*c, ^a\w). A whole
+//     literal is exact ascending only: the reverse transform pads a
+//     prefix-derived bound past the group's neighbours (see
+//     qplanner.transformReverseBounds);
+//   - $not, $nor, $exists, $size: no bounds at all against a selective Ok.
+//
+// A Key holding any of them anywhere in f must keep its residual filter.
+// Multi-predicate conjunctions widen too and are screened separately by
+// predicate count.
+func IndexBoundsExact(f Filter, reverse bool) bool {
+	return !FilterTreeAny(f, func(f Filter) bool {
+		switch ft := f.(type) {
+		case ElemMatch, *ElemMatch, Not, *Not, Nor, *Nor, Exists, *Exists, Size, *Size:
+			return true
+		case TypeFilter:
+			return ft.Type == anyenc.TypeNull
+		case *TypeFilter:
+			return ft.Type == anyenc.TypeNull
+		case Regexp:
+			_, complete := ft.literalPrefix()
+			return !complete || reverse
+		case *Regexp:
+			_, complete := ft.literalPrefix()
+			return !complete || reverse
+		}
+		return false
+	})
+}
+
+// GuaranteesPresence reports whether a SPARSE index on fieldName can serve f:
+// every matching document carries fieldName, and every index bound f puts on
+// fieldName lands on a key the index wrote. A sparse index omits a missing
+// leaf (see index.emitLeaf: presence is the leaf's existence, and an explicit
+// null is indexed), so both hold when
+//
+//   - some top-level conjunct on fieldName rejects a missing field (a nil
+//     value): {$exists:true}, a range, an equality to a non-null value,
+//     {$type:"null"}, {$ne:null}; and
+//   - no conjunct that admits a missing field contributes bounds on
+//     fieldName — $ne aside, whose bounds hold every existing leaf of a
+//     matching document. Over a path through an array the conjuncts are
+//     satisfied leaf by leaf, so {"x.y":{"$exists":true,"$eq":null}}
+//     matches {"x":[{"y":1},{"z":2}]} through the missing leaf while its
+//     null bound seeks a key the index never wrote. An $or and any other
+//     bound source are screened the same way; an object-form $elemMatch on
+//     a parent path is re-keyed onto the sub-field and evaluated there — a
+//     matching element carries the leaf, so it can guarantee presence
+//     itself.
+//
+// Probing the predicates' own Ok keeps this in lockstep with match semantics.
+// An OR, a $exists:false, a lone negation that matches a missing field
+// ($ne: x, an $nin without null), an
+// equality-to-null, an $in containing null, or no predicate on the field at
+// all yield false, keeping that sparse index out of consideration (the planner
+// then falls back to a complete index or scan).
+func GuaranteesPresence(f Filter, fieldName string) bool {
+	guaranteed, sound := sparsePresence(f, fieldName)
+	return guaranteed && sound
+}
+
+// sparsePresence walks the top-level conjunction: guaranteed reports a
+// conjunct on fieldName that rejects a missing field, sound that no conjunct
+// admitting one bounds fieldName.
+func sparsePresence(f Filter, fieldName string) (guaranteed, sound bool) {
+	switch ft := f.(type) {
+	case Key:
+		// Source filters (Knn, Text) are matched by an index, not by Ok, so
+		// their Ok says nothing about presence. Knn is the trap this guard
+		// exists for: its fail-closed Ok would probe as rejecting a missing
+		// field — the AGGRESSIVE answer, feeding sparse-index selection with
+		// a claim the filter never made. (Text is "safe" only because its Ok
+		// fails open; special-case it anyway rather than lean on that
+		// accident.)
+		if isSourceLeaf(ft.Filter) {
+			return false, true
+		}
+		if pathIs(ft.Path, fieldName) {
+			return leafPresence(ft.Filter, fieldName)
+		}
+		// Only a parent path re-keys bounds onto fieldName: the object form
+		// of $elemMatch constrains the sub-field inside one element.
+		if !pathIsParent(ft.Path, fieldName) {
+			return false, true
+		}
+		if cond, sub, ok := ft.elemMatchSubField(fieldName); ok {
+			return sparsePresence(cond, sub)
+		}
+		return false, true
+	case And:
+		sound = true
+		for _, sub := range ft {
+			g, s := sparsePresence(sub, fieldName)
+			if !s {
+				return false, false
+			}
+			guaranteed = guaranteed || g
+		}
+		return guaranteed, sound
+	case *And:
+		return sparsePresence(*ft, fieldName)
+	case nil:
+		return false, true
+	default:
+		return false, len(f.IndexBounds(fieldName, nil)) == 0
+	}
+}
+
+// leafPresence is sparsePresence for the inner filter of a Key on fieldName,
+// whose conjuncts are quantified over the leaf set independently.
+func leafPresence(f Filter, fieldName string) (guaranteed, sound bool) {
+	switch ft := f.(type) {
+	case And:
+		sound = true
+		for _, sub := range ft {
+			g, s := leafPresence(sub, fieldName)
+			if !s {
+				return false, false
+			}
+			guaranteed = guaranteed || g
+		}
+		return guaranteed, sound
+	case *And:
+		return leafPresence(*ft, fieldName)
+	}
+	var buf syncpool.DocBuffer
+	if !f.Ok(nil, &buf) {
+		return true, true
+	}
+	// $ne holds for EVERY leaf (Comp.OkLeaves), so each existing leaf of a
+	// matching document lies inside its bounds: they can miss no written key.
+	if c, ok := f.(*Comp); ok && c.CompOp == CompOpNe {
+		return false, true
+	}
+	return false, len(f.IndexBounds(fieldName, nil)) == 0
+}
+
+// pathRest consumes path, joined by ".", from the front of name and returns
+// what is left of name; ok is false when path is not a dotted prefix of name
+// or path is empty. No string is built.
+func pathRest(path []string, name string) (rest string, ok bool) {
+	for i, seg := range path {
+		if i > 0 {
+			if len(name) == 0 || name[0] != '.' {
+				return "", false
+			}
+			name = name[1:]
+		}
+		if !strings.HasPrefix(name, seg) {
+			return "", false
+		}
+		name = name[len(seg):]
+	}
+	return name, len(path) > 0
+}
+
+// pathIs reports whether path joined by "." equals name.
+func pathIs(path []string, name string) bool {
+	rest, ok := pathRest(path, name)
+	return ok && len(rest) == 0
+}
+
+// pathIsParent reports whether path joined by "." is a proper dotted prefix
+// of name.
+func pathIsParent(path []string, name string) bool {
+	rest, ok := pathRest(path, name)
+	return ok && len(rest) > 1 && rest[0] == '.'
+}
+
+type Exists struct{}
+
+func (e Exists) Ok(v *anyenc.Value, buf *syncpool.DocBuffer) bool {
+	return v != nil
+}
+
+func (e Exists) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
+	return bs
+}
+
+func (e Exists) String() string {
+	return fmt.Sprintf(`{"$exists": true}`)
+}
+
+type TypeFilter struct {
+	Type anyenc.Type
+}
+
+// Ok matches the value's own type or, for an array, any element's type (as
+// MongoDB: {"$type":"number"} on ["x",1] matches, {"$type":"array"} matches
+// the array itself). A missing field has no type: {"$type":"null"} needs an
+// explicit null.
+func (e TypeFilter) Ok(v *anyenc.Value, buf *syncpool.DocBuffer) bool {
+	if v == nil {
+		return false
+	}
+	if v.Type() == e.Type {
+		return true
+	}
+	if v.Type() == anyenc.TypeArray {
+		arr, _ := v.Array()
+		for _, el := range arr {
+			if el.Type() == e.Type {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (e TypeFilter) IndexBounds(fieldName string, bs Bounds) (bounds Bounds) {
+	if e.Type == anyenc.TypeVectorF32 {
+		// A vector is not a range: contribute no bounds and let the filter do the
+		// work. The [tag, tag+1) bound below does not survive inversion — on a
+		// DESCENDING index the reverse transform of a tag-10 range selects nothing
+		// at all, so Count and Iter both return 0 (measured; drop this guard and
+		// TestType_VectorF32_AcrossIndexes in quarrydb-tests:apitest fails on
+		// every "-v" config). Costs a scan, which is the right price for a type
+		// that has no order.
+		//
+		// This is separate from — and was masked by — the inverted-vector-tag read
+		// bug fixed in anyenc/parser.go: that one silently dropped vector-valued
+		// rows from ANY reverse-index scan, filter or not.
+		return bs
+	}
+	// Upper bound is the next type tag, exclusive: this covers every key of
+	// type e.Type regardless of its payload bytes (an inclusive
+	// {tag, 0xff} end under-approximates — a payload whose first byte is
+	// 0xff sorts past it).
+	return bs.Append(Bound{
+		Start:        tagBound[byte(e.Type)],
+		End:          tagBound[byte(e.Type)+1],
+		StartInclude: true,
+		EndInclude:   false,
+		startEdge:    true,
+		endEdge:      true,
+	})
+}
+
+func (e TypeFilter) String() string {
+	return fmt.Sprintf(`{"$type": "%s"}`, Type(e.Type).String())
+}
+
+type Regexp struct {
+	Regexp *regexp.Regexp
+	// Options are the Mongo $options flags ("i", "m", "s") the parser baked
+	// into Regexp as a leading (?flags) group; String renders them back. A
+	// Regexp built by hand carries them here only: the seek prefix then
+	// screens i and m itself, since neither survives in the compiled pattern.
+	Options string
+
+	// prefix is the literal every match must start with (the head of an
+	// anchored ^literal pattern) and prefixComplete whether the pattern is
+	// that literal and nothing more, so its match set is exactly the
+	// prefix-continuation group. NewRegexp computes them once; a Regexp
+	// built as a bare literal derives them on demand.
+	prefix         string
+	prefixComplete bool
+	prefixKnown    bool
+}
+
+// NewRegexp builds the $regex predicate for a compiled pattern; options are
+// the $options flags the caller folded into it as a leading (?flags) group.
+func NewRegexp(re *regexp.Regexp, options string) Regexp {
+	prefix, complete := literalPrefix(re.String())
+	return Regexp{Regexp: re, Options: options, prefix: prefix, prefixComplete: complete, prefixKnown: true}
+}
+
+func (r Regexp) Ok(v *anyenc.Value, buf *syncpool.DocBuffer) bool {
+	if v == nil {
+		return false
+	}
+	if v.Type() != anyenc.TypeString && v.Type() != anyenc.TypeArray {
+		return false
+	}
+	if v.Type() == anyenc.TypeArray {
+		// Any string element may match; other elements have no text.
+		vals, _ := v.Array()
+		for _, val := range vals {
+			if exp, err := val.StringBytes(); err == nil && r.Regexp.Match(exp) {
+				return true
+			}
+		}
+		return false
+	}
+	exp, err := v.StringBytes()
+	if err != nil {
+		return false
+	}
+	return r.Regexp.Match(exp)
+}
+
+// rawPattern strips the (?flags) group parseRegexp injected for Options,
+// recovering the pattern as written.
+func (r Regexp) rawPattern() string {
+	pattern := r.Regexp.String()
+	if r.Options != "" {
+		pattern = strings.TrimPrefix(pattern, "(?"+r.Options+")")
+	}
+	return pattern
+}
+
+func (r Regexp) literalPrefix() (prefix string, complete bool) {
+	if r.prefixKnown {
+		return r.prefix, r.prefixComplete
+	}
+	if strings.ContainsAny(r.Options, "im") {
+		return "", false
+	}
+	return literalPrefix(r.Regexp.String())
+}
+
+// IndexBounds seeks the prefix-continuation group of an anchored literal
+// head: a SOUND superset of the matches (every match starts with the
+// prefix), exact only when the pattern is that literal and nothing more
+// (literalPrefix's complete) — the planner elides the residual filter on
+// that basis alone. No prefix, no bounds.
+func (r Regexp) IndexBounds(_ string, bs Bounds) (bounds Bounds) {
+	prefix, _ := r.literalPrefix()
+	if prefix == "" {
+		return bs
+	}
+	var (
+		prefixBuf     = make([]byte, 0, len(prefix)+2)
+		prefixEncoded = anyenc.AppendAnyValue(prefixBuf, prefix)
+	)
+	// strip the 'eof' byte
+	prefixEncoded = prefixEncoded[:len(prefixEncoded)-1]
+	// Exclusive prefix-successor End, not the inclusive prefix+0xFF idiom:
+	// the latter drops any value whose payload continues with a raw 0xFF
+	// byte right after the prefix (the key is longer, so it compares greater
+	// than the End) — the same under-approximation 192c239 removed from
+	// TypeFilter. The successor admits exactly the prefix-continuation
+	// group, and survives the reverse-index transform (see
+	// qplanner.transformReverseBounds).
+	bound := Bound{
+		Start:        prefixEncoded,
+		End:          PrefixSuccessor(prefixEncoded),
+		StartInclude: true,
+		EndInclude:   false,
+	}
+	return bs.Append(bound)
+}
+
+// literalPrefix returns the literal every match of pattern must begin with
+// — the head of an anchored ^literal… pattern — and whether the pattern is
+// that anchored literal and nothing more, i.e. matches exactly the strings
+// starting with it. Read off the parsed syntax tree so the prefix means what
+// the engine means: a quantifier binds the last literal (^ab* → "a", ^ab+ →
+// "ab"), an
+// escape class is not a literal (^\d → ""), a top-level alternation has no
+// common head (^ab|^xy → ""), a case-folded literal or a line anchor
+// (i / m flags, inline or via $options) rules the prefix out, and so does a
+// literal U+FFFD, which stands for any invalid byte. An empty prefix is
+// never complete.
+func literalPrefix(pattern string) (prefix string, complete bool) {
+	re, err := syntax.Parse(pattern, syntax.Perl)
+	if err != nil {
+		return "", false
+	}
+	re = re.Simplify()
+	if re.Op != syntax.OpConcat || len(re.Sub) < 2 || re.Sub[0].Op != syntax.OpBeginText {
+		return "", false
+	}
+	var sb strings.Builder
+	i := 1
+	for ; i < len(re.Sub); i++ {
+		sub := re.Sub[i]
+		if sub.Op == syntax.OpPlus && sub.Sub[0].Op == syntax.OpLiteral && sub.Sub[0].Flags&syntax.FoldCase == 0 {
+			// x+ requires x at least once: it extends the prefix and ends it.
+			for _, c := range sub.Sub[0].Rune {
+				sb.WriteRune(c)
+			}
+			break
+		}
+		if sub.Op != syntax.OpLiteral || sub.Flags&syntax.FoldCase != 0 {
+			break
+		}
+		for _, c := range sub.Rune {
+			sb.WriteRune(c)
+		}
+	}
+	prefix = sb.String()
+	if strings.ContainsRune(prefix, utf8.RuneError) {
+		// The engine decodes every invalid byte as U+FFFD, so this literal
+		// also matches byte strings the UTF-8 form of U+FFFD does not prefix.
+		return "", false
+	}
+	return prefix, i == len(re.Sub)
+}
+
+func (r Regexp) String() string {
+	if r.Options != "" {
+		return fmt.Sprintf(`{"$regex": "%s", "$options": "%s"}`, r.rawPattern(), r.Options)
+	}
+	return fmt.Sprintf(`{"$regex": "%s"}`, r.Regexp.String())
+}
+
+type Size struct {
+	Size int64
+}
+
+func (s Size) Ok(v *anyenc.Value, buf *syncpool.DocBuffer) bool {
+	if v == nil {
+		return false
+	}
+	array, err := v.Array()
+	if err != nil {
+		return false
+	}
+	return int64(len(array)) == s.Size
+}
+
+func (s Size) IndexBounds(_ string, bs Bounds) (bounds Bounds) {
+	return bs
+}
+
+func (s Size) String() string {
+	return fmt.Sprintf(`{"$size": %d}`, s.Size)
+}

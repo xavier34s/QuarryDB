@@ -52,3 +52,23 @@ func (ix *Index) Stats(rtx *btree.ReadTx) (Stats, error) {
 		NodeCount:    int(mt.nextLabel),
 		LiveCount:    int(mt.count),
 		DeletedCount: int(mt.deletedCount),
+		TopLayer:     int(mt.topLayer),
+	}
+	for _, p := range []struct {
+		ns  *btree.Namespace
+		dst *btree.NamespaceSize
+	}{
+		{ix.vvec, &s.Vec},
+		{ix.vadj, &s.Adj},
+		{ix.vdoc, &s.Doc},
+		{ix.vlbl, &s.Lbl},
+		{ix.vmeta, &s.Meta},
+	} {
+		sz, err := rtx.NamespaceSize(p.ns)
+		if err != nil {
+			return Stats{}, err
+		}
+		*p.dst = sz
+	}
+	return s, nil
+}

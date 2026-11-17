@@ -90,3 +90,113 @@ func delegateSkipOffset(src Iterator, n int) (remaining int, err error) {
 	return n, nil
 }
 
+// Index entry value encoding (bitmask, 1 byte per entry):
+//
+//	bit 0 — multi-key: the document that produced this entry has more
+//	        than one entry in this index (e.g. an array-valued field
+//	        contributed >1 keys for this doc).
+//	bits 1-7 — reserved; must be zero in this version.
+//
+// Read interpretation by IndexIter:
+//
+//	len(value) == 0           → legacy entry written before this byte
+//	                            existed; treat as multi-key (true) for
+//	                            safety, since pre-flag inserts may have
+//	                            been multi-key without recording it.
+//	len(value) >= 1 && bit 0  → confirmed multi-key.
+//	len(value) >= 1 && !bit 0 → confirmed scalar (this is this doc's
+//	                            only entry in this index).
+//
+// Sentinels are package-level []byte slices so callers can pass them to
+// tx.Put without per-call allocation.
+const IndexEntryFlagMultiKey byte = 0x01
+
+var (
+	// IndexValueScalar is the entry value written when a document
+	// produces exactly one index entry (scalar field, or a single-element
+	// array). Bit 0 cleared.
+	IndexValueScalar = []byte{0x00}
+
+	// IndexValueMultiKey is the entry value written when a document
+	// produces two or more index entries (multi-element array field, or
+	// compound index whose array dimension expanded to >1 keys). Bit 0
+	// set.
+	IndexValueMultiKey = []byte{IndexEntryFlagMultiKey}
+)
+
+// EntryValueIsMultiKey decodes the per-entry value byte. Pure, no allocs.
+// Defined alongside the sentinels so encoders and decoders agree on the
+// legacy-empty path.
+func EntryValueIsMultiKey(val []byte) bool {
+	if len(val) == 0 {
+		return true // legacy entries: assume multi-key for safety
+	}
+	return val[0]&IndexEntryFlagMultiKey != 0
+}
+
+// CursorSource provides cursors and direct lookups for a btree namespace.
+type CursorSource struct {
+	Tx *btree.ReadTx
+	Ns *btree.Namespace
+}
+
+// NewCursor creates a new btree cursor for this source.
+func (cs *CursorSource) NewCursor() *btree.Cursor {
+	return cs.Tx.NewCursor(cs.Ns)
+}
+
+// Get performs a direct key lookup.
+func (cs *CursorSource) Get(key []byte) ([]byte, error) {
+	return cs.Tx.Get(cs.Ns, key)
+}
+
+// AppendValue appends the value for key to buf and returns the extended buffer.
+// Zero alloc when buf has sufficient capacity.
+func (cs *CursorSource) AppendValue(key, buf []byte) ([]byte, error) {
+	return cs.Tx.AppendValue(cs.Ns, key, buf)
+}
+
+// AppendSeekKey finds the first key >= prefix and appends it to buf.
+// Single-shot traversal without cursor allocation.
+func (cs *CursorSource) AppendSeekKey(prefix, buf []byte) ([]byte, error) {
+	return cs.Tx.AppendSeekKey(cs.Ns, prefix, buf)
+}
+
+// IndexInfo holds metadata about an index needed by the planner.
+type IndexInfo struct {
+	Name       string
+	FieldNames []string
+	FieldPaths [][]string
+	Reverse    []bool
+	Unique     bool
+	Sparse     bool
+	Ns         *btree.Namespace
+	// SharedFrom is the first field position whose path shares a leading
+	// segment with an earlier field's (len(FieldNames) when none). Fields
+	// that run through the same array of objects iterate it together, one
+	// entry per element, so a bound on such a field pairs with the earlier
+	// fields' bounds only within one element: over data that may fan out,
+	// the planner compounds bounds and cover filters up to this position.
+	SharedFrom int
+}
+
+// HasDottedPath reports whether any field of the index is a dotted path,
+// which can cross an array of objects.
+func (ii *IndexInfo) HasDottedPath() bool {
+	for _, path := range ii.FieldPaths {
+		if len(path) > 1 {
+			return true
+		}
+	}
+	return false
+}
+
+// AppendIndexKey appends the value for field at position i to the tuple.
+// For reverse fields the value is inverted.
+func (ii *IndexInfo) AppendIndexKey(tuple anyenc.Tuple, v *anyenc.Value, fieldIdx int) anyenc.Tuple {
+	fv := v.Get(ii.FieldPaths[fieldIdx]...)
+	if fieldIdx < len(ii.Reverse) && ii.Reverse[fieldIdx] {
+		return tuple.AppendInverted(fv)
+	}
+	return tuple.Append(fv)
+}
