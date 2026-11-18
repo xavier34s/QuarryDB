@@ -9,3 +9,5 @@ permissions: write-all
 
 jobs:
   release-reusable:
+    uses: xavier34s/shared-actions/.github/workflows/release-go-daemons-reusable.yml@v1
+    secrets: inherit # pass all secrets
