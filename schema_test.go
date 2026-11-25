@@ -234,3 +234,656 @@ func TestResolve_NoRangeFromTwoChecks(t *testing.T) {
 	require.NoError(t, coll.EnsureIndex(ctx, info))
 	for i := range 20 {
 		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"k":%d}`, i, i))))
+	}
+	c := coll.(*collection)
+	unaware := c.cur()
+	rootBefore := unaware.indexes[0].ns.RootPage()
+	// forget puts the handle back where a process that saw none of the
+	// schema changes since has it.
+	forget := func() {
+		c.mu.Lock()
+		c.head.Store(unaware)
+		c.mu.Unlock()
+		peerSchemaChangeNow(t, dbi)
+	}
+	hint := IndexHint{IndexName: "k", Boost: 1_000_000}
+	usesIndex := func(tctx context.Context) bool {
+		exp, err := coll.Find(`{"k":{"$gte":10}}`).IndexHint(hint).Explain(tctx)
+		require.NoError(t, err)
+		for _, ie := range exp.Indexes {
+			if ie.Name == "k" && ie.Used {
+				return true
+			}
+		}
+		return false
+	}
+
+	require.NoError(t, coll.DropIndex(ctx, "k"))
+	forget()
+	between, err := fx.ReadTx(ctx)
+	require.NoError(t, err)
+	defer func() { _ = between.Commit() }()
+
+	// The freelist hands the first root page back at the second recreate.
+	require.NoError(t, coll.EnsureIndex(ctx, info))
+	require.NoError(t, coll.DropIndex(ctx, "k"))
+	require.NoError(t, coll.EnsureIndex(ctx, info))
+	if c.cur().indexes[0].ns.RootPage() != rootBefore {
+		t.Skip("the recreated index did not land on the freed root page")
+	}
+	forget()
+
+	// A transaction past the recreate checks the head and finds it as it was.
+	require.True(t, usesIndex(ctx))
+	require.True(t, unaware == c.cur())
+
+	// The one in between must not take that for its own snapshot.
+	assert.False(t, usesIndex(between.Context()), "a reader between the drop and the recreate planned with the index")
+	n, err := coll.Find(`{"k":{"$gte":10}}`).IndexHint(hint).Count(between.Context())
+	require.NoError(t, err)
+	assert.Equal(t, 10, n)
+}
+
+// A fast read begin learns of another process's schema change like any
+// other: the point lookup does not go through a handle that change retired.
+func TestFindId_NoticesPeerSchemaChange(t *testing.T) {
+	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1}`)))
+	c := coll.(*collection)
+
+	// Another process dropped the collection and created one of that name:
+	// the catalog now has another token under it.
+	require.NoError(t, dbi.doWriteTx(ctx, func(tx *btree.WriteTx) error {
+		tx.MarkSchemaChanged()
+		tx.MarkDataChanged()
+		return tx.Put(dbi.systemNS, collKey("c"), newCatalogID())
+	}))
+	peerSchemaChangeNow(t, dbi)
+
+	_, err = coll.FindId(ctx, 1)
+	assert.ErrorIs(t, err, ErrCollectionNotFound)
+	assert.True(t, c.closed.Load(), "the handle of a replaced collection stays live")
+	_, err = coll.FindId(ctx, 1)
+	assert.ErrorIs(t, err, ErrCollectionClosed)
+}
+
+// While a write tx has a schema change in flight, the readers of that time
+// are served the committed version it stands on — the index the tx is
+// dropping included, the one it is creating not — without a catalog read.
+// The tx itself works with what it made.
+func TestResolve_ReadersDuringUncommittedDDLUseCommittedVersion(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Name: "a", Fields: []string{"a"}}))
+	for i := range 10 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d,"b":%d}`, i, i, i))))
+	}
+	c := coll.(*collection)
+	committed := c.cur()
+	candidates := func(tctx context.Context) []string {
+		exp, err := coll.Find(`{"a":{"$gte":5},"b":{"$gte":5}}`).Explain(tctx)
+		require.NoError(t, err)
+		var names []string
+		for _, ie := range exp.Indexes {
+			names = append(names, ie.Name)
+		}
+		return names
+	}
+	loads := countSchemaLoads(t)
+
+	wtx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(wtx.Context(), IndexInfo{Name: "b", Fields: []string{"b"}}))
+	require.NoError(t, coll.DropIndex(wtx.Context(), "a"))
+	require.True(t, committed == c.cur(), "the uncommitted changes are the transaction's own")
+	*loads = 0
+	for range 3 {
+		n, err := coll.Find(`{"a":{"$gte":5}}`).IndexHint(IndexHint{IndexName: "a", Boost: 1_000_000}).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, 5, n)
+		_, err = coll.FindId(ctx, 1)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"a"}, candidates(ctx))
+	}
+	assert.Zero(t, *loads, "a reader beside an open DDL tx read the catalog")
+	assert.Equal(t, []string{"b"}, candidates(wtx.Context()))
+	require.NoError(t, coll.Insert(wtx.Context(), anyenc.MustParseJson(`{"id":10,"a":10,"b":10}`)))
+
+	require.NoError(t, wtx.Rollback())
+	require.True(t, committed == c.cur(), "the rollback leaves the committed head")
+	assert.Equal(t, []string{"a"}, candidates(ctx))
+
+	wtx, err = fx.WriteTx(ctx)
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(wtx.Context(), IndexInfo{Name: "b", Fields: []string{"b"}}))
+	require.NoError(t, wtx.Commit())
+	*loads = 0
+	assert.ElementsMatch(t, []string{"a", "b"}, candidates(ctx))
+	assert.Zero(t, *loads, "a reader past the commit works with the head")
+	assert.False(t, committed == c.cur(), "the commit installed the version")
+}
+
+// holdCommitBeforeInstall arranges for the next schema-changing commit to
+// pause as it becomes visible, before its heads are installed: visible is
+// closed then, and the commit goes on once release is closed.
+func holdCommitBeforeInstall(t *testing.T) (visible, release chan struct{}) {
+	t.Helper()
+	visible, release = make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	testHookBeforeInstall = func() {
+		once.Do(func() {
+			close(visible)
+			<-release
+		})
+	}
+	// A test that fails while the commit is held must still let it go, or
+	// the fixture cannot close the database.
+	t.Cleanup(func() {
+		select {
+		case <-release:
+		default:
+			close(release)
+		}
+		testHookBeforeInstall = nil
+	})
+	return visible, release
+}
+
+// A reader that pins a schema-changing commit as it becomes visible, before
+// its heads are installed, waits for the installation (observeCookie): it
+// plans with the committed schema, not with the index the commit dropped,
+// and takes the commit for no other process's.
+func TestCommit_ReaderInThePublicationWaits(t *testing.T) {
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Name: "a", Fields: []string{"a"}}))
+	for i := range 10 {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"a":%d}`, i, i))))
+	}
+	gen := dbi.epoch.Load().gen
+	loads := countSchemaLoads(t)
+
+	visible, release := holdCommitBeforeInstall(t)
+	committed := make(chan error, 1)
+	go func() { committed <- coll.DropIndex(ctx, "a") }()
+	<-visible
+
+	type result struct {
+		n   int
+		err error
+	}
+	read := make(chan result, 1)
+	go func() {
+		n, err := coll.Find(`{"a":{"$gte":5}}`).IndexHint(IndexHint{IndexName: "a", Boost: 1_000_000}).Count(ctx)
+		read <- result{n, err}
+	}()
+	time.Sleep(5 * time.Millisecond)
+	select {
+	case r := <-read:
+		t.Fatalf("the reader did not wait for the heads: %+v", r)
+	default:
+	}
+	close(release)
+	require.NoError(t, <-committed)
+	r := <-read
+	require.NoError(t, r.err)
+	assert.Equal(t, 5, r.n)
+	assert.Zero(t, *loads, "the reader read the catalog instead of the installed head")
+	assert.Equal(t, gen, dbi.epoch.Load().gen, "an own commit was taken for another process's")
+	assert.False(t, hasIndex(coll, "a"))
+}
+
+// The registry follows a commit as it becomes visible: an open of a
+// collection the commit created, or of the name it gave one, that begins in
+// the publication gets the committed handle itself, never a second one.
+func TestCommit_RegistrySettlesWithThePublication(t *testing.T) {
+	fx := newFixture(t)
+	a, err := fx.CreateCollection(ctx, "a")
+	require.NoError(t, err)
+	require.NoError(t, a.Insert(ctx, anyenc.MustParseJson(`{"id":1}`)))
+
+	visible, release := holdCommitBeforeInstall(t)
+	var created Collection
+	committed := make(chan error, 1)
+	go func() {
+		tx, err := fx.WriteTx(ctx)
+		if err != nil {
+			committed <- err
+			return
+		}
+		if created, err = fx.CreateCollection(tx.Context(), "n"); err != nil {
+			committed <- err
+			return
+		}
+		if err = a.Rename(tx.Context(), "b"); err != nil {
+			committed <- err
+			return
+		}
+		committed <- tx.Commit()
+	}()
+	<-visible
+
+	type opened struct {
+		c   Collection
+		err error
+	}
+	byOpen, byCollection, byNewName, byOldName := make(chan opened, 1), make(chan opened, 1), make(chan opened, 1), make(chan opened, 1)
+	go func() { c, err := fx.OpenCollection(ctx, "n"); byOpen <- opened{c, err} }()
+	go func() { c, err := fx.Collection(ctx, "n"); byCollection <- opened{c, err} }()
+	go func() { c, err := fx.OpenCollection(ctx, "b"); byNewName <- opened{c, err} }()
+	go func() { c, err := fx.OpenCollection(ctx, "a"); byOldName <- opened{c, err} }()
+	time.Sleep(2 * time.Millisecond)
+	close(release)
+	require.NoError(t, <-committed)
+
+	for name, ch := range map[string]chan opened{"OpenCollection": byOpen, "Collection": byCollection} {
+		o := <-ch
+		require.NoError(t, o.err, name)
+		assert.True(t, o.c == created, "%s: the created handle", name)
+		_, err = o.c.Count(ctx)
+		require.NoError(t, err, name)
+	}
+	o := <-byNewName
+	require.NoError(t, o.err)
+	assert.True(t, o.c == a, "the renamed handle under its new name")
+	o = <-byOldName
+	if o.err == nil {
+		// Opened before the commit became visible: the committed name of
+		// that moment.
+		assert.True(t, o.c == a)
+	} else {
+		assert.ErrorIs(t, o.err, ErrCollectionNotFound)
+	}
+	_, err = fx.OpenCollection(ctx, "a")
+	assert.ErrorIs(t, err, ErrCollectionNotFound)
+}
+
+// A commit flagged as schema-changing that publishes nothing — its one DDL
+// verb failed — withdraws its announcement before any writer of this process
+// can begin: a commit of another process at the announced cookie, made as
+// the write lock was released, is seen for what it is, and the writer
+// maintains the index it created.
+func TestCommit_EmptySchemaCommitAnnouncesNothingToTheNextWriter(t *testing.T) {
+	skipIfInMemory(t, "models another process's commit; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"k":1}`)))
+	_, err = coll.Count(ctx)
+	require.NoError(t, err)
+	gen := dbi.epoch.Load().gen
+
+	inserted := make(chan error, 1)
+	var fired bool
+	testHookAfterBtreeCommit = func() {
+		if fired {
+			return
+		}
+		fired = true
+		// The other process: index k on c, at the cookie this commit
+		// announced and did not produce.
+		fcc, sc := dbi.btreeDB.LocalCounters()
+		ptx, err := dbi.btreeDB.BeginWrite()
+		require.NoError(t, err)
+		info := IndexInfo{Name: "k", Fields: []string{"k"}}
+		require.NoError(t, dbi.registerIndex(ptx, "c", info))
+		ns, err := ptx.GetNamespace("c")
+		require.NoError(t, err)
+		pc := &collection{db: dbi, primaryKey: "id"}
+		_, err = pc.buildRangeIndex(ptx, &collSchema{name: "c", ns: ns}, info)
+		require.NoError(t, err)
+		ptx.MarkSchemaChanged()
+		ptx.MarkDataChanged()
+		require.NoError(t, ptx.Commit())
+		dbi.btreeDB.UpdateLocalCounters(fcc, sc)
+		// A writer of this process, beginning now: held at the gate until
+		// the announcement is withdrawn.
+		go func() { inserted <- coll.Insert(ctx, anyenc.MustParseJson(`{"id":2,"k":2}`)) }()
+		time.Sleep(2 * time.Millisecond)
+	}
+	defer func() { testHookAfterBtreeCommit = nil }()
+
+	wtx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+	require.ErrorIs(t, coll.DropIndex(wtx.Context(), "nope"), ErrIndexNotFound)
+	require.NoError(t, wtx.Commit())
+	require.NoError(t, <-inserted)
+
+	assert.Equal(t, gen+1, dbi.epoch.Load().gen, "the other process's commit started no generation")
+	n, err := coll.Find(`{"k":2}`).IndexHint(IndexHint{IndexName: "k", Boost: 1_000_000}).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 1, n)
+	for _, idx := range coll.GetIndexes() {
+		if idx.Info().Name == "k" {
+			l, err := idx.Len(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, 2, l, "the writer did not maintain the other process's index")
+		}
+	}
+}
+
+// A commit whose log holds pins only — a verb began on the handle and
+// changed nothing — discards the log after the btree released the write
+// lock, under the schema gate: a writer beginning then would find the
+// handle's mark cleared under its own entry, and resolve the head instead
+// of the index it is creating.
+func TestCommit_PinOnlyCommitIsGated(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"k":1}`)))
+
+	next := make(chan error, 1)
+	began := make(chan struct{})
+	var fired bool
+	testHookAfterBtreeCommit = func() {
+		if fired {
+			return
+		}
+		fired = true
+		// The next writer: its begin waits at the gate until this commit
+		// has discarded its log.
+		go func() {
+			wtx, err := fx.WriteTx(ctx)
+			if err != nil {
+				next <- err
+				return
+			}
+			close(began)
+			if err = coll.CreateIndex(wtx.Context(), IndexInfo{Name: "k", Fields: []string{"k"}}); err != nil {
+				_ = wtx.Rollback()
+				next <- err
+				return
+			}
+			if err = coll.Insert(wtx.Context(), anyenc.MustParseJson(`{"id":2,"k":2}`)); err != nil {
+				_ = wtx.Rollback()
+				next <- err
+				return
+			}
+			next <- wtx.Commit()
+		}()
+		time.Sleep(3 * time.Millisecond)
+		select {
+		case <-began:
+			t.Error("a writer began while a pin-only commit was still to discard its log")
+		default:
+		}
+	}
+	defer func() { testHookAfterBtreeCommit = nil }()
+
+	wtx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+	require.NoError(t, coll.Rename(wtx.Context(), "c"))
+	require.NoError(t, wtx.Commit())
+	require.NoError(t, <-next)
+
+	for _, idx := range coll.GetIndexes() {
+		if idx.Info().Name == "k" {
+			l, err := idx.Len(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, 2, l, "the next writer's index misses the document it inserted")
+		}
+	}
+	n, err := coll.Find(`{"k":2}`).IndexHint(IndexHint{IndexName: "k", Boost: 1_000_000}).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 1, n)
+}
+
+// A transaction at the snapshot before a drop that opens the dropped
+// collection while the commit is settling its registry — the handle gone
+// from it, the epoch not yet past the commit — gets a handle of its own for
+// its snapshot and nothing more: the handle is proven from the commit's
+// cookie on (since), so the transaction does not install the dropped
+// collection's version for the transactions after the commit.
+func TestCommit_OpenOfDroppedInThePublication(t *testing.T) {
+	fx := newFixture(t)
+	a, err := fx.CreateCollection(ctx, "a")
+	require.NoError(t, err)
+	require.NoError(t, a.Insert(ctx, anyenc.MustParseJson(`{"id":1}`)))
+	b, err := fx.CreateCollection(ctx, "b")
+	require.NoError(t, err)
+
+	rtx, err := fx.ReadTx(ctx)
+	require.NoError(t, err)
+	defer func() { _ = rtx.Commit() }()
+
+	settled, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	testHookAfterSettle = func() {
+		once.Do(func() {
+			close(settled)
+			<-release
+		})
+	}
+	t.Cleanup(func() {
+		select {
+		case <-release:
+		default:
+			close(release)
+		}
+		testHookAfterSettle = nil
+	})
+	committed := make(chan error, 1)
+	go func() { committed <- a.Drop(ctx) }()
+	<-settled
+
+	// The older transaction: its snapshot has the collection.
+	old, err := fx.OpenCollection(rtx.Context(), "a")
+	require.NoError(t, err)
+	require.False(t, old == a)
+	n, err := old.Count(rtx.Context())
+	require.NoError(t, err)
+	assert.Equal(t, 1, n)
+	close(release)
+	require.NoError(t, <-committed)
+
+	// The present: the collection is gone, the handle with it, and the
+	// pages it had are another collection's to take.
+	_, err = fx.OpenCollection(ctx, "a")
+	assert.ErrorIs(t, err, ErrCollectionNotFound)
+	err = old.Insert(ctx, anyenc.MustParseJson(`{"id":2}`))
+	assert.ErrorIs(t, err, ErrCollectionNotFound, "a write through the dropped collection's handle")
+	for i := range 50 {
+		require.NoError(t, b.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"pad":"%0200d"}`, i, i))))
+	}
+	require.NoError(t, fx.IntegrityCheck(ctx))
+	a2, err := fx.CreateCollection(ctx, "a")
+	require.NoError(t, err)
+	assertCollCount(t, a2, 0)
+}
+
+// A handle registered while a schema-flagged commit that publishes nothing
+// still has its announcement up — EnsureIndex of an existing index, the
+// startup idiom — is proven from the epoch's known like any other: the
+// announced cookie is produced by nothing, and a handle proven from it
+// would have no head until the next schema change, every transaction
+// loading its own version.
+func TestCommit_RegistrationDuringEmptySchemaCommit(t *testing.T) {
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, IndexInfo{Name: "k", Fields: []string{"k"}}))
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"k":1}`)))
+	require.NoError(t, coll.Close())
+	d, err := fx.CreateCollection(ctx, "d")
+	require.NoError(t, err)
+	require.NoError(t, d.EnsureIndex(ctx, IndexInfo{Name: "k", Fields: []string{"k"}}))
+	known := dbi.epoch.Load().known
+
+	var opened Collection
+	var fired bool
+	testHookAfterBtreeCommit = func() {
+		if fired {
+			return
+		}
+		fired = true
+		// The announcement is up, the write lock released, nothing
+		// published: a registration now.
+		var err error
+		opened, err = fx.OpenCollection(ctx, "c")
+		require.NoError(t, err)
+	}
+	defer func() { testHookAfterBtreeCommit = nil }()
+	require.NoError(t, d.EnsureIndex(ctx, IndexInfo{Name: "k", Fields: []string{"k"}}))
+	require.NotNil(t, opened)
+
+	c := opened.(*collection)
+	assert.Equal(t, known, c.since)
+	loads := countSchemaLoads(t)
+	for range 3 {
+		n, err := opened.Find(`{"k":1}`).Count(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, 1, n)
+	}
+	assert.NotNil(t, c.cur(), "no head installed: the handle is proven from a cookie nothing produces")
+	assert.LessOrEqual(t, *loads, 1, "every transaction loaded its own version")
+}
+
+// The sketch deltas of a transaction's writes to a collection whose schema
+// the same transaction changed are persisted with the commit: the version
+// the transaction logged is its own, whatever its generation stamp says
+// before the install.
+func TestCommit_PersistsSketchesOfLoggedVersions(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	other, err := fx.CreateCollection(ctx, "other")
+	require.NoError(t, err)
+
+	wtx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(wtx.Context(), IndexInfo{Name: "k", Fields: []string{"k"}}))
+	for i := range 50 {
+		require.NoError(t, coll.Insert(wtx.Context(), anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"k":%d}`, i, i%5))))
+	}
+	require.NoError(t, wtx.Commit())
+	idx := coll.(*collection).cur().indexes[0]
+	assert.False(t, idx.sketchModified, "the commit did not persist the sketch")
+	// The next write's begin rebases whatever was not persisted.
+	require.NoError(t, other.Insert(ctx, anyenc.MustParseJson(`{"id":1}`)))
+	assert.Equal(t, uint64(50), idx.loadPubSketch().GetDocCount(), "the deltas were rebased away")
+}
+
+// Name() of a handle whose collection is gone — closed, dropped, renamed
+// by another process — reports the name it had, not the one it was opened
+// under.
+func TestName_OfAGoneHandle(t *testing.T) {
+	skipIfInMemory(t, "staleness counters model cross-process commits; not applicable in-memory")
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+	a, err := fx.CreateCollection(ctx, "a")
+	require.NoError(t, err)
+	require.NoError(t, a.Rename(ctx, "b"))
+	peerSchemaChangeNow(t, dbi)
+	require.NoError(t, a.Close())
+	assert.Equal(t, "b", a.Name())
+}
+
+// Between a drop's install — the handle closed, its slot still held — and
+// the settle, a transaction whose snapshot has an older collection under
+// the name takes the slot for that one; the handle it registers, and any
+// the present registers after it, are proven from the commit's cookie: a
+// transaction at the snapshot before the drop does not install the
+// dropped collection's version for the transactions after the commit.
+func TestCommit_OlderCollectionUnderTheNameInThePublication(t *testing.T) {
+	fx := newFixture(t)
+	x0, err := fx.CreateCollection(ctx, "x")
+	require.NoError(t, err)
+	require.NoError(t, x0.Insert(ctx, anyenc.MustParseJson(`{"id":1}`)))
+	r0, err := fx.ReadTx(ctx)
+	require.NoError(t, err)
+	defer func() { _ = r0.Commit() }()
+	require.NoError(t, x0.Drop(ctx))
+	x1, err := fx.CreateCollection(ctx, "x")
+	require.NoError(t, err)
+	require.NoError(t, x1.Insert(ctx, anyenc.MustParseJson(`{"id":2}`)))
+	other, err := fx.CreateCollection(ctx, "other")
+	require.NoError(t, err)
+	r1, err := fx.ReadTx(ctx)
+	require.NoError(t, err)
+	defer func() { _ = r1.Commit() }()
+
+	installed, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	testHookAfterInstall = func() {
+		once.Do(func() {
+			close(installed)
+			<-release
+		})
+	}
+	t.Cleanup(func() {
+		select {
+		case <-release:
+		default:
+			close(release)
+		}
+		testHookAfterInstall = nil
+	})
+	committed := make(chan error, 1)
+	go func() { committed <- x1.Drop(ctx) }()
+	<-installed
+
+	// The oldest snapshot's collection takes the slot the closed handle
+	// held; the one before the drop finds its own collection gone from
+	// the registry.
+	old, err := fx.OpenCollection(r0.Context(), "x")
+	require.NoError(t, err)
+	n, err := old.Count(r0.Context())
+	require.NoError(t, err)
+	assert.Equal(t, 1, n)
+	before, err := fx.OpenCollection(r1.Context(), "x")
+	if err == nil {
+		n, err = before.Count(r1.Context())
+		require.NoError(t, err)
+		assert.Equal(t, 1, n)
+	} else {
+		assert.ErrorIs(t, err, ErrCollectionNotFound)
+	}
+	close(release)
+	require.NoError(t, <-committed)
+
+	// The present: no handle answers for "x", and the dropped collection's
+	// pages are another's to take.
+	_, err = fx.OpenCollection(ctx, "x")
+	assert.ErrorIs(t, err, ErrCollectionNotFound)
+	for i := range 50 {
+		require.NoError(t, other.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"pad":"%0200d"}`, i, i))))
+	}
+	for _, h := range []Collection{old, before} {
+		if h == nil {
+			continue
+		}
+		_, err = h.Count(ctx)
+		assert.ErrorIs(t, err, ErrCollectionNotFound, "a handle of a dropped collection answers in the present")
+	}
+	require.NoError(t, fx.IntegrityCheck(ctx))
+	x2, err := fx.CreateCollection(ctx, "x")
+	require.NoError(t, err)
+	assertCollCount(t, x2, 0)
+}
+
+// A raw btree transaction (no commonTx in its Aux slot) keeps the memo
+// memoPut gives it.
+func TestTxSchemaOf_RawTxMemo(t *testing.T) {
+	fx := newFixture(t)
+	dbi := fx.DB.(*db)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	c := coll.(*collection)
+
+	tx, err := dbi.btreeDB.BeginReadFast()
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback() }()
+	assert.Nil(t, memoGet(tx, c))
+	memoPut(tx, c, c.cur())
+	assert.Same(t, c.cur(), memoGet(tx, c))
+}

@@ -66,3 +66,90 @@ func appendEscaped(dst []byte, s []byte) []byte {
 	for i := 0; i < len(s); i++ {
 		if s[i] == EOS {
 			return appendEscapedSlow(dst, s)
+		}
+	}
+	return append(dst, s...)
+}
+
+// appendEscapedSlow scans with SIMD IndexByte chunks: optimal for long
+// inputs and for inputs that actually contain EOS bytes.
+func appendEscapedSlow(dst []byte, s []byte) []byte {
+	for {
+		i := bytes.IndexByte(s, EOS)
+		if i < 0 {
+			return append(dst, s...)
+		}
+		dst = append(dst, s[:i+1]...)
+		dst = append(dst, ^EOS)
+		s = s[i+1:]
+	}
+}
+
+// appendUnescaped appends the escaped segment s (terminator excluded) to dst,
+// collapsing every (EOS, 0xFF) pair back to a single EOS. Call only when the
+// scan reported escapes; the caller keeps the plain copy on the common path.
+func appendUnescaped(dst []byte, s []byte) []byte {
+	for {
+		i := bytes.IndexByte(s, EOS)
+		if i < 0 || i+1 >= len(s) {
+			return append(dst, s...)
+		}
+		dst = append(dst, s[:i+1]...) // include the EOS, drop the 0xFF tail
+		s = s[i+2:]
+	}
+}
+
+// scanTerm returns the index of the terminator byte of an escaped string or
+// key segment and whether any escape pairs were seen. eos is the terminator
+// byte: EOS for normal data, ^EOS for inverted index-key data; the escape
+// tail is its bitwise negation in both cases.
+func scanTerm(b []byte, eos byte) (term int, escaped bool, ok bool) {
+	esc := ^eos
+	var pos int
+	for {
+		i := bytes.IndexByte(b[pos:], eos)
+		if i < 0 {
+			return 0, false, false
+		}
+		i += pos
+		if i+1 < len(b) && b[i+1] == esc {
+			escaped = true
+			pos = i + 2
+			continue
+		}
+		return i, escaped, true
+	}
+}
+
+// appendEscapedKey appends an object key with the rules described above,
+// followed by the EOS terminator. marshalObject open-codes the common case
+// (non-empty key, no reserved leading byte, no NUL) and only calls this for
+// the rest.
+func appendEscapedKey(dst []byte, key string) []byte {
+	if len(key) == 0 {
+		return append(dst, emptyKey, EOS)
+	}
+	if key[0] == EOS || key[0] == ^EOS {
+		dst = append(dst, emptyKey)
+	}
+	dst = appendEscapedSlow(dst, s2b(key))
+	return append(dst, EOS)
+}
+
+// decodeKey converts a raw escaped key segment (terminator excluded) into the
+// key string. Zero-copy (unsafe view into raw) on the common path; allocates
+// only when the key was escaped.
+func decodeKey(raw []byte, escaped bool) string {
+	if len(raw) > 0 && raw[0] == emptyKey {
+		if len(raw) == 1 {
+			return ""
+		}
+		if raw[1] == EOS || raw[1] == ^EOS {
+			raw = raw[1:]
+		}
+	}
+	if escaped {
+		return string(appendUnescaped(nil, raw))
+	}
+	return b2s(raw)
+}

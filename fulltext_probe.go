@@ -145,3 +145,359 @@ func (fx *ftsIndex) newFtsProber(tx *btree.ReadTx, text query.Text) (*ftsProber,
 	if n == 0 || len(clauses) == 0 {
 		return p, nil // hasPositive stays false: probes never match
 	}
+
+	cq := p.e.compileClauses(clauses, text.DefaultAnd)
+	p.requiredAll = cq.requiredAll
+
+	termOf := func(term string, reqBit uint64) (probeTerm, error) {
+		df, derr := ftsGetUint(tx, fx.nsVocab, []byte(term))
+		if derr != nil {
+			return probeTerm{}, derr
+		}
+		pt := probeTerm{term: term, df: df, reqBit: reqBit}
+		if df > 0 {
+			pt.idf = p.e.idf(df)
+		}
+		return pt, nil
+	}
+
+	for _, term := range cq.plainOrder {
+		pt, terr := termOf(term, cq.plainBit[term])
+		if terr != nil {
+			return nil, terr
+		}
+		p.plain = append(p.plain, pt)
+		if pt.df > 0 {
+			p.hasPositive = true
+		}
+	}
+	buildGroup := func(g ftsClauseGroup) (probeGroup, error) {
+		pg := probeGroup{reqBit: g.reqBit, anchored: g.anchored}
+		if g.prefix {
+			return pg, errFtsPrefixProbe
+		}
+		// Mirror scoreGroup's dispatch exactly: a quoted clause that analyzes
+		// to one unanchored token is scored by the driver as a plain scanTerm
+		// (weighted TF), so the prober routes it through the per-term path
+		// too; anything else goes through the positional phrase path.
+		for _, t := range g.terms {
+			pt, terr := termOf(t, 0)
+			if terr != nil {
+				return pg, terr
+			}
+			if pt.df == 0 {
+				pg.dead = true // driver's phraseIDF: any absent term → no matches
+			}
+			pg.idfSum += pt.idf
+			pg.terms = append(pg.terms, pt)
+		}
+		return pg, nil
+	}
+
+	for _, g := range cq.posGroups {
+		pg, gerr := buildGroup(g)
+		if gerr != nil {
+			return nil, gerr
+		}
+		p.groups = append(p.groups, pg)
+		if !pg.dead && len(pg.terms) > 0 {
+			p.hasPositive = true
+		}
+	}
+	for _, g := range cq.negGroups {
+		pg, gerr := buildGroup(g)
+		if gerr != nil {
+			return nil, gerr
+		}
+		p.negs = append(p.negs, pg)
+	}
+	return p, nil
+}
+
+// termTF returns the term's frequency in document intId (the in-scope
+// weighted pseudo-frequency under BM25F, matching scanTerm's postingTF) and
+// whether an IN-SCOPE posting for the document exists. found is the driver's
+// semantic trigger: scanTerm scores/tombstones/sets required bits for every
+// visible posting regardless of the computed tf (a zero-weight field yields
+// tf == 0 with found == true), so callers must gate on found, never on tf > 0.
+// Positions, when dst is non-nil, are decoded (in scope) into *dst for phrase
+// adjacency.
+func (p *ftsProber) termTF(term string, intId uint64, dst *[]uint32) (tf float64, found bool, err error) {
+	p.keyBuf = postingsKey(p.keyBuf, term, fts.ChunkID(intId))
+	p.valBuf, err = p.tx.AppendValue(p.fx.nsPost, p.keyBuf, p.valBuf[:0])
+	if err != nil {
+		if errors.Is(err, btree.ErrKeyNotFound) {
+			return 0, false, nil
+		}
+		return 0, false, err
+	}
+	it, rerr := p.e.chunkReader(p.valBuf)
+	if rerr != nil {
+		return 0, false, ftsMapFormatErr(rerr)
+	}
+	for it.Next() {
+		docID := it.DocID()
+		if docID > intId {
+			break
+		}
+		if docID != intId {
+			continue
+		}
+		tf, found = p.e.postingTF(it)
+		if !found {
+			return 0, false, it.Err() // out of the $fields scope
+		}
+		if dst != nil {
+			*dst = p.e.positionsOf(it, (*dst)[:0])
+		}
+		if it.Err() != nil {
+			return 0, false, it.Err()
+		}
+		return tf, true, nil
+	}
+	return 0, false, it.Err()
+}
+
+// phraseCount reports the phrase's occurrence count in intId as the driver's
+// phraseCount would: adjacency-confirmed runs, or for an anchored group the
+// run at position 0 (0 when any constituent is absent in scope).
+func (p *ftsProber) phraseCount(g *probeGroup, intId uint64) (uint32, error) {
+	for len(p.posBufs) < len(g.terms) {
+		p.posBufs = append(p.posBufs, nil)
+	}
+	lists := p.posBufB[:0]
+	for i, t := range g.terms {
+		_, found, err := p.termTF(t.term, intId, &p.posBufs[i])
+		if err != nil {
+			return 0, err
+		}
+		// Presence, not tf: the driver's scorePhrase matches on positions
+		// alone and never consults the (possibly zero-weighted) tf.
+		if !found {
+			p.posBufB = lists
+			return 0, nil
+		}
+		lists = append(lists, p.posBufs[i])
+	}
+	p.posBufB = lists
+	return phraseCount(lists, g.anchored), nil
+}
+
+// Probe evaluates the $text predicate for one document. ok reports a match;
+// score is the document's BM25 score and intId its stable IntDocID (the
+// driver-order tie-break key). docId is the document's data-namespace key.
+func (p *ftsProber) Probe(docId []byte) (score float64, intId uint64, ok bool, err error) {
+	if !p.hasPositive {
+		return 0, 0, false, nil
+	}
+	p.fwdBuf = ftsMapForwardKey(p.fwdBuf, docId)
+	var found bool
+	intId, found, p.mapValBuf, err = ftsGetUintOkBuf(p.tx, p.fx.nsMap, p.fwdBuf, p.mapValBuf)
+	if err != nil || !found {
+		return 0, 0, false, err
+	}
+	p.curScore, p.curMask, p.curMatched, p.curDlLoaded = 0, 0, false, false
+
+	// Positive contributions, in the driver's exact order: plain terms
+	// (first-seen order), then groups in clause order.
+	for i := range p.plain {
+		pt := &p.plain[i]
+		if pt.df == 0 {
+			continue
+		}
+		tf, hit, terr := p.termTF(pt.term, intId, nil)
+		if terr != nil {
+			return 0, 0, false, terr
+		}
+		if hit {
+			// Presence-gated like scanTerm: a zero-weight-field posting still
+			// enters the doc (score += 0) and sets the required bit.
+			if err = p.addContribution(intId, pt.idf, tf, pt.reqBit); err != nil {
+				return 0, 0, false, err
+			}
+		}
+	}
+	for gi := range p.groups {
+		g := &p.groups[gi]
+		if g.dead {
+			continue
+		}
+		if len(g.terms) == 1 && !g.anchored {
+			// The driver's scanTerm path (a quoted single token).
+			pt := &g.terms[0]
+			tf, hit, terr := p.termTF(pt.term, intId, nil)
+			if terr != nil {
+				return 0, 0, false, terr
+			}
+			if hit {
+				if err = p.addContribution(intId, pt.idf, tf, g.reqBit); err != nil {
+					return 0, 0, false, err
+				}
+			}
+			continue
+		}
+		cnt, cerr := p.phraseCount(g, intId)
+		if cerr != nil {
+			return 0, 0, false, cerr
+		}
+		if cnt > 0 {
+			if err = p.addContribution(intId, g.idfSum, float64(cnt), g.reqBit); err != nil {
+				return 0, 0, false, err
+			}
+		}
+	}
+	if !p.curMatched {
+		return 0, 0, false, nil
+	}
+
+	// Negated clauses: any match excludes the doc (the driver's tombstone).
+	for gi := range p.negs {
+		g := &p.negs[gi]
+		if g.dead {
+			continue
+		}
+		if len(g.terms) == 1 && !g.anchored {
+			_, hit, terr := p.termTF(g.terms[0].term, intId, nil)
+			if terr != nil {
+				return 0, 0, false, terr
+			}
+			if hit {
+				return 0, 0, false, nil
+			}
+			continue
+		}
+		cnt, cerr := p.phraseCount(g, intId)
+		if cerr != nil {
+			return 0, 0, false, cerr
+		}
+		if cnt > 0 {
+			return 0, 0, false, nil
+		}
+	}
+
+	// Required-clause gate (the driver's appendTo mask check).
+	if p.requiredAll != 0 && p.curMask&p.requiredAll != p.requiredAll {
+		return 0, 0, false, nil
+	}
+	return p.curScore, intId, true, nil
+}
+
+func (p *ftsProber) Close() {}
+
+// ftsPhraseMatchFraction estimates what fraction of documents containing every
+// phrase constituent also contain them adjacently. Coarse by design: it prices
+// the plan-time yield estimate, never correctness.
+const ftsPhraseMatchFraction = 0.25
+
+// planStats compiles the predicate and reads the per-term document frequencies
+// (one vocab point-get per term; a prefix pays one vocab range scan — the same
+// read its execution repeats). SumDF and ProbeTerms are exact; only EstMatches
+// is an estimate. With a prefix clause the predicate has no probe form, so the
+// stats only feed Explain.
+func (fx *ftsIndex) planStats(tx *btree.ReadTx, text query.Text) (st qplanner.FtsPlanStats, err error) {
+	clauses := text.ParsedClauses()
+	if len(clauses) == 0 {
+		return st, nil
+	}
+	n, err := ftsGetUint(tx, fx.nsMeta, ftsMetaCount)
+	if err != nil || n == 0 {
+		return st, err
+	}
+	st.CorpusDocs = float64(n)
+	e := ftsExec{tx: tx, fx: fx, az: fts.NewAnalyzer(), nFields: fx.nFields}
+	cq := e.compileClauses(clauses, text.DefaultAnd)
+
+	df := func(term string) (float64, error) {
+		v, derr := ftsGetUint(tx, fx.nsVocab, []byte(term))
+		return float64(v), derr
+	}
+
+	// Per-clause match estimates: OR-combined for should clauses, intersected
+	// (independence) for required ones.
+	orSum := 0.0  // Σ df over non-required positive clauses
+	andSel := 1.0 // ∏ (df_i / N) over required clauses
+	hasAnd := false
+
+	account := func(clauseDF float64, required bool) {
+		if required {
+			hasAnd = true
+			andSel *= min(clauseDF/float64(n), 1.0)
+		} else {
+			orSum += clauseDF
+		}
+	}
+
+	for _, term := range cq.plainOrder {
+		d, derr := df(term)
+		if derr != nil {
+			return st, derr
+		}
+		st.SumDF += d
+		st.ProbeTerms++
+		account(d, cq.plainBit[term] != 0)
+	}
+	groupStats := func(g ftsClauseGroup, positive bool) error {
+		// Phrase part: the zig-zag advances every stream at most min-df times.
+		minDF := math.MaxFloat64
+		for _, t := range g.terms {
+			d, derr := df(t)
+			if derr != nil {
+				return derr
+			}
+			minDF = min(minDF, d)
+			st.ProbeTerms++
+		}
+		if minDF == math.MaxFloat64 {
+			minDF = 0
+		}
+		st.SumDF += minDF * float64(len(g.terms))
+		est := minDF * ftsPhraseMatchFraction
+		if g.prefix {
+			// The merged completions are walked in full.
+			var sum float64
+			if err := e.forEachCompletion(g.stem, true, func(_ []byte, cdf uint64) error {
+				sum += float64(cdf)
+				return nil
+			}); err != nil {
+				return err
+			}
+			st.SumDF += sum
+			if len(g.terms) == 0 {
+				est = sum
+			} else {
+				// A completion follows the fixed phrase about as often as
+				// completions occur per document (Explain-only heuristic).
+				est = min(est, sum) * min(sum/float64(n), 1)
+			}
+		}
+		if positive {
+			account(est, g.reqBit != 0)
+		}
+		return nil
+	}
+	for _, g := range cq.posGroups {
+		if gerr := groupStats(g, true); gerr != nil {
+			return st, gerr
+		}
+	}
+	for _, g := range cq.negGroups {
+		if gerr := groupStats(g, false); gerr != nil {
+			return st, gerr
+		}
+	}
+
+	est := min(orSum, float64(n))
+	if hasAnd {
+		// Required clauses bound the yield multiplicatively; a pure-AND query
+		// has no OR contribution.
+		andEst := float64(n) * andSel
+		if orSum > 0 {
+			est = min(est, andEst)
+		} else {
+			est = andEst
+		}
+	}
+	st.EstMatches = max(est, 1)
+	st.Valid = true
+	return st, nil
+}
