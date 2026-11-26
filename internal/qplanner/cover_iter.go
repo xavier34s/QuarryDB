@@ -37,3 +37,57 @@ func (it *CoverIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 			// field 0 only. A compound index's array field can sit at any
 			// position (mid-key tags are unreachable by a prefix seek), so
 			// probing would FALSE-NEGATIVE on e.g. (a, arrayField) and let
+			// cross-bound duplicates through the dedup fast path. Assume
+			// multikey instead: the only cost is a docId map in the dedup
+			// for the (already rare) multi-bound unique compound lookup.
+			it.hasMultiKey = true
+		} else {
+			// A fan-out through an array of objects writes scalar entries
+			// with no whole-array key, so only the sticky scalar-proven flag
+			// can rule multikey out.
+			it.hasMultiKey = !it.ScalarProven
+		}
+		it.multiKeyProbed = true
+	}
+	for it.idx < len(it.Bounds) {
+		b := it.Bounds[it.idx]
+		it.idx++
+
+		if len(b.Start) == 0 {
+			continue
+		}
+
+		// Escape-aware lookup: a bare HasPrefix would also accept a key whose
+		// last field value extends b.Start's value with an escaped NUL ("a" vs
+		// "a\x00b"), returning a doc with the WRONG field value. For an
+		// inverted tail field those continuation keys (prefix+0x00...) also
+		// sort BEFORE the real match (prefix+tag, tag >= 0x01), so the seek
+		// starts at prefix+0x01 to hop over them; the ascending continuations
+		// (prefix+0xFF...) sort after every real match and need no hop.
+		lastInverted := len(it.IdxInfo.Reverse) >= len(it.IdxInfo.FieldNames) &&
+			it.IdxInfo.Reverse[len(it.IdxInfo.FieldNames)-1]
+		seekStart := b.Start
+		if lastInverted {
+			it.seekBuf = append(append(it.seekBuf[:0], b.Start...), 0x01)
+			seekStart = it.seekBuf
+		}
+		var kerr error
+		it.keyBuf, kerr = it.Source.AppendSeekKey(seekStart, it.keyBuf[:0])
+		if kerr != nil {
+			continue // key not found
+		}
+		if !HasExactFieldPrefix(it.keyBuf, b.Start, lastInverted) {
+			continue
+		}
+		docID := extractDocId(it.keyBuf, len(it.IdxInfo.FieldNames))
+		return it.keyBuf, docID, it.hasMultiKey, nil
+	}
+	return nil, nil, false, nil
+}
+
+// Close releases resources (CoverIter uses single-shot lookups, no cursor to close).
+func (it *CoverIter) Close() {}
+
+func (it *CoverIter) String() string {
+	return fmt.Sprintf("CoverLookup(%s)[%d bounds]", it.IdxInfo.Name, len(it.Bounds))
+}
