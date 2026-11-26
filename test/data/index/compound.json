@@ -50,3 +50,46 @@
       "sort": ["-b"],
       "expectedIds": [19, 28, 7, 16, 25, 4, 13, 22, 1, 10]
     },
+    {
+      "name": "equality a=2, range b gte 5",
+      "cond": {"a": 2, "b": {"$gte": 5}},
+      "sort": ["b"],
+      "expectedIds": [5, 26, 17, 8, 29]
+    },
+    {
+      "name": "equality a=2, range b lt 5",
+      "cond": {"a": 2, "b": {"$lt": 5}},
+      "sort": ["b"],
+      "expectedIds": [20, 11, 2, 23, 14]
+    },
+    {
+      "name": "range both fields count",
+      "cond": {"a": {"$gte": 1, "$lte": 2}, "b": {"$gte": 3, "$lte": 7}},
+      "expectedCount": 10
+    },
+    {
+      "name": "$in on first field",
+      "cond": {"a": {"$in": [0, 2]}},
+      "expectedCount": 20
+    },
+    {
+      "name": "filter+sort uses compound index",
+      "cond": {"a": 1},
+      "sort": ["b"],
+      "expectedPlanContains": ["IndexScan(a,b)"],
+      "expectedIds": [10, 1, 22, 13, 4, 25, 16, 7, 28, 19]
+    },
+    {
+      "name": "sort matches index no sort step",
+      "sort": ["a", "b"],
+      "expectedPlanNotContains": ["Sort("],
+      "expectedIds": [0, 21, 12, 3, 24, 15, 6, 27, 18, 9, 10, 1, 22, 13, 4, 25, 16, 7, 28, 19, 20, 11, 2, 23, 14, 5, 26, 17, 8, 29]
+    },
+    {
+      "name": "reverse sort no sort step",
+      "sort": ["-a", "-b"],
+      "expectedPlanNotContains": ["Sort("],
+      "expectedIds": [29, 8, 17, 26, 5, 14, 23, 2, 11, 20, 19, 28, 7, 16, 25, 4, 13, 22, 1, 10, 9, 18, 27, 6, 15, 24, 3, 12, 21, 0]
+    }
+  ]
+}

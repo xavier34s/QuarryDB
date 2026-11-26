@@ -89,3 +89,213 @@ func TestEncryption_MissingPassphraseFails(t *testing.T) {
 	}
 	db, err := Open(context.Background(), path, cfg)
 	require.NoError(t, err)
+	require.NoError(t, db.Close())
+
+	// Reopen without passphrase.
+	_, err = Open(context.Background(), path, &Config{})
+	assert.Error(t, err)
+}
+
+func TestEncryption_DisabledByDefault(t *testing.T) {
+	var cfg EncryptionConfig
+	assert.False(t, cfg.Enabled())
+	cfg.Passphrase = []byte("x")
+	assert.True(t, cfg.Enabled())
+}
+
+func TestEncryption_AllCipherTypes_RoundTrip(t *testing.T) {
+	for _, ct := range []CipherType{CipherAES256GCM, CipherChaCha20Poly1305, CipherXChaCha20Poly1305} {
+		t.Run(string(ct)+"-default", func(t *testing.T) {
+			dir, err := os.MkdirTemp("", "quarrydb-enc-*")
+			require.NoError(t, err)
+			defer os.RemoveAll(dir)
+			path := filepath.Join(dir, "enc.db")
+
+			cfg := &Config{
+				Encryption: EncryptionConfig{
+					Passphrase:    []byte("pass-" + string(ct)),
+					KDFIterations: 1000,
+					CipherType:    ct,
+				},
+			}
+			db, err := Open(context.Background(), path, cfg)
+			require.NoError(t, err)
+			coll, err := db.CreateCollection(context.Background(), "c")
+			require.NoError(t, err)
+			require.NoError(t, coll.Insert(context.Background(), anyenc.MustParseJson(`{"id":"x","v":1}`)))
+			require.NoError(t, db.Close())
+
+			db2, err := Open(context.Background(), path, cfg)
+			require.NoError(t, err)
+			defer db2.Close()
+			coll2, err := db2.OpenCollection(context.Background(), "c")
+			require.NoError(t, err)
+			got, err := coll2.FindId(context.Background(), "x")
+			require.NoError(t, err)
+			assert.Equal(t, `{"id":"x","v":1}`, got.Value().String())
+		})
+	}
+}
+
+func TestEncryption_BringYourOwnCodec(t *testing.T) {
+	// BYO codec path: user constructs the codec themselves with an
+	// externally-derived 32-byte key. Skips Passphrase/KDFIterations.
+	dir, err := os.MkdirTemp("", "quarrydb-enc-*")
+	require.NoError(t, err)
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, "enc.db")
+
+	// Derive a key however you like — here we use DeriveKey exposed at
+	// the quarrydb level; an HSM-backed codec would compute this differently.
+	salt := []byte("sixteen-byte-slt")
+	require.Len(t, salt, 16)
+	key := DeriveKey([]byte("my-pass"), salt, 1000)
+	codec, err := NewChaCha20Poly1305Codec(key)
+	require.NoError(t, err)
+
+	cfg := &Config{
+		Encryption: EncryptionConfig{Codec: codec},
+	}
+	db, err := Open(context.Background(), path, cfg)
+	require.NoError(t, err)
+	coll, err := db.CreateCollection(context.Background(), "c")
+	require.NoError(t, err)
+	require.NoError(t, coll.Insert(context.Background(), anyenc.MustParseJson(`{"id":"k","v":"hello"}`)))
+	require.NoError(t, db.Close())
+
+	// Reopen with the same codec (user reconstructs it from the same key).
+	codec2, err := NewChaCha20Poly1305Codec(key)
+	require.NoError(t, err)
+	cfg.Encryption = EncryptionConfig{Codec: codec2}
+	db2, err := Open(context.Background(), path, cfg)
+	require.NoError(t, err)
+	defer db2.Close()
+	coll2, err := db2.OpenCollection(context.Background(), "c")
+	require.NoError(t, err)
+	got, err := coll2.FindId(context.Background(), "k")
+	require.NoError(t, err)
+	assert.Equal(t, `{"id":"k","v":"hello"}`, got.Value().String())
+}
+
+func Benchmarkquarrydb_Insert_Plain(b *testing.B) {
+	benchquarrydbInsert(b, EncryptionConfig{})
+}
+
+func Benchmarkquarrydb_Insert_AES256GCM(b *testing.B) {
+	benchquarrydbInsert(b, EncryptionConfig{
+		Passphrase:    []byte("bench-pw"),
+		KDFIterations: 1000,
+		CipherType:    CipherAES256GCM,
+	})
+}
+
+func Benchmarkquarrydb_Insert_ChaCha20Poly1305(b *testing.B) {
+	benchquarrydbInsert(b, EncryptionConfig{
+		Passphrase:    []byte("bench-pw"),
+		KDFIterations: 1000,
+		CipherType:    CipherChaCha20Poly1305,
+	})
+}
+
+func Benchmarkquarrydb_Insert_XChaCha20Poly1305(b *testing.B) {
+	benchquarrydbInsert(b, EncryptionConfig{
+		Passphrase:    []byte("bench-pw"),
+		KDFIterations: 1000,
+		CipherType:    CipherXChaCha20Poly1305,
+	})
+}
+
+func benchquarrydbInsert(b *testing.B, enc EncryptionConfig) {
+	b.Helper()
+	dir, err := os.MkdirTemp("", "quarrydb-bench-*")
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, "bench.db")
+
+	cfg := &Config{Encryption: enc}
+	ctx := context.Background()
+	db, err := Open(ctx, path, cfg)
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer db.Close()
+	coll, err := db.CreateCollection(ctx, "c")
+	if err != nil {
+		b.Fatal(err)
+	}
+
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		docs := make([]*anyenc.Value, 100)
+		for j := 0; j < 100; j++ {
+			docs[j] = anyenc.MustParseJson(
+				fmt.Sprintf(`{"id":"%d-%d","name":"bench","payload":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}`, i, j),
+			)
+		}
+		if err := coll.Insert(ctx, docs...); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+// Benchmarkquarrydb_Find exercises the read path under each cipher.
+func Benchmarkquarrydb_Find_Plain(b *testing.B) {
+	benchquarrydbFind(b, EncryptionConfig{})
+}
+
+func Benchmarkquarrydb_Find_AES256GCM(b *testing.B) {
+	benchquarrydbFind(b, EncryptionConfig{
+		Passphrase: []byte("bench-pw"), KDFIterations: 1000, CipherType: CipherAES256GCM,
+	})
+}
+
+func Benchmarkquarrydb_Find_ChaCha20Poly1305(b *testing.B) {
+	benchquarrydbFind(b, EncryptionConfig{
+		Passphrase: []byte("bench-pw"), KDFIterations: 1000, CipherType: CipherChaCha20Poly1305,
+	})
+}
+
+func Benchmarkquarrydb_Find_XChaCha20Poly1305(b *testing.B) {
+	benchquarrydbFind(b, EncryptionConfig{
+		Passphrase: []byte("bench-pw"), KDFIterations: 1000, CipherType: CipherXChaCha20Poly1305,
+	})
+}
+
+func benchquarrydbFind(b *testing.B, enc EncryptionConfig) {
+	b.Helper()
+	dir, err := os.MkdirTemp("", "quarrydb-bench-*")
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, "bench.db")
+
+	ctx := context.Background()
+	db, err := Open(ctx, path, &Config{Encryption: enc})
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer db.Close()
+	coll, err := db.CreateCollection(ctx, "c")
+	if err != nil {
+		b.Fatal(err)
+	}
+	const n = 1000
+	docs := make([]*anyenc.Value, n)
+	for i := 0; i < n; i++ {
+		docs[i] = anyenc.MustParseJson(fmt.Sprintf(`{"id":"%d","v":%d}`, i, i))
+	}
+	if err := coll.Insert(ctx, docs...); err != nil {
+		b.Fatal(err)
+	}
+
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		id := fmt.Sprintf("%d", i%n)
+		if _, err := coll.FindId(ctx, id); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
