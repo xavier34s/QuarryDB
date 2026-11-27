@@ -31,3 +31,21 @@ func acquireExclusiveDBLock(fd fileHandle) error {
 		return fmt.Errorf("btree: dbfile lock: nil fd")
 	}
 	h := windows.Handle(fd.Fd())
+	// Lock the entire 64-bit file range, non-blocking + exclusive.
+	err := windows.LockFileEx(
+		h,
+		windows.LOCKFILE_EXCLUSIVE_LOCK|windows.LOCKFILE_FAIL_IMMEDIATELY,
+		0,
+		0xFFFFFFFF, // bytesLow
+		0xFFFFFFFF, // bytesHigh
+		&windows.Overlapped{},
+	)
+	if err != nil {
+		// Another handle (this or another process) holds an overlapping lock.
+		if errors.Is(err, windows.ERROR_LOCK_VIOLATION) || errors.Is(err, windows.ERROR_IO_PENDING) {
+			return ErrBusy
+		}
+		return fmt.Errorf("btree: LockFileEx: %w", err)
+	}
+	return nil
+}

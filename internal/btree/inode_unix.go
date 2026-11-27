@@ -41,3 +41,24 @@ func statIdentity(fi os.FileInfo) (dev, ino uint64, ok bool) {
 	return uint64(st.Dev), uint64(st.Ino), true
 }
 
+// dbFileUnmoved reports whether the file currently at path still has the
+// (device, inode) identity captured at open (openDev/openIno). Models C's
+// fileHasMoved (os_unix.c:1623-1632): a stat error (file renamed/unlinked) or
+// an inode mismatch (file relinked — a different file now sits at path) means
+// the original DB file has moved, so this returns false. Caller (pager.close)
+// uses the result to skip the close-time checkpoint, matching SQLite.
+func dbFileUnmoved(path string, openDev, openIno uint64) bool {
+	info, err := os.Stat(path)
+	if err != nil {
+		return false
+	}
+	dev, ino, ok := statIdentity(info)
+	if !ok {
+		// Identity unavailable now though it was available at open: be
+		// conservative and treat as unmoved (mirrors C's assume-unmoved
+		// fallback rather than discarding the checkpoint on an ambiguous
+		// stat result).
+		return true
+	}
+	return dev == openDev && ino == openIno
+}
