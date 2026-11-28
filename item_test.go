@@ -35,3 +35,12 @@ func newItem(val *anyenc.Value) (item, error) {
 		return item{}, err
 	}
 	if objVal.Get("id") == nil {
+		return item{}, ErrDocWithoutId
+	}
+	return item{val: val}, nil
+}
+
+// appendId is a TEST-ONLY mirror of collection.appendId for the default "id" key.
+func (i item) appendId(dst []byte) []byte {
+	return i.val.Get("id").MarshalTo(dst)
+}

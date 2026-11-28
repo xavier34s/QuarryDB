@@ -37,3 +37,29 @@ func Walk(a *anyenc.Arena, v *anyenc.Value, fieldPath []string, create bool, fin
 		} else {
 			if field == nil {
 				if create {
+					field = a.NewObject()
+				} else {
+					return nil
+				}
+			} else {
+				switch field.Type() {
+				case anyenc.TypeObject:
+				case anyenc.TypeArray:
+				default:
+					return fmt.Errorf("cannot create field '%s' in element %s", fieldPath[i+1], field.String())
+				}
+			}
+			if prevField.Type() == anyenc.TypeArray {
+				idx, err := strconv.Atoi(path)
+				if err != nil || idx < 0 {
+					return fmt.Errorf("cannot create field '%s' in element %s", path, prevField.String())
+				}
+				prevField.SetArrayItem(idx, field)
+			} else {
+				prevField.Set(path, field)
+			}
+			prevField = field
+		}
+	}
+	return
+}
