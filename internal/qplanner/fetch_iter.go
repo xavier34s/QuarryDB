@@ -52,3 +52,51 @@ func (it *FetchIter) Next() (key []byte, docId []byte, multiKey bool, err error)
 		if err != nil {
 			if err == btree.ErrKeyNotFound {
 				// doc may have been deleted from data but still in index; skip
+				continue
+			}
+			return nil, nil, false, err
+		}
+
+		// Parse and cache the value to avoid re-fetching and re-parsing later
+		if it.Plan != nil {
+			var parseStart time.Time
+			if perf {
+				parseStart = time.Now()
+			}
+			doc, perr := it.Buf.Parser.ParseOwned(it.Buf.DocBuf)
+			if perf {
+				qpPerf.fetchParseNs.Add(uint64(time.Since(parseStart).Nanoseconds()))
+			}
+			if perr != nil {
+				return nil, nil, false, perr
+			}
+			it.Plan.DocParsed = doc
+		}
+
+		return key, docId, multiKey, nil
+	}
+}
+
+// skipOffset delegates a cursor-level offset skip to the source so skipped
+// rows are never fetched/parsed (the whole point: avoid the data-namespace
+// point lookup + ParseOwned for offset rows). FetchIter maps 1:1 onto its
+// source for every index entry that has a corresponding data doc — which is
+// every entry in a consistent committed snapshot, since deleteItem removes a
+// doc's index entries and its data row in the same write transaction. (The
+// ErrKeyNotFound branch in Next is a defensive guard for corruption that
+// never occurs in a consistent snapshot; CountEntries likewise counts by
+// index entry, so the skip stays consistent with Count.)
+func (it *FetchIter) skipOffset(n int) (remaining int, err error) {
+	return delegateSkipOffset(it.Source, n)
+}
+
+// Close releases resources by closing the source iterator.
+func (it *FetchIter) Close() {
+	if it.Source != nil {
+		it.Source.Close()
+	}
+}
+
+func (it *FetchIter) String() string {
+	return fmt.Sprintf("%s -> Fetch", it.Source)
+}
