@@ -44,3 +44,12 @@ func openIsolatedBtree(t *testing.T, ids []string) (*btree.DB, *btree.Namespace)
 		a := &anyenc.Arena{}
 		obj := a.NewObject()
 		obj.Set("id", a.NewString(id))
+		require.NoError(t, wtx.Put(ns, k, obj.MarshalTo(nil)))
+	}
+	require.NoError(t, wtx.Commit())
+	return db, ns
+}
+
+// invalidNamespace returns a zero-value Namespace whose rootPage points at
+// the header page. Cursor ops against it fail with "invalid page number".
+func invalidNamespace() *btree.Namespace { return &btree.Namespace{} }
