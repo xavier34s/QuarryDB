@@ -10,3 +10,7 @@ import (
 type item struct {
 	val *anyenc.Value
 }
+
+func (i item) Value() *anyenc.Value {
+	return i.val
+}

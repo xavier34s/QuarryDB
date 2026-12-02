@@ -69,3 +69,91 @@ func TestFacetStage(t *testing.T) {
 			"mut": [{"id":1,"cat":"a","v":10,"tags":["x","y"],"z":1}],
 			"raw": [{"id":1,"z":"none"},{"id":2,"z":"none"},{"id":3,"z":"none"},{"id":4,"z":"none"}]
 		}`), got)
+	})
+	t.Run("all facets limited stops the scan", func(t *testing.T) {
+		src := newSliceSource(rows...)
+		got := runPipeline(t, src, `[{"$facet": {
+			"a": [{"$limit": 1}],
+			"b": [{"$limit": 2}, {"$project": {"id": 1}}]
+		}}]`, Limits{})
+		assert.Equal(t, jsonRows(t, `{
+			"a": [{"id":1,"cat":"a","v":10,"tags":["x","y"]}],
+			"b": [{"id":1},{"id":2}]
+		}`), got)
+		assert.Less(t, src.idx, len(rows), "source scan must stop once every facet finished")
+	})
+	t.Run("facet after blocking stage", func(t *testing.T) {
+		got := runPipeline(t, newSliceSource(rows...), `[
+			{"$group": {"_id": "$cat", "total": {"$sum": "$v"}}},
+			{"$facet": {
+				"n": [{"$count": "n"}],
+				"grand": [{"$group": {"_id": null, "sum": {"$sum": "$total"}}}]
+			}}
+		]`, Limits{})
+		assert.Equal(t, jsonRows(t, `{"n": [{"n":2}], "grand": [{"id":null,"sum":100}]}`), got)
+	})
+}
+
+func TestFacetStageMemoryLimit(t *testing.T) {
+	// Facet result buffers are inherently retained: they must count against
+	// the shared memory budget and fail with the same structured error the
+	// other blocking stages return.
+	specs := MustParsePipeline(`[{"$facet": {"all": [{"$match": {}}]}}]`)
+	root, err := Build(newSliceSource(
+		`{"id":1,"pad":"0123456789012345678901234567890123456789"}`,
+		`{"id":2,"pad":"0123456789012345678901234567890123456789"}`,
+		`{"id":3,"pad":"0123456789012345678901234567890123456789"}`,
+	), specs, Limits{}, Env{})
+	require.NoError(t, err)
+	defer root.Close()
+	ctx := newTestCtx()
+	ctx.Mem = NewMemAccount(64)
+	_, err = root.Next(ctx)
+	assert.ErrorIs(t, err, ErrMemoryLimitExceeded)
+
+	// The failure is latched: a caller ignoring the error and pulling again
+	// must get the same error back, never a resumed half-fed scan.
+	_, err2 := root.Next(ctx)
+	assert.Equal(t, err, err2)
+}
+
+// TestFacetStreamingAllocBound pins the fan-out's per-row cost: for
+// streaming-only facets the whole run allocates only setup state and
+// amortized result-buffer growth — no per-row allocations.
+func TestFacetStreamingAllocBound(t *testing.T) {
+	if testing.Short() {
+		t.Skip("benchmark-backed test")
+	}
+	const nRows = 10_000
+	row := anyenc.MustParseJson(`{"id":1,"cat":"a","v":10,"tags":["x","y"]}`).MarshalTo(nil)
+	rows := make([][]byte, nRows)
+	for i := range rows {
+		rows[i] = row
+	}
+	specs := MustParsePipeline(`[{"$facet": {
+		"big": [{"$match": {"v": {"$gte": 5}}}, {"$count": "n"}],
+		"proj": [{"$project": {"v": 1}}, {"$limit": 100}],
+		"mut": [{"$addFields": {"z": 1}}, {"$count": "n"}]
+	}}]`)
+	ctx := newTestCtx()
+	allocs := testing.AllocsPerRun(5, func() {
+		root, err := Build(&sliceSource{rows: rows}, specs, Limits{}, Env{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer root.Close()
+		for {
+			v, nerr := root.Next(ctx)
+			if nerr != nil {
+				t.Fatal(nerr)
+			}
+			if v == nil {
+				break
+			}
+		}
+	})
+	// Setup (stages, per-facet buffers) plus logarithmic buffer growth; a
+	// per-row allocation would cost >= nRows.
+	t.Logf("allocs per %d-row run: %.0f", nRows, allocs)
+	assert.Less(t, allocs, float64(500), "facet fan-out must not allocate per row")
+}
