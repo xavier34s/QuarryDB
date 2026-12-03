@@ -54,3 +54,175 @@ func (c *vecCache) reset(dim, capVecs int) {
 	if c.dim != dim || c.capVecs != capVecs || c.label == nil {
 		c.dim = dim
 		c.capVecs = capVecs
+		c.block = vecCacheBlockVecs
+		c.blocks = nil
+		// Probe table sized so capVecs entries stay under a ~0.67 load factor.
+		n := 64
+		for n < capVecs+capVecs/2 {
+			n <<= 1
+		}
+		c.label = make([]uint32, n)
+		c.slot = make([]int32, n)
+		c.seen = make([]uint32, n)
+		c.mask = uint32(n - 1)
+		c.gen = 1
+		c.cur, c.off, c.count = 0, 0, 0
+		return
+	}
+	c.cur, c.off, c.count = 0, 0, 0
+	c.gen++
+	if c.gen == 0 { // wrapped: stale tags could false-hit, so clear once
+		for i := range c.seen {
+			c.seen[i] = 0
+		}
+		c.gen = 1
+	}
+}
+
+// reserve looks up label. On a hit it returns (vec, true). On a miss with room it
+// reserves a fresh arena slot, registers it, and returns (dst, false) — a
+// dim-length slice the caller must fill with label's vector, stable for the rest
+// of the batch. When the cache is full it returns (nil, false): the caller reads
+// the vector uncached.
+func (c *vecCache) reserve(label uint32) ([]float32, bool) {
+	pos := hashU32(label) & c.mask
+	for c.seen[pos] == c.gen {
+		if c.label[pos] == label {
+			return c.slotSlice(c.slot[pos]), true
+		}
+		pos = (pos + 1) & c.mask
+	}
+	if c.count >= c.capVecs { // full → uncached read
+		return nil, false
+	}
+	if c.off == c.block { // current arena block full → advance
+		c.cur++
+		c.off = 0
+	}
+	if c.cur == len(c.blocks) {
+		c.blocks = append(c.blocks, make([]float32, c.block*c.dim))
+	}
+	slot := int32(c.cur*c.block + c.off)
+	dst := c.blocks[c.cur][c.off*c.dim : c.off*c.dim+c.dim]
+	c.off++
+	c.seen[pos] = c.gen
+	c.label[pos] = label
+	c.slot[pos] = slot
+	c.count++
+	return dst, false
+}
+
+// slotSlice resolves an arena slot to its dim-length backing slice. block is a
+// power of two, so the block index and in-block offset are a shift and a mask.
+func (c *vecCache) slotSlice(slot int32) []float32 {
+	b := int(slot) >> vecCacheBlockShift
+	o := (int(slot) & vecCacheBlockMask) * c.dim
+	return c.blocks[b][o : o+c.dim]
+}
+
+// u32set is a flat open-addressing set of uint32 labels with O(1) reset — the
+// search frontier's "visited" set. It replaces a map[uint32]struct{}: labels are
+// dense uint32, so linear probing over a power-of-two table (with the lowbias32
+// mix) beats the Go map's hashing + control-byte scan, and reset() bumps a
+// generation tag instead of clearing. Owned by a pooled searcher and reused
+// across layer searches; all fields are pointer-free (no GC scan cost).
+type u32set struct {
+	key  []uint32
+	seen []uint32 // position occupied iff seen[i]==gen
+	gen  uint32
+	mask uint32
+	n    int
+}
+
+// reset clears the set in O(1) (after the first call): it bumps the generation
+// so every prior entry reads as empty, keeping the backing arrays for reuse.
+func (s *u32set) reset() {
+	if s.key == nil {
+		const init = 2048 // power of two; grows on demand
+		s.key = make([]uint32, init)
+		s.seen = make([]uint32, init)
+		s.mask = uint32(init - 1)
+		s.gen = 1
+		s.n = 0
+		return
+	}
+	s.n = 0
+	s.gen++
+	if s.gen == 0 { // wrapped: stale tags could false-hit, so clear once
+		for i := range s.seen {
+			s.seen[i] = 0
+		}
+		s.gen = 1
+	}
+}
+
+// visit marks label as seen and reports whether it was newly added (true) or
+// already present (false) — i.e. it folds the map's "check then set" into one op.
+func (s *u32set) visit(label uint32) bool {
+	pos := hashU32(label) & s.mask
+	for s.seen[pos] == s.gen {
+		if s.key[pos] == label {
+			return false
+		}
+		pos = (pos + 1) & s.mask
+	}
+	if s.n >= int(s.mask-s.mask/4) { // keep load < 0.75
+		s.grow()
+		pos = hashU32(label) & s.mask
+		for s.seen[pos] == s.gen {
+			pos = (pos + 1) & s.mask
+		}
+	}
+	s.seen[pos] = s.gen
+	s.key[pos] = label
+	s.n++
+	return true
+}
+
+// contains reports whether label is in the set, without inserting it. Used to read
+// an immutable overlay's deleted set on the search path.
+func (s *u32set) contains(label uint32) bool {
+	if s.key == nil {
+		return false
+	}
+	pos := hashU32(label) & s.mask
+	for s.seen[pos] == s.gen {
+		if s.key[pos] == label {
+			return true
+		}
+		pos = (pos + 1) & s.mask
+	}
+	return false
+}
+
+func (s *u32set) grow() {
+	size := len(s.key) * 2
+	nkey := make([]uint32, size)
+	nseen := make([]uint32, size)
+	nmask := uint32(size - 1)
+	g := s.gen
+	for i := range s.key {
+		if s.seen[i] != g {
+			continue
+		}
+		p := hashU32(s.key[i]) & nmask
+		for nseen[p] == g {
+			p = (p + 1) & nmask
+		}
+		nseen[p] = g
+		nkey[p] = s.key[i]
+	}
+	s.key, s.seen, s.mask = nkey, nseen, nmask
+}
+
+// hashU32 is the lowbias32 integer finalizer — a fast, well-distributed mix for
+// dense-ish uint32 labels (avoids the clustering a plain identity hash would
+// cause under linear probing).
+func hashU32(x uint32) uint32 {
+	x ^= x >> 16
+	x *= 0x7feb352d
+	x ^= x >> 15
+	x *= 0x846ca68b
+	x ^= x >> 16
+	return x
+}
