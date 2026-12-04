@@ -44,3 +44,26 @@ func runSmoke() error {
 	db, err := quarrydb.Open(ctx, smokeDBPath, nil)
 	if err != nil {
 		return fmt.Errorf("open db: %w", err)
+	}
+	defer db.Close()
+
+	coll, err := db.Collection(ctx, "smoke")
+	if err != nil {
+		return fmt.Errorf("open collection: %w", err)
+	}
+
+	doc := anyenc.MustParseJson(`{"id":"smoke-1","v":"hello wasm"}`)
+	if err := coll.Insert(ctx, doc); err != nil {
+		return fmt.Errorf("insert: %w", err)
+	}
+
+	got, err := coll.FindId(ctx, "smoke-1")
+	if err != nil {
+		return fmt.Errorf("find: %w", err)
+	}
+	if v := got.Value().GetString("v"); v != "hello wasm" {
+		return fmt.Errorf("roundtrip mismatch: got %q", v)
+	}
+
+	return nil
+}
