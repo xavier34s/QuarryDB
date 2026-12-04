@@ -30,3 +30,10 @@
       "cond": {"val": false},
       "expectedCount": 1
     },
+    {
+      "name": "true",
+      "cond": {"val": true},
+      "expectedCount": 1
+    }
+  ]
+}
