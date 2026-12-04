@@ -11,3 +11,12 @@ type File interface {
 	Sync() error
 	Fd() uintptr
 	Close() error
+}
+
+// VFS allows replacing OS-level operations for fault injection in tests.
+// Nil fields keep their default (real OS) implementations.
+type VFS struct {
+	OpenFile  func(name string, flag int, perm os.FileMode) (File, error)
+	Remove    func(name string) error
+	Fdatasync func(f File) error
+}
