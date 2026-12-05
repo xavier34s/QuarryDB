@@ -70,3 +70,63 @@ func TestXChaCha20Poly1305Codec_RoundTrip(t *testing.T) {
 	c, _ := NewXChaCha20Poly1305Codec(key)
 	testChachaRoundTrip(t, c)
 }
+
+func testChachaTamperDetected(t *testing.T, c Codec) {
+	t.Helper()
+	pageSize := 4096
+	src := make([]byte, pageSize)
+	dst := make([]byte, pageSize)
+	ct, _ := c.Encrypt(dst, src, 1, &aeadScratch{})
+	ct[100] ^= 0x01
+	pt := make([]byte, pageSize)
+	if _, err := c.Decrypt(pt, ct, 1, &aeadScratch{}); !errors.Is(err, ErrPageIntegrity) {
+		t.Fatalf("flipped-bit decrypt: got err=%v, want ErrPageIntegrity", err)
+	}
+}
+
+func TestChaCha20Poly1305Codec_TamperDetected(t *testing.T) {
+	c, _ := NewChaCha20Poly1305Codec(make([]byte, 32))
+	testChachaTamperDetected(t, c)
+}
+
+func TestXChaCha20Poly1305Codec_TamperDetected(t *testing.T) {
+	c, _ := NewXChaCha20Poly1305Codec(make([]byte, 32))
+	testChachaTamperDetected(t, c)
+}
+
+func TestChaCha20Poly1305Codec_PageNumberBound(t *testing.T) {
+	c, _ := NewChaCha20Poly1305Codec(make([]byte, 32))
+	pageSize := 4096
+	src := make([]byte, pageSize)
+	dst := make([]byte, pageSize)
+	ct, _ := c.Encrypt(dst, src, 5, &aeadScratch{})
+	pt := make([]byte, pageSize)
+	if _, err := c.Decrypt(pt, ct, 6, &aeadScratch{}); !errors.Is(err, ErrPageIntegrity) {
+		t.Fatalf("wrong-pgno decrypt: got err=%v, want ErrPageIntegrity", err)
+	}
+}
+
+func TestChaCha20Poly1305Codec_InvalidKeyLength(t *testing.T) {
+	if _, err := NewChaCha20Poly1305Codec(make([]byte, 16)); err == nil {
+		t.Fatalf("16-byte key accepted, want error")
+	}
+	if _, err := NewXChaCha20Poly1305Codec(make([]byte, 16)); err == nil {
+		t.Fatalf("16-byte key accepted, want error")
+	}
+}
+
+func TestNewCodecFromType(t *testing.T) {
+	key := make([]byte, 32)
+	for _, ct := range []CipherType{CipherAES256GCM, CipherChaCha20Poly1305, CipherXChaCha20Poly1305} {
+		c, err := newCodecFromType(ct, key)
+		if err != nil {
+			t.Fatalf("newCodecFromType(%q): %v", ct, err)
+		}
+		if c == nil {
+			t.Fatalf("newCodecFromType(%q) returned nil codec", ct)
+		}
+	}
+	if _, err := newCodecFromType("bogus", key); err == nil {
+		t.Fatalf("unknown CipherType accepted")
+	}
+}
