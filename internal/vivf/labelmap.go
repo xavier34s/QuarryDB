@@ -57,3 +57,55 @@ func (m *u32fmap) putMin(label uint32, d float32) {
 			if d < m.val[pos] {
 				m.val[pos] = d
 			}
+			return
+		}
+		pos = (pos + 1) & m.mask
+	}
+	if m.n >= int(m.mask-m.mask/4) { // keep load < 0.75
+		m.grow()
+		pos = hashU32(label) & m.mask
+		for m.seen[pos] == m.gen {
+			pos = (pos + 1) & m.mask
+		}
+	}
+	m.seen[pos] = m.gen
+	m.key[pos] = label
+	m.val[pos] = d
+	m.n++
+}
+
+// collect appends every live (label, value) pair to dst (reset to length 0).
+func (m *u32fmap) collect(dst []cand) []cand {
+	dst = dst[:0]
+	if m.key == nil {
+		return dst
+	}
+	for i := range m.key {
+		if m.seen[i] == m.gen {
+			dst = append(dst, cand{m.key[i], m.val[i]})
+		}
+	}
+	return dst
+}
+
+func (m *u32fmap) grow() {
+	size := len(m.key) * 2
+	nkey := make([]uint32, size)
+	nval := make([]float32, size)
+	nseen := make([]uint32, size)
+	nmask := uint32(size - 1)
+	g := m.gen
+	for i := range m.key {
+		if m.seen[i] != g {
+			continue
+		}
+		p := hashU32(m.key[i]) & nmask
+		for nseen[p] == g {
+			p = (p + 1) & nmask
+		}
+		nseen[p] = g
+		nkey[p] = m.key[i]
+		nval[p] = m.val[i]
+	}
+	m.key, m.val, m.seen, m.mask = nkey, nval, nseen, nmask
+}

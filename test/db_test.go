@@ -162,3 +162,789 @@ func TestTxPanic_BulkUpdateIsAtomic(t *testing.T) {
 
 	require.NoError(t, db.Close())
 
+	// It must not have survived a reopen either.
+	db2 := openPanicDB(t, dir)
+	defer func() { _ = db2.Close() }()
+	coll2, err := db2.Collection(ctx, "c")
+	require.NoError(t, err)
+	touched, err = coll2.Find(query.MustParseCondition(`{"touched":1}`)).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 0, touched, "partial bulk update survived restart")
+}
+
+// A filter that panics mid-scan must not commit the documents already deleted.
+func TestTxPanic_BulkDeleteIsAtomic(t *testing.T) {
+	ctx := context.Background()
+	db := openPanicDB(t, t.TempDir())
+
+	coll, err := db.Collection(ctx, "c")
+	require.NoError(t, err)
+	fillDocs(t, coll, 10)
+
+	assert.PanicsWithValue(t, panicMsg, func() {
+		_, _ = coll.Find(&panicFilter{n: 5}).Delete(ctx)
+	})
+
+	count, err := coll.Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 10, count, "partial bulk delete was committed")
+
+	requireNotWedged(t, db, coll)
+}
+
+// The read path: a panicking filter inside Count runs under doReadTx, which must
+// release the read tx. Left stranded, MaxReaders of these block every read and
+// hang Close().
+func TestTxPanic_ReadTxIsReleased(t *testing.T) {
+	ctx := context.Background()
+	db := openPanicDB(t, t.TempDir())
+
+	coll, err := db.Collection(ctx, "c")
+	require.NoError(t, err)
+	fillDocs(t, coll, 5)
+
+	for i := 0; i < 24; i++ {
+		assert.PanicsWithValue(t, panicMsg, func() {
+			_, _ = coll.Find(&panicFilter{n: 1}).Count(ctx)
+		})
+	}
+
+	// Reads must still work — the reader slots were not leaked.
+	done := make(chan error, 1)
+	go func() {
+		_, cErr := coll.Count(ctx)
+		done <- cErr
+	}()
+	select {
+	case err := <-done:
+		assert.NoError(t, err)
+	case <-time.After(10 * time.Second):
+		t.Fatal("reads are blocked: the read tx leaked on the panic path")
+	}
+
+	requireNotWedged(t, db, coll)
+}
+
+// Inside a caller-managed tx the wrappers operate on a savepoint, so a panic must
+// roll back only that savepoint — discarding the documents the modifier touched
+// before it panicked — and leave the consumer's tx usable. The consumer still
+// owns the outer rollback.
+func TestTxPanic_NestedTxRollsBackOnlySavepoint(t *testing.T) {
+	ctx := context.Background()
+	db := openPanicDB(t, t.TempDir())
+
+	coll, err := db.Collection(ctx, "c")
+	require.NoError(t, err)
+	fillDocs(t, coll, 10)
+
+	tx, err := db.WriteTx(ctx)
+	require.NoError(t, err)
+
+	// A write made inside the consumer's tx, before the panicking one.
+	require.NoError(t, coll.Insert(tx.Context(), anyenc.MustParseJson(`{"id":99,"grp":"y"}`)))
+
+	// Panics on the 5th matched doc, after the modifier already touched 4 inside
+	// the savepoint's scope.
+	assert.PanicsWithValue(t, panicMsg, func() {
+		_, _ = coll.Find(query.MustParseCondition(`{"grp":"x"}`)).
+			Update(tx.Context(), &panicModifier{n: 5})
+	})
+
+	// Rolled back to the savepoint: none of the 4 touched docs survive...
+	touched, err := coll.Find(query.MustParseCondition(`{"touched":1}`)).Count(tx.Context())
+	require.NoError(t, err)
+	assert.Equal(t, 0, touched, "savepoint rollback did not discard the partial update")
+
+	// ...but the consumer's own earlier write is intact, and its tx still commits.
+	count, err := coll.Find(query.MustParseCondition(`{"id":99}`)).Count(tx.Context())
+	require.NoError(t, err)
+	assert.Equal(t, 1, count, "the savepoint rollback aborted the consumer's tx")
+	require.NoError(t, tx.Commit())
+
+	touched, err = coll.Find(query.MustParseCondition(`{"touched":1}`)).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 0, touched, "partial update committed with the consumer's tx")
+	count, err = coll.Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 11, count)
+
+	requireNotWedged(t, db, coll)
+}
+
+// The rollback of a savepoint ends the iterators opened or moved while it
+// was open: Next and Doc fail with ErrIterRolledBack, Close returns nil, and the
+// transaction goes on. An iterator that last moved before the savepoint
+// opened continues with the rest of its scan.
+func TestSavepointRollback_EndsIteratorsMovedInside(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	pad := strings.Repeat("x", 400)
+	for i := 0; i < 200; i++ {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"pad":"%s"}`, i, pad))))
+	}
+	tx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+	before, err := coll.Find(nil).Iter(tx.Context())
+	require.NoError(t, err)
+	for i := 0; i < 50; i++ {
+		require.True(t, before.Next())
+	}
+
+	sp, err := fx.WriteTx(tx.Context())
+	require.NoError(t, err)
+	for i := 1000; i < 1500; i++ {
+		require.NoError(t, coll.Insert(sp.Context(), anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"pad":"%s"}`, i, pad))))
+	}
+	inside, err := coll.Find(nil).Iter(sp.Context())
+	require.NoError(t, err)
+	for i := 0; i < 400; i++ {
+		require.True(t, inside.Next())
+	}
+	doc, err := inside.Doc()
+	require.NoError(t, err)
+	require.Equal(t, 1199, doc.Value().GetInt("id"))
+	require.NoError(t, sp.Rollback())
+
+	assert.False(t, inside.Next())
+	assert.ErrorIs(t, inside.Err(), quarrydb.ErrIterRolledBack)
+	_, err = inside.Doc()
+	assert.ErrorIs(t, err, quarrydb.ErrIterRolledBack)
+	require.NoError(t, inside.Close())
+
+	n := 50
+	for before.Next() {
+		doc, err := before.Doc()
+		require.NoError(t, err)
+		require.Equal(t, n, doc.Value().GetInt("id"))
+		n++
+	}
+	require.NoError(t, before.Err())
+	assert.Equal(t, 200, n)
+	require.NoError(t, before.Close())
+
+	require.NoError(t, coll.Insert(tx.Context(), anyenc.MustParseJson(`{"id":7777}`)))
+	require.NoError(t, tx.Commit())
+	count, err := coll.Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 201, count)
+	require.NoError(t, fx.IntegrityCheck(ctx))
+}
+
+// Collection and index names are capped so the derived namespace names
+// (widest: "ftx:"+coll+":"+index+":vocab") can never overflow a master-table
+// cell at the default page size.
+
+func TestNameLengthCap_Collection(t *testing.T) {
+	fx := newFixture(t)
+
+	okName := strings.Repeat("c", 255)
+	coll, err := fx.CreateCollection(ctx, okName)
+	require.NoError(t, err)
+	require.NoError(t, coll.Close())
+
+	tooLong := strings.Repeat("c", 256)
+	_, err = fx.CreateCollection(ctx, tooLong)
+	assert.ErrorIs(t, err, quarrydb.ErrInvalidCollectionName)
+
+	short, err := fx.CreateCollection(ctx, "short")
+	require.NoError(t, err)
+	assert.ErrorIs(t, short.Rename(ctx, tooLong), quarrydb.ErrInvalidCollectionName)
+	assert.Equal(t, "short", short.Name())
+}
+
+func TestNameLengthCap_Index(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "docs")
+	require.NoError(t, err)
+
+	okName := strings.Repeat("i", 255)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: okName, Fields: []string{"a"}}))
+
+	tooLong := strings.Repeat("i", 256)
+	err = coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: tooLong, Fields: []string{"b"}})
+	assert.ErrorIs(t, err, quarrydb.ErrInvalidIndexName)
+
+	// A name synthesized from the field list is capped the same way.
+	longField := strings.Repeat("f", 300)
+	err = coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{longField}})
+	assert.ErrorIs(t, err, quarrydb.ErrInvalidIndexName)
+
+	// Full-text index creation goes through the same validation.
+	err = coll.EnsureIndex(ctx, quarrydb.IndexInfo{Name: tooLong, Fields: []string{"body"}, Kind: quarrydb.IndexKindFulltext})
+	assert.ErrorIs(t, err, quarrydb.ErrInvalidIndexName)
+
+	require.NoError(t, fx.IntegrityCheck(ctx))
+}
+
+// End-to-end coverage for strings containing NUL bytes (newly representable —
+// the old encoder silently stripped them): document round-trip, primary-key
+// lookups, and exact index bounds on ascending and descending indexes where
+// the encoding of "a" is a byte-prefix of the encoding of "a\x00b".
+func TestNulStrings(t *testing.T) {
+	t.Run("doc round trip and FindId", func(t *testing.T) {
+		fx := newFixture(t)
+		coll, err := fx.CreateCollection(ctx, "test")
+		require.NoError(t, err)
+
+		a := &anyenc.Arena{}
+		doc := a.NewObject()
+		doc.Set("id", a.NewString("id\x00x"))
+		doc.Set("va\x00l", a.NewString("data\x00data"))
+		require.NoError(t, coll.Insert(ctx, doc))
+
+		got, err := coll.FindId(ctx, "id\x00x")
+		require.NoError(t, err)
+		assert.Equal(t, "data\x00data", got.Value().GetString("va\x00l"))
+
+		_, err = coll.FindId(ctx, "idx")
+		assert.ErrorIs(t, err, quarrydb.ErrDocNotFound)
+	})
+
+	for _, field := range []string{"name", "-name"} {
+		t.Run("comparison ops "+field, func(t *testing.T) {
+			fx := newFixture(t)
+			coll, err := fx.CreateCollection(ctx, "test")
+			require.NoError(t, err)
+			require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{field}}))
+			names := []string{"a", "a\x00b", "a\x00", "ab", "b", "\x00"}
+			for i, name := range names {
+				a := &anyenc.Arena{}
+				doc := a.NewObject()
+				doc.Set("id", a.NewNumberInt(i))
+				doc.Set("name", a.NewString(name))
+				require.NoError(t, coll.Insert(ctx, doc))
+			}
+			hint := quarrydb.IndexHint{IndexName: strings.TrimPrefix(field, "-"), Boost: 100}
+			expected := map[query.CompOp][]string{
+				query.CompOpEq:  {"a"},
+				query.CompOpGt:  {"a\x00", "a\x00b", "ab", "b"},
+				query.CompOpGte: {"a", "a\x00", "a\x00b", "ab", "b"},
+				query.CompOpLt:  {"\x00"},
+				query.CompOpLte: {"\x00", "a"},
+			}
+			for op, want := range expected {
+				q := query.Key{Path: []string{"name"}, Filter: query.NewComp(op, "a")}
+				it, err := coll.Find(q).IndexHint(hint).Iter(ctx)
+				require.NoError(t, err)
+				var got []string
+				for it.Next() {
+					d, derr := it.Doc()
+					require.NoError(t, derr)
+					got = append(got, d.Value().GetString("name"))
+				}
+				require.NoError(t, it.Close())
+				slices.Sort(got)
+				assert.Equal(t, want, got, "find op=%d (%s)", op, field)
+
+				cnt, err := coll.Find(q).IndexHint(hint).Count(ctx)
+				require.NoError(t, err)
+				assert.Equal(t, len(want), cnt, "count op=%d (%s)", op, field)
+			}
+		})
+
+		t.Run("unique index "+field, func(t *testing.T) {
+			fx := newFixture(t)
+			coll, err := fx.CreateCollection(ctx, "test")
+			require.NoError(t, err)
+			require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{field}, Unique: true}))
+
+			a := &anyenc.Arena{}
+			doc := a.NewObject()
+			doc.Set("id", a.NewNumberInt(1))
+			doc.Set("name", a.NewString("a\x00b"))
+			require.NoError(t, coll.Insert(ctx, doc))
+
+			// unique point lookup for the absent prefix value must not match
+			// the "a\x00b" entry (CoverIter exact-prefix check)
+			hint := quarrydb.IndexHint{IndexName: strings.TrimPrefix(field, "-"), Boost: 100}
+			q := query.Key{Path: []string{"name"}, Filter: query.NewComp(query.CompOpEq, "a")}
+			cnt, err := coll.Find(q).IndexHint(hint).Count(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, 0, cnt)
+
+			// inserting "a" must NOT trip the unique constraint against "a\x00b"
+			doc2 := a.NewObject()
+			doc2.Set("id", a.NewNumberInt(2))
+			doc2.Set("name", a.NewString("a"))
+			require.NoError(t, coll.Insert(ctx, doc2))
+
+			// but a real duplicate must — both the NUL value and the plain
+			// value whose duplicate probe could be shadowed by the NUL entry
+			doc3 := a.NewObject()
+			doc3.Set("id", a.NewNumberInt(3))
+			doc3.Set("name", a.NewString("a\x00b"))
+			assert.ErrorIs(t, coll.Insert(ctx, doc3), quarrydb.ErrUniqueConstraint)
+			doc4 := a.NewObject()
+			doc4.Set("id", a.NewNumberInt(4))
+			doc4.Set("name", a.NewString("a"))
+			assert.ErrorIs(t, coll.Insert(ctx, doc4), quarrydb.ErrUniqueConstraint)
+
+			cnt, err = coll.Find(q).IndexHint(hint).Count(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, 1, cnt)
+		})
+
+		t.Run("index bounds "+field, func(t *testing.T) {
+			fx := newFixture(t)
+			coll, err := fx.CreateCollection(ctx, "test")
+			require.NoError(t, err)
+			require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{field}}))
+
+			names := []string{"a", "a\x00b", "a\x00", "ab", "b", "\x00"}
+			for i, name := range names {
+				a := &anyenc.Arena{}
+				doc := a.NewObject()
+				doc.Set("id", a.NewNumberInt(i))
+				doc.Set("name", a.NewString(name))
+				require.NoError(t, coll.Insert(ctx, doc))
+			}
+
+			for _, name := range names {
+				q := query.Key{Path: []string{"name"}, Filter: query.NewComp(query.CompOpEq, name)}
+
+				count, err := coll.Find(q).Count(ctx)
+				require.NoError(t, err, "count eq %q", name)
+				assert.Equal(t, 1, count, "count eq %q (%s)", name, field)
+
+				iter, err := coll.Find(q).Iter(ctx)
+				require.NoError(t, err)
+				var got []string
+				for iter.Next() {
+					d, derr := iter.Doc()
+					require.NoError(t, derr)
+					got = append(got, d.Value().GetString("name"))
+				}
+				require.NoError(t, iter.Close())
+				assert.Equal(t, []string{name}, got, "find eq %q (%s)", name, field)
+			}
+
+			// range scan must see every doc exactly once, in field order
+			it, err := coll.Find(nil).Sort(field).Iter(ctx)
+			require.NoError(t, err)
+			var got []string
+			for it.Next() {
+				d, derr := it.Doc()
+				require.NoError(t, derr)
+				got = append(got, d.Value().GetString("name"))
+			}
+			require.NoError(t, it.Close())
+			assert.Len(t, got, len(names), field)
+			sorted := slices.Clone(names)
+			slices.Sort(sorted)
+			if field == "-name" {
+				slices.Reverse(sorted)
+			}
+			assert.Equal(t, sorted, got, field)
+		})
+	}
+}
+
+// Mutating the iterated collection through the same write tx is UNDEFINED
+// (see Iterator): which rows the traversal visits is not asserted here. This
+// pins the SAFE half of the contract — no panic, no iterator error, and the
+// committed store stays fully consistent (count matches what was actually
+// deleted, structural integrity clean).
+func TestIteratorDeleteDuringIterationStaysConsistent(t *testing.T) {
+	const n = 500
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "docs")
+	require.NoError(t, err)
+	for i := 0; i < n; i++ {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"v":%d}`, i, i%7))))
+	}
+
+	tx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+	iter, err := coll.Find(nil).Iter(tx.Context())
+	require.NoError(t, err)
+	deleted := 0
+	for iter.Next() {
+		doc, derr := iter.Doc()
+		require.NoError(t, derr)
+		id := doc.Value().GetInt("id")
+		require.NoError(t, coll.DeleteId(tx.Context(), id))
+		deleted++
+	}
+	require.NoError(t, iter.Err())
+	require.NoError(t, iter.Close())
+	require.NoError(t, tx.Commit())
+
+	// The committed state is exactly consistent with the deletes performed.
+	cnt, err := coll.Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, n-deleted, cnt)
+	visited := 0
+	fresh, err := coll.Find(nil).Iter(ctx)
+	require.NoError(t, err)
+	for fresh.Next() {
+		visited++
+	}
+	require.NoError(t, fresh.Err())
+	require.NoError(t, fresh.Close())
+	assert.Equal(t, cnt, visited)
+	require.NoError(t, fx.IntegrityCheck(ctx))
+}
+
+// TestSketchNoAccumulatingDriftAcrossRolledBackTxs is the regression test for the
+// rolled-back-sketch-delta fix. insertKeys/deleteKeys mutate the live index sketch
+// in place and set sketchModified; a committed tx clears that flag as the
+// commit becomes visible, but a ROLLED-BACK tx does not. Before the fix, those phantom
+// deltas accumulated unbounded across rolled-back txs (a non-stale write tx never
+// reloaded the sketch) and were persisted to disk on the next clean commit —
+// drifting the planner's cardinality estimate (advisory only; never query results).
+//
+// The fix (db.resetUncommittedSketches, called at write-tx begin): if an index's
+// sketchModified is still set when a new write tx begins, its live sketch is
+// rebased to the last committed on-disk state before the new tx applies its own
+// deltas — so phantom deltas from a prior rolled-back tx are discarded instead of
+// accumulating, and are never persisted. This is the in-methodology analog of
+// resetting to the committed snapshot at tx begin, with zero cost on the
+// all-commit happy path.
+//
+// Guarantees asserted here:
+//   - NO ACCUMULATION: after M rolled-back txs the sketch docCount is bounded to
+//     N + K (the most recent rolled-back tx's deltas, cleaned up at the next write
+//     tx begin), NOT N + (1+M)*K.
+//   - NO DISK POLLUTION: a clean commit after the rollbacks persists the true
+//     count (N+1), not the accumulated drift.
+//   - The real Count() is exact (== N) throughout (the sketch is advisory).
+func TestSketchNoAccumulatingDriftAcrossRolledBackTxs(t *testing.T) {
+	const (
+		N = 10 // committed baseline docs
+		K = 3  // docs inserted (then rolled back) per iteration
+		M = 50 // number of rolled-back txs
+	)
+
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "coll")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"k"}}))
+	insp := fx.DB.(quarrydb.IndexSketchInspector)
+
+	// --- 1) Commit a clean baseline of N distinct docs. ---
+	for i := 0; i < N; i++ {
+		require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(
+			fmt.Sprintf(`{"id":%d,"k":%d}`, i, i),
+		)))
+	}
+	cnt, err := coll.Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, N, cnt, "baseline real Count")
+	st, err := coll.Stats(ctx)
+	require.NoError(t, err)
+	require.Len(t, st.Indexes, 1)
+	require.Equal(t, uint64(N), st.Indexes[0].SketchDocCount, "baseline sketch docCount == N")
+
+	// --- 2) Loop a rolled-back insert of K docs M times. Each new write tx begin
+	// rebases the live sketch to the committed state (N) before adding its own K and
+	// rolling back, so the phantom deltas DO NOT accumulate. ---
+	for it := 0; it < M; it++ {
+		tx, err := fx.WriteTx(ctx)
+		require.NoError(t, err)
+		base := 2000 + it*K
+		for j := 0; j < K; j++ {
+			require.NoError(t, coll.Insert(tx.Context(), anyenc.MustParseJson(
+				fmt.Sprintf(`{"id":%d,"k":%d}`, base+j, base+j),
+			)))
+		}
+		require.NoError(t, tx.Rollback())
+	}
+
+	// Real count never moved.
+	cnt, err = coll.Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, N, cnt, "real Count after M rolled-back txs is STILL N")
+
+	// NO ACCUMULATION: sketch docCount is bounded to N+K (the last rolled-back tx's
+	// deltas, not yet cleaned up because no further write tx has begun), NOT the
+	// pre-fix N+(1+M)*K. The decisive check: it does not grow with M.
+	st, err = coll.Stats(ctx)
+	require.NoError(t, err)
+	gotDrift := st.Indexes[0].SketchDocCount
+	t.Logf("after %d rolled-back txs (K=%d each): real Count=%d, sketch docCount=%d (bounded residual=N+K=%d, pre-fix would be %d)",
+		M, K, cnt, gotDrift, N+K, N+(1+M)*K)
+	assert.LessOrEqual(t, gotDrift, uint64(N+K),
+		"sketch docCount must be bounded to a single tx's deltas, not accumulate with M")
+
+	// --- 3) On-disk sketch is still N: every tx above rolled back, persist never ran. ---
+	on, err := insp.InspectIndexSketch(ctx, "coll", "k")
+	require.NoError(t, err)
+	assert.Equal(t, uint64(N), on.DocCount, "on-disk sketch still N after only-rolled-back txs")
+
+	// --- 4) A clean commit now persists the TRUE count (N+1), not accumulated drift:
+	// its write-tx begin rebased live to the committed N, then it added 1. ---
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":9999,"k":9999}`)))
+	cnt, err = coll.Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, N+1, cnt, "real Count now N+1 after one clean commit")
+	on, err = insp.InspectIndexSketch(ctx, "coll", "k")
+	require.NoError(t, err)
+	assert.Equal(t, uint64(N+1), on.DocCount,
+		"on-disk sketch == true N+1 (phantom deltas discarded, not persisted)")
+
+	// In-memory sketch now also reflects the true committed count.
+	st, err = coll.Stats(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, uint64(N+1), st.Indexes[0].SketchDocCount, "in-memory sketch == true N+1")
+}
+
+// A rolled-back write to one collection is cleaned up by the next write tx
+// even when that tx writes another collection: the phantom deltas neither stay
+// in memory nor reach disk with the other collection's commit.
+func TestSketchRollbackCleanedByWriteToAnotherCollection(t *testing.T) {
+	const N = 10
+
+	fx := newFixture(t)
+	insp := fx.DB.(quarrydb.IndexSketchInspector)
+	create := func(name string) quarrydb.Collection {
+		coll, err := fx.CreateCollection(ctx, name)
+		require.NoError(t, err)
+		require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"k"}}))
+		for i := 0; i < N; i++ {
+			require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"k":%d}`, i, i))))
+		}
+		return coll
+	}
+	sketchCounts := func(coll quarrydb.Collection, name string) (live, disk uint64) {
+		st, err := coll.Stats(ctx)
+		require.NoError(t, err)
+		require.Len(t, st.Indexes, 1)
+		on, err := insp.InspectIndexSketch(ctx, name, "k")
+		require.NoError(t, err)
+		return st.Indexes[0].SketchDocCount, on.DocCount
+	}
+	a, b := create("a"), create("b")
+
+	tx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+	for j := 0; j < 3; j++ {
+		require.NoError(t, a.Insert(tx.Context(), anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"k":%d}`, 1000+j, 1000+j))))
+	}
+	require.NoError(t, tx.Rollback())
+
+	require.NoError(t, b.Insert(ctx, anyenc.MustParseJson(`{"id":2000,"k":2000}`)))
+
+	live, disk := sketchCounts(a, "a")
+	assert.Equal(t, uint64(N), live, "a: live sketch rebased by a tx that wrote only b")
+	assert.Equal(t, uint64(N), disk, "a: rolled-back deltas never persisted")
+	live, disk = sketchCounts(b, "b")
+	assert.Equal(t, uint64(N+1), live)
+	assert.Equal(t, uint64(N+1), disk)
+
+	require.NoError(t, a.Insert(ctx, anyenc.MustParseJson(`{"id":3000,"k":3000}`)))
+	live, disk = sketchCounts(a, "a")
+	assert.Equal(t, uint64(N+1), live)
+	assert.Equal(t, uint64(N+1), disk)
+}
+
+// TestSketchNoDriftOnUniqueViolationRollback covers the most common real trigger
+// of the rolled-back-sketch-delta class (case C1): a batch Insert whose later doc
+// violates a unique constraint auto-rolls-back the whole tx (doWriteTx), leaving
+// the earlier docs' sketch increments phantom. The fix's write-tx-begin rebase
+// must keep those phantoms from accumulating or reaching disk; the real Count and
+// unique enforcement are unaffected (the sketch is advisory).
+func TestSketchNoDriftOnUniqueViolationRollback(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "coll")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Fields: []string{"u"}, Unique: true}))
+	insp := fx.DB.(quarrydb.IndexSketchInspector)
+
+	// Commit one doc with u=99.
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":0,"u":99}`)))
+
+	// Repeatedly attempt a batch whose 3rd doc collides on u=99 → ErrUniqueConstraint
+	// → the whole Insert tx auto-rolls-back, leaking the first two docs' increments.
+	for it := 0; it < 25; it++ {
+		base := 100 + it*10
+		err = coll.Insert(ctx,
+			anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"u":%d}`, base, base)),
+			anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"u":%d}`, base+1, base+1)),
+			anyenc.MustParseJson(`{"id":777,"u":99}`), // collides → rollback
+		)
+		require.ErrorIs(t, err, quarrydb.ErrUniqueConstraint, "unique constraint must still be enforced (real seek, not sketch)")
+	}
+
+	// Real count is exactly 1 throughout (every batch rolled back).
+	cnt, err := coll.Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 1, cnt, "real Count unaffected by rolled-back unique-violation batches")
+
+	// Sketch docCount did NOT accumulate to 1 + 25*2: it is bounded to the last
+	// rolled-back batch's residual (≤ 1 + 2), cleaned up at each subsequent write-tx
+	// begin. Pre-fix this would be 51.
+	st, err := coll.Stats(ctx)
+	require.NoError(t, err)
+	t.Logf("after 25 unique-violation rollbacks: real Count=%d, sketch docCount=%d (pre-fix would be %d)",
+		cnt, st.Indexes[0].SketchDocCount, 1+25*2)
+	assert.LessOrEqual(t, st.Indexes[0].SketchDocCount, uint64(1+2),
+		"sketch docCount bounded to one batch's deltas, not accumulating across unique-violation rollbacks")
+
+	// A clean commit persists the true count (2), not accumulated drift.
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1,"u":1}`)))
+	cnt, err = coll.Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 2, cnt)
+	on, err := insp.InspectIndexSketch(ctx, "coll", "u")
+	require.NoError(t, err)
+	assert.Equal(t, uint64(2), on.DocCount, "on-disk sketch == true 2 (phantoms discarded, not persisted)")
+}
+
+// blockingFilter keeps the call evaluating it in progress: Ok blocks until
+// release is closed. entered is closed as Ok first runs: the collection
+// must hold a document for Ok to be reached.
+type blockingFilter struct {
+	entered chan struct{}
+	release chan struct{}
+	once    sync.Once
+}
+
+func (f *blockingFilter) Ok(*anyenc.Value, *syncpool.DocBuffer) bool {
+	f.once.Do(func() { close(f.entered) })
+	<-f.release
+	return true
+}
+
+func (f *blockingFilter) IndexBounds(_ string, bs query.Bounds) query.Bounds { return bs }
+
+func (f *blockingFilter) String() string { return "blocking" }
+
+// A transaction belongs to one goroutine at a time: a call made on it while
+// another call is in progress panics with ErrTxConcurrentCalls, and the
+// transaction stays usable by the call that was in progress. A modifier's
+// calls through the transaction's context nest in the call that runs it.
+func TestWriteTx_ConcurrentCalls(t *testing.T) {
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "test")
+	require.NoError(t, err)
+	require.NoError(t, coll.Insert(ctx, anyenc.MustParseJson(`{"id":1}`)))
+	tx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+
+	f := &blockingFilter{entered: make(chan struct{}), release: make(chan struct{})}
+	held := make(chan error, 1)
+	go func() {
+		_, err := coll.Find(f).Count(tx.Context())
+		held <- err
+	}()
+	<-f.entered
+	require.PanicsWithValue(t, quarrydb.ErrTxConcurrentCalls, func() { _, _ = coll.Count(tx.Context()) })
+	require.PanicsWithValue(t, quarrydb.ErrTxConcurrentCalls, func() { _ = coll.Insert(tx.Context(), anyenc.MustParseJson(`{"id":3}`)) })
+	close(f.release)
+	require.NoError(t, <-held)
+
+	_, err = coll.UpsertId(tx.Context(), 2, query.ModifyFunc(func(a *anyenc.Arena, v *anyenc.Value) (*anyenc.Value, bool, error) {
+		n, err := coll.Count(tx.Context())
+		if err != nil {
+			return nil, false, err
+		}
+		v.Set("seen", a.NewNumberInt(n))
+		return v, true, nil
+	}))
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit())
+	doc, err := coll.FindId(ctx, 2)
+	require.NoError(t, err)
+	assert.Equal(t, 1, doc.Value().GetInt("seen"))
+}
+
+// A write to the collection an iterator of the same transaction is scanning
+// leaves the scan on the key it stood on: every committed document and
+// every document inserted ahead of the position is yielded, none twice,
+// with no error.
+func TestWriteWhileIterating_ScanContinues(t *testing.T) {
+	pad := strings.Repeat("x", 316)
+	fx := newFixture(t)
+	coll, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	doc := func(id int) *anyenc.Value {
+		return anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"pad":"%s"}`, id, pad))
+	}
+	for i := 0; i < 46; i++ {
+		require.NoError(t, coll.Insert(ctx, doc(i)))
+	}
+	tx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+	iter, err := coll.Find(nil).Iter(tx.Context())
+	require.NoError(t, err)
+	require.True(t, iter.Next())
+	d, err := iter.Doc()
+	require.NoError(t, err)
+	require.Equal(t, 0, d.Value().GetInt("id"))
+	for i := 1000; i < 1130; i++ {
+		require.NoError(t, coll.Insert(tx.Context(), doc(i)))
+	}
+	require.NoError(t, coll.DeleteId(tx.Context(), 0)) // the document under the scan
+	require.NoError(t, coll.DeleteId(tx.Context(), 1))
+	require.NoError(t, coll.DeleteId(tx.Context(), 45))
+	got := []int{0}
+	for iter.Next() {
+		d, err := iter.Doc()
+		require.NoError(t, err)
+		got = append(got, d.Value().GetInt("id"))
+	}
+	require.NoError(t, iter.Err())
+	require.NoError(t, iter.Close())
+	var want []int
+	for i := 0; i < 45; i++ {
+		if i != 1 {
+			want = append(want, i)
+		}
+	}
+	for i := 1000; i < 1130; i++ {
+		want = append(want, i)
+	}
+	require.Equal(t, want, got)
+	require.NoError(t, tx.Commit())
+}
+
+// A modifier cannot open a savepoint on its transaction: the operation
+// running it would write inside that savepoint, and a rollback from a
+// later call of a bulk verb's modifier would undo the verb's own writes
+// while the verb reports them modified.
+func TestWriteTx_SavepointRefusedInModifier(t *testing.T) {
+	fx := newFixture(t)
+	c, err := fx.CreateCollection(ctx, "c")
+	require.NoError(t, err)
+	d, err := fx.CreateCollection(ctx, "d")
+	require.NoError(t, err)
+	for i := range 3 {
+		require.NoError(t, c.Insert(ctx, anyenc.MustParseJson(fmt.Sprintf(`{"id":%d,"v":0}`, i))))
+	}
+	tx, err := fx.WriteTx(ctx)
+	require.NoError(t, err)
+
+	var sp quarrydb.WriteTx
+	var opens []error
+	n := 0
+	res, err := c.Find(nil).Update(tx.Context(), query.ModifyFunc(func(a *anyenc.Arena, v *anyenc.Value) (*anyenc.Value, bool, error) {
+		n++
+		switch {
+		case n == 1:
+			var err error
+			sp, err = fx.WriteTx(tx.Context())
+			opens = append(opens, err)
+		case n == 3 && sp != nil:
+			_ = sp.Rollback()
+		}
+		if err := d.Insert(tx.Context(), anyenc.MustParseJson(fmt.Sprintf(`{"id":%d}`, n))); err != nil {
+			return nil, false, err
+		}
+		v.Set("v", a.NewNumberInt(1))
+		return v, true, nil
+	}))
+	require.NoError(t, err)
+	assert.Equal(t, quarrydb.ModifyResult{Matched: 3, Modified: 3}, res)
+	require.Len(t, opens, 1)
+	assert.ErrorIs(t, opens[0], quarrydb.ErrSavepointInModifier)
+	assert.Nil(t, sp)
+	require.NoError(t, tx.Commit())
+	cnt, err := c.Find(`{"v":1}`).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 3, cnt)
+	cnt, err = d.Find(nil).Count(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 3, cnt)
+	require.NoError(t, fx.IntegrityCheck(ctx))
+}
