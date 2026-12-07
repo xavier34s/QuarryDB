@@ -47,3 +47,65 @@ func (s *FloatSidecar) Set(key []byte, v float64) {
 	pos := uint32(h) & s.mask
 	for s.klen[pos] != 0 {
 		if s.hash[pos] == h && s.keyAt(pos, key) {
+			s.val[pos] = v
+			return
+		}
+		pos = (pos + 1) & s.mask
+	}
+	if s.n >= int(s.mask-s.mask/4) { // keep load < 0.75
+		s.grow()
+		pos = uint32(h) & s.mask
+		for s.klen[pos] != 0 {
+			pos = (pos + 1) & s.mask
+		}
+	}
+	s.hash[pos] = h
+	s.koff[pos] = uint32(len(s.arena))
+	s.klen[pos] = uint32(len(key))
+	s.arena = append(s.arena, key...)
+	s.val[pos] = v
+	s.n++
+}
+
+// Get returns key's value and whether it is present.
+func (s *FloatSidecar) Get(key []byte) (float64, bool) {
+	if s.n == 0 {
+		return 0, false
+	}
+	h := fnv1a64(key)
+	pos := uint32(h) & s.mask
+	for s.klen[pos] != 0 {
+		if s.hash[pos] == h && s.keyAt(pos, key) {
+			return s.val[pos], true
+		}
+		pos = (pos + 1) & s.mask
+	}
+	return 0, false
+}
+
+// keyAt reports whether the key stored in slot pos equals key.
+func (s *FloatSidecar) keyAt(pos uint32, key []byte) bool {
+	if int(s.klen[pos]) != len(key) {
+		return false
+	}
+	return string(s.arena[s.koff[pos]:s.koff[pos]+s.klen[pos]]) == string(key)
+}
+
+func (s *FloatSidecar) grow() {
+	size := len(s.klen) * 2
+	ohash, okoff, oklen, oval := s.hash, s.koff, s.klen, s.val
+	s.init(size)
+	for i := range oklen {
+		if oklen[i] == 0 {
+			continue
+		}
+		pos := uint32(ohash[i]) & s.mask
+		for s.klen[pos] != 0 {
+			pos = (pos + 1) & s.mask
+		}
+		s.hash[pos] = ohash[i]
+		s.koff[pos] = okoff[i]
+		s.klen[pos] = oklen[i]
+		s.val[pos] = oval[i]
+	}
+}
