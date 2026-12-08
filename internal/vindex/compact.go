@@ -52,3 +52,88 @@ func Compact(wtx *btree.WriteTx, prefix string, seed int64) (*Index, error) {
 	// (the cursor value and decode scratch are both reused per step).
 	type liveVec struct {
 		docID []byte
+		vec   []float32
+	}
+	lives := make([]liveVec, 0, mt.count)
+	cur := rtx.NewCursor(old.vdoc)
+	defer cur.Close()
+	if err = cur.First(); err != nil {
+		return nil, err
+	}
+	var kbuf []byte
+	tmp := make([]float32, old.dim)
+	for cur.Valid() {
+		docID, kerr := cur.Key()
+		if kerr != nil {
+			return nil, kerr
+		}
+		lb, verr := cur.Value()
+		if verr != nil {
+			return nil, verr
+		}
+		label := binary.LittleEndian.Uint32(lb)
+		kbuf = labelKey(kbuf, label)
+		vbytes, gerr := rtx.Get(old.vvec, kbuf)
+		if gerr != nil {
+			return nil, gerr
+		}
+		var vec []float32
+		if old.quant == QuantNone {
+			vec = append([]float32(nil), bytesAsF32(vbytes, old.dim)...)
+		} else {
+			if v, ok := decodeVecInto(vbytes, old.dim, old.quant, tmp); ok {
+				vec = append([]float32(nil), v...)
+			}
+		}
+		lives = append(lives, liveVec{docID: append([]byte(nil), docID...), vec: vec})
+		if err = cur.Next(); err != nil {
+			return nil, err
+		}
+	}
+
+	// Drop and recreate the namespaces. DeleteNamespace removes the master-table
+	// entry (dirty-visible in this tx), so the subsequent Create of the same name
+	// succeeds and lands on fresh root pages.
+	for _, name := range nsNames(prefix) {
+		if derr := wtx.DeleteNamespace(name); derr != nil {
+			return nil, derr
+		}
+	}
+	// Rebuild the graph from the live set with the parallel in-RAM builder, then
+	// flush in bulk — far cheaper than re-inserting the survivors one by one
+	// (no per-edge copy-on-write churn). The live set is already in RAM here, so
+	// this adds no extra memory. The rebuilt graph is a valid HNSW of equivalent
+	// recall (it is freshly constructed either way).
+	ids := make([][]byte, len(lives))
+	vecs := make([][]float32, len(lives))
+	for i, lv := range lives {
+		ids[i] = lv.docID
+		vecs[i] = lv.vec
+	}
+	return BulkBuildParallel(wtx, prefix, Params{
+		Dim:            mt.dim,
+		Metric:         mt.metric,
+		M:              mt.m,
+		EfConstruction: mt.efC,
+		EfSearch:       mt.efS,
+		Ml:             mt.ml,
+		Quantization:   mt.quant,
+	}, seed, ids, vecs, 0)
+}
+
+// MetaRoot returns the btree root page of the index's meta namespace. The
+// collection compares it against the on-disk namespace to detect that a peer
+// compaction recreated the index (root moved) and the Index must be reopened.
+func (ix *Index) MetaRoot() uint32 { return ix.vmeta.RootPage() }
+
+// Build returns the identity of the build this object serves (meta.build).
+func (ix *Index) Build() uint64 { return ix.build }
+
+// Roots returns the root page of every namespace of the index, by the
+// namespace's suffix: what a view must have for this object to serve it.
+func (ix *Index) Roots() map[string]uint32 {
+	return map[string]uint32{
+		":meta": ix.vmeta.RootPage(), ":vec": ix.vvec.RootPage(), ":adj": ix.vadj.RootPage(),
+		":doc": ix.vdoc.RootPage(), ":lbl": ix.vlbl.RootPage(),
+	}
+}
