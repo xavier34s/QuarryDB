@@ -46,3 +46,31 @@ func (v *Value) DateTimeMillis() (int64, error) {
 }
 
 // GetDateTime returns the dateTime at the given path as a UTC time.Time, or the
+// zero time.Time if the value is absent or not a TypeDateTime. The zero time is
+// indistinguishable from a stored zero — use DateTime() (error) or check Type()
+// to disambiguate.
+func (v *Value) GetDateTime(keys ...string) time.Time {
+	vv := v.Get(keys...)
+	if vv.Type() != TypeDateTime {
+		return time.Time{}
+	}
+	return time.UnixMilli(dateTimeMillisFromBytes(vv.v)).UTC()
+}
+
+// parseDateTime parses a dateTime body (after the leading tag): dateTimeLen
+// fixed raw bytes with no length header. Like parseObjectID, the inverted
+// (reverse index-key, c==nil) skip is the same constant advance as the normal
+// path — the payload is never decoded on the length-only path.
+func parseDateTime(b []byte, c *cache) (*Value, []byte, error) {
+	if len(b) < dateTimeLen {
+		return nil, nil, fmt.Errorf("expected %d bytes to read dateTime, but got %d", dateTimeLen, len(b))
+	}
+	if c != nil {
+		v := c.getValue()
+		v.t = TypeDateTime
+		v.v = slices.Grow(v.v[:0], dateTimeLen)[:dateTimeLen]
+		copy(v.v, b[:dateTimeLen])
+		return v, b[dateTimeLen:], nil
+	}
+	return nil, b[dateTimeLen:], nil
+}
