@@ -94,3 +94,169 @@ This is the empirical reason production HNSW never hard-deletes inline.
 | state | search ns/op | recall@10 (live set) |
 |-------|------:|------:|
 | 0% deleted | 37 509 | 0.819 |
+| 10% tombstoned | 41 226 | 0.824 |
+| 20% tombstoned | 44 704 | 0.839 |
+| 30% tombstoned | 49 798 | 0.855 |
+| 50% tombstoned | 66 968 | 0.886 |
+| **after Compact** | **24 992** | 0.674 |
+
+The headline cost of soft-delete is **latency, not recall**: tombstoned nodes
+still route the search, so a query at 50% deleted is **~1.8× slower**. Recall
+over the *live* set even drifts up slightly — the extra traversal inflates the
+effective `ef`. Compact then removes tombstones from navigation, so search gets
+*faster than the original* (fewer nodes), but cheap compaction thins edges that
+pointed at deleted nodes, costing recall (see §3).
+
+---
+
+## 3. Reclaiming: Compact vs Rebuild
+
+- **Compact** — rebuild the arenas keeping only live nodes, remap every
+  neighbour id, drop edges to deleted nodes. O(nodes + links), ~2.3 ms for 20k.
+  Cheap, reclaims all tombstone RAM, but leaves thinner neighbourhoods.
+- **Rebuild** — re-insert every live vector from scratch. Full HNSW quality,
+  much more expensive.
+
+### Measured: recall after 50% deletes — `TestCompactVsRebuildRecall` (3 000 × 48d)
+
+| | recall@10 |
+|--|------:|
+| Compact (drop dead edges) | 0.932 |
+| Rebuild (full reconstruction) | 0.982 |
+
+So the recall cost of cheap compaction is real and grows with the deleted
+fraction (it's a ~0.05 hit here at 50% deleted; larger in the 64-d run above).
+This matches the production split: Qdrant/Milvus **rebuild** the segment, while
+Weaviate/pgvector do in-place edge repair. **Recommendation:** tombstone for the
+common case; trigger **Rebuild around the ~20% deleted mark** (the industry rule
+of thumb); use cheap Compact only when RAM reclaim matters more than the last
+few points of recall.
+
+### Measured: RAM across the lifecycle — `TestDeleteCompactRAM` (50 000 × 128d)
+
+| stage | live | physical | arena RAM |
+|-------|-----:|---------:|----------:|
+| after build | 50 000 | 50 000 | 34.0 MiB |
+| after 50% delete | 25 000 | 50 000 | **34.0 MiB** |
+| after Compact | 25 000 | 25 000 | **17.0 MiB** |
+
+**Tombstones do not free memory — Compact does.** RAM tracks *physical* nodes, so
+a delete-heavy workload must compact/rebuild to release memory. This is the RAM
+analogue of the latency curve above.
+
+---
+
+## 4. btree storage impact & write amplification
+
+Persistence (`BtreeHNSW`) keeps node records in `<name>:nodes` (keyed by dense
+id) and now adds `<name>:tomb` for tombstones. Deleting a node **keeps its node
+record** (it's still a waypoint) and writes a 1-byte tombstone; reload re-applies
+tombstones after loading the graph.
+
+### Measured: write amplification — `TestBtreeWriteAmplification` (4 000 × 128d, flush per op)
+
+| operation | btree records / op | bytes / op | breakdown |
+|-----------|------:|------:|-----------|
+| **insert** | 36.6 | 24 288 | vector 18 213 + adjacency 5 603 + overhead |
+| **delete** (tombstone) | 2.0 | 46 | tombstone + meta only |
+| **update** (delete+reinsert) | 38.5 | 25 020 | tombstone + new node + neighbours |
+
+Three findings that should shape the on-disk format:
+
+1. **Fan-out ≈ M.** An insert/update rewrites ~36 records — itself plus its
+   touched neighbours — confirming the "M…M² adjacency edits" rule. Batching many
+   inserts per `Flush` amortises this (a neighbour touched by several inserts is
+   written once); the per-op numbers above are the worst case (flush-per-op).
+
+2. **~75% of insert write volume is re-writing *unchanged* vectors.** Of the
+   24 KB/insert, 18 KB is vector bytes belonging to neighbour records whose
+   vector didn't change — only their adjacency did. **Splitting the record into a
+   `<name>:vec` namespace (large, immutable: written once) and a `<name>:adj`
+   namespace (small, churning: ~`M0*4` = 128 B) would cut a re-link from ~664 B
+   to ~153 B per touched node — roughly a 4× reduction in write volume**, and a
+   corresponding cut in WAL/checkpoint pressure. This is the single highest-value
+   storage change.
+
+3. **Tombstone delete is almost free** (46 B), but neighbour ids are scattered
+   across the keyspace, so each insert/update dirties ~M *different* btree leaf
+   pages → ~M pages copied into the WAL per op. The vector/adjacency split helps
+   here too (smaller adj pages pack more neighbours per page).
+
+**Compaction on disk** rewrites every record (ids change) — a full namespace
+rewrite. Keep it rare (threshold-triggered), and consider keying records by the
+*stable label* (next section) instead of the volatile arena id so that Compact
+doesn't have to rewrite untouched nodes.
+
+---
+
+## 5. Linking graph nodes to documents (the doc-id mapping)
+
+quarrydb keys every document by the **marshaled bytes of its `id` field**
+(`idVal.MarshalTo`) — an arbitrary variable-length `[]byte` (string, int,
+objectid…). **There is no numeric rowid.** An HNSW arena needs a dense,
+fixed-width `uint32` to index its slabs. So the index must map `docID []byte ↔
+uint32`.
+
+`IDDict` does this with **dictionary encoding** (the "uint32 counter" option):
+each distinct doc id gets a monotonic `uint32` *label*; the graph stores labels,
+and the doc id is recovered only when returning results. The label→id reverse
+map is a **flat arena** (all id bytes concatenated + one `[]uint32` of offsets),
+*not* a `[][]byte`.
+
+### Measured: id-mapping RAM — `TestIDMapMemory` (500 000 × 12-byte ids)
+
+| mapping | RAM | per id |
+|---------|----:|-------:|
+| flat-arena `IDDict` | 43.1 MiB | **90.5 B** |
+| naive `[][]byte` + map ("store ptr to id") | 53.4 MiB | 111.9 B |
+
+The flat arena saves ~19% overall and, more importantly, turns the reverse map
+from `N` heap objects + a 24-byte slice header each into **two** heap objects
+(one `[]byte`, one `[]uint32`) — 4 B/id of overhead instead of 28 B/id, and far
+less GC scanning.
+
+**But note where the cost actually is:** in *both* designs the forward
+`map[string]uint32` (docID → label) dominates at ~80 B/id. If id-mapping RAM
+becomes a concern at scale, the lever is the forward map, not the reverse one —
+options: (a) don't keep it resident at all and resolve docID→label from a btree
+namespace on the write path; (b) a compact open-addressed `[]byte`-keyed hash;
+(c) store the label *in the document* so inserts already know it. The reverse
+arena should stay flat regardless.
+
+### Why labels beat raw arena ids on disk
+
+Labels are **stable for the life of a document** — they survive `Compact` (which
+only reshuffles the graph's *internal* arena ids). Keying the persisted node
+records by **label** rather than arena id means Compact doesn't invalidate every
+on-disk key, and the doc↔label dictionary never needs rewriting. `DocFlatHNSW`
+demonstrates the composition (dict + arena graph, returning `[]byte` ids).
+
+---
+
+## 6. Recommendation
+
+1. **Tombstone deletes; filter at search.** O(1), ~free on disk (46 B). Accept
+   that queries slow down with the deleted fraction (latency, not recall).
+2. **Updates = delete + reinsert.** Expect graph erosion over many updates;
+   schedule maintenance.
+3. **Rebuild around ~20% deleted** (industry default); cheap `Compact` only when
+   RAM reclaim outweighs the recall hit. Tombstones don't free RAM — maintenance
+   does.
+4. **Never hard-delete inline** (2500× slower here); if in-place repair is ever
+   wanted, it requires adding a reverse-edge index (≈ doubles adjacency memory).
+5. **Split the on-disk record into immutable vector + churning adjacency
+   namespaces** — ~4× less write volume per insert/update, the highest-value
+   storage change.
+6. **Map doc ids with a uint32-label dictionary + flat reverse arena**, key
+   persisted records by the stable label, and treat the forward `map` as the
+   real RAM cost to optimise later.
+
+## Known simplifications (still a spike)
+
+- Cheap `Compact` drops edges to deleted nodes without replenishing; a smarter
+  compaction would re-link 2-hop survivors to recover some of the lost recall.
+- `BtreeHNSW` still stores vector+adjacency in one record (the split in §4 is
+  measured but not yet implemented) and keys by arena id, so on-disk Compact
+  would rewrite everything — both noted as the next storage steps.
+- The forward id map is an in-memory `map[string]uint32`; the resident-RAM
+  alternatives in §5 are not yet built.

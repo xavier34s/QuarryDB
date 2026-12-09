@@ -17,3 +17,16 @@
       "name": "range",
       "cond": {"name": {"$gte": "bob", "$lte": "dave"}},
       "expectedCount": 3
+    },
+    {
+      "name": "sort asc",
+      "sort": ["name"],
+      "expectedIds": [1, 2, 0, 3, 4]
+    },
+    {
+      "name": "sort desc",
+      "sort": ["-name"],
+      "expectedIds": [4, 3, 0, 2, 1]
+    }
+  ]
+}
