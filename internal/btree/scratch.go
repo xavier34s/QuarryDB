@@ -30,3 +30,53 @@ func (sp *scratchPool[T]) take(minCap int) []T {
 		if cap(sp.free[i]) >= minCap {
 			s := sp.free[i][:0]
 			last := len(sp.free) - 1
+			sp.free[i] = sp.free[last]
+			sp.free[last] = nil
+			sp.free = sp.free[:last]
+			return s
+		}
+	}
+	return nil
+}
+
+// takeOrMake is take with an allocation fallback: when no pooled slice
+// qualifies it allocates a fresh one (length 0, capacity minCap), which put
+// later folds back into the pool. Centralizes the take / if-nil-make idiom of
+// the balance-path call sites.
+func (sp *scratchPool[T]) takeOrMake(minCap int) []T {
+	if s := sp.take(minCap); s != nil {
+		return s
+	}
+	return make([]T, 0, minCap)
+}
+
+// put returns a slice to the free-list for reuse. When the pool is full it
+// keeps the larger slices (replacing the smallest when the incoming one is
+// bigger), so the pool converges on the workload's peak scratch sizes and
+// never grows past cellScratchMax entries.
+func (sp *scratchPool[T]) put(s []T) {
+	if cap(s) == 0 {
+		return
+	}
+	if sp.clearOnPut {
+		clear(s[:cap(s)])
+	}
+	if len(sp.free) < cellScratchMax {
+		sp.free = append(sp.free, s[:0])
+		return
+	}
+	minI := 0
+	for i := 1; i < len(sp.free); i++ {
+		if cap(sp.free[i]) < cap(sp.free[minI]) {
+			minI = i
+		}
+	}
+	if cap(s) > cap(sp.free[minI]) {
+		sp.free[minI] = s[:0]
+	}
+}
+
+// reset drops all retained slices (used from the pager init/re-open paths).
+func (sp *scratchPool[T]) reset() {
+	sp.free = sp.free[:0]
+}

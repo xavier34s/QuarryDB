@@ -33,3 +33,8 @@ go run ./docs/btree/mappings/scripts/build_mappings         # rebuild reverse ma
 
 `build_mappings` reformats `go_to_sqlite.json` in place (deterministic key order, sorted cites) and fails if any cite isn't in the SQLite allowlist or any Go func is missing a row.
 
+`extract_codec_blocks` accepts a `-skip` flag (comma-separated basename globs) for files outside the btree port's scope. The default skip list excludes `crypto_*.c`, `sqlcipher.{c,h}`, `tclsqlite.c`, and `test*.c`; pass `-skip ""` to scan everything. Scan extensions are `.c`, `.h`, `.h.in`. Conditionals are matched on any `#if[def]` whose body mentions `SQLITE_HAS_CODEC` as a token, so compound expressions (`#if !defined(...) || defined(SQLITE_HAS_CODEC)`) are not silently dropped.
+
+`sqlcipher.{c,h}` are excluded by design: those files are SQLCipher's own crypto/KDF/HMAC implementation (~3.9k lines, all under one file-scope `#ifdef SQLITE_HAS_CODEC`), not hooks into stock SQLite. quarrydb's moral equivalent is the `Codec` interface in `internal/btree/codec.go` plus the bundled `codec_aes.go` / `codec_chacha.go` / `codec_kdf.go` / `codec_cksum.go` implementations. Treat `sqlcipher.c` as "replace, don't port"; this map only covers the integration points.
+
+Limitation: this map only sees blocks SQLCipher delineates with a codec-conditional `#if`. Silent edits to stock SQLite source not wrapped in a codec guard would not appear; auditing those requires diffing `../sqlcipher/src` against `../sqlitec/src` on each upstream sync (not currently automated).
