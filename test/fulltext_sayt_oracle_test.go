@@ -55,3 +55,100 @@ func TestFtsSayt_FieldScopeOracle(t *testing.T) {
 			} else {
 				js += fmt.Sprintf(`,%q:[%s]`, fields[f], strings.Join(strs, ","))
 			}
+		}
+		js += "}"
+		docs = append(docs, d)
+		jsons = append(jsons, js)
+	}
+
+	fx := newFixture(t)
+	defer fx.finish()
+	coll, err := fx.CreateCollection(ctx, "oracle")
+	require.NoError(t, err)
+	require.NoError(t, coll.EnsureIndex(ctx, quarrydb.IndexInfo{Kind: quarrydb.IndexKindFulltext, Fields: fields}))
+	insertJSON(t, coll, jsons...)
+
+	scopes := [][]string{{"f0"}, {"f1"}, {"f2"}, {"f0", "f2"}, {"f1", "f2"}}
+	queries := []struct {
+		search   string
+		terms    []string
+		prefix   bool // the last term is a stem
+		anchored bool
+	}{
+		{`"a b"`, []string{"a", "b"}, false, false},
+		{`"b a c"`, []string{"b", "a", "c"}, false, false},
+		{`"c a"*`, []string{"c", "a"}, true, false},
+		{`^a`, []string{"a"}, false, true},
+		{`^"a b"`, []string{"a", "b"}, false, true},
+		{`^"b a"*`, []string{"b", "a"}, true, true},
+		{`^a*`, []string{"a"}, true, true},
+		{`a*`, []string{"a"}, true, false},
+		{`c`, []string{"c"}, false, false},
+	}
+
+	// matches reports whether d holds the clause inside one in-scope array
+	// element (elements never join into a phrase); an anchored clause must
+	// start at the document's first token: the first element of the first
+	// present field, and that field must be in scope.
+	matches := func(d doc, scope []string, terms []string, prefix, anchored bool) bool {
+		termEq := func(have, want string, last bool) bool {
+			if last && prefix {
+				return strings.HasPrefix(have, want)
+			}
+			return have == want
+		}
+		first := true
+		for f := 0; f < 3; f++ {
+			inScope := slices.Contains(scope, fields[f])
+			for _, el := range d.elems[f] {
+				for st := 0; st+len(terms) <= len(el); st++ {
+					if anchored && !(first && st == 0) {
+						break
+					}
+					ok := inScope
+					for k := 0; ok && k < len(terms); k++ {
+						ok = termEq(el[st+k], terms[k], k == len(terms)-1)
+					}
+					if ok {
+						return true
+					}
+				}
+				first = false
+			}
+		}
+		return false
+	}
+
+	nonEmpty := 0
+	for _, sc := range scopes {
+		scAny := make([]any, len(sc))
+		for i := range sc {
+			scAny[i] = sc[i]
+		}
+		for _, q := range queries {
+			var want []string
+			for _, d := range docs {
+				if matches(d, sc, q.terms, q.prefix, q.anchored) {
+					want = append(want, d.id)
+				}
+			}
+			if len(want) > 0 {
+				nonEmpty++
+			}
+			ids, _ := collectIter(t, coll.Find(map[string]any{"$text": map[string]any{"$search": q.search, "$fields": scAny}}))
+			got := sortedIDs(ids)
+			if !slices.Equal(got, want) {
+				t.Errorf("$fields %v, %s: engine %d rows, oracle %d rows\n  engine: %v\n  oracle: %v", sc, q.search, len(got), len(want), got, want)
+			}
+		}
+	}
+	require.Greater(t, nonEmpty, len(scopes)*len(queries)*3/4, "the corpus must give most cases a non-empty answer")
+}
+
+// oracleRand is a fixed-sequence LCG, so the corpus is the same on every run.
+type oracleRand struct{ s uint64 }
+
+func (r *oracleRand) Intn(n int) int {
+	r.s = r.s*6364136223846793005 + 1442695040888963407
+	return int((r.s >> 33) % uint64(n))
+}
