@@ -79,3 +79,94 @@ func BenchmarkSeekKey(b *testing.B) {
 		defer cur.Close()
 		b.ResetTimer()
 		for i := 0; i < b.N; i++ {
+			key := randomKeys[i%N]
+			if err := cur.Seek(key); err != nil {
+				b.Fatal(err)
+			}
+			if cur.Valid() {
+				if _, err := cur.Key(); err != nil {
+					b.Fatal(err)
+				}
+			}
+		}
+	})
+
+	b.Run("AppendSeekKey/Random", func(b *testing.B) {
+		rtx, err := db.BeginRead()
+		if err != nil {
+			b.Fatal(err)
+		}
+		defer rtx.Rollback()
+		buf := make([]byte, 0, 64)
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			key := randomKeys[i%N]
+			buf, _ = rtx.AppendSeekKey(ns, key, buf[:0])
+		}
+	})
+
+	b.Run("Cursor/Sequential", func(b *testing.B) {
+		rtx, err := db.BeginRead()
+		if err != nil {
+			b.Fatal(err)
+		}
+		defer rtx.Rollback()
+		cur := rtx.NewCursor(ns)
+		defer cur.Close()
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			key := binary.BigEndian.AppendUint32(nil, uint32(i%N+1))
+			if err := cur.Seek(key); err != nil {
+				b.Fatal(err)
+			}
+			if cur.Valid() {
+				if _, err := cur.Key(); err != nil {
+					b.Fatal(err)
+				}
+			}
+		}
+	})
+
+	b.Run("AppendSeekKey/Sequential", func(b *testing.B) {
+		rtx, err := db.BeginRead()
+		if err != nil {
+			b.Fatal(err)
+		}
+		defer rtx.Rollback()
+		buf := make([]byte, 0, 64)
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			key := binary.BigEndian.AppendUint32(nil, uint32(i%N+1))
+			buf, _ = rtx.AppendSeekKey(ns, key, buf[:0])
+		}
+	})
+
+	b.Run("Cursor/Missing", func(b *testing.B) {
+		rtx, err := db.BeginRead()
+		if err != nil {
+			b.Fatal(err)
+		}
+		defer rtx.Rollback()
+		cur := rtx.NewCursor(ns)
+		defer cur.Close()
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			key := missingKeys[i%N]
+			_ = cur.Seek(key)
+		}
+	})
+
+	b.Run("AppendSeekKey/Missing", func(b *testing.B) {
+		rtx, err := db.BeginRead()
+		if err != nil {
+			b.Fatal(err)
+		}
+		defer rtx.Rollback()
+		buf := make([]byte, 0, 64)
+		b.ResetTimer()
+		for i := 0; i < b.N; i++ {
+			key := missingKeys[i%N]
+			buf, _ = rtx.AppendSeekKey(ns, key, buf[:0])
+		}
+	})
+}

@@ -161,3 +161,342 @@ func shmRegionsPerMap() int {
 //
 // The election also excludes the mmap/ftruncate SIGBUS hazard: the truncate
 // runs only when zero other processes hold the DMS, every attacher takes the
+// DMS before its first region() mapping, and close() munmaps before closing
+// the fd that holds the lock — so no live mapping can exist over a page the
+// truncate discards.
+//
+// DRIFT: DMS BUSY retried in-line (100x10ms) instead of surfacing to the caller See docs/btree/NOTES.md#drift-2026-07-10-2-dms-busy-retried-in-open-instead-of-surfacing
+func newPlatformShm(path string) (shm, error) {
+	f, err := osOpenFile(path, os.O_RDWR|os.O_CREATE, 0666)
+	if err != nil {
+		return nil, fmt.Errorf("btree: open shm file: %w", err)
+	}
+	s := &mmapShm{
+		file:     f,
+		path:     path,
+		regions:  make([][]byte, 0, shmMaxRegions),
+		baseMaps: make([][]byte, 0, shmMaxRegions),
+	}
+
+	for attempt := 0; ; attempt++ {
+		typ, perr := s.fcntlGetLock(shmDMSOffset)
+		if perr != nil {
+			_ = f.Close()
+			return nil, fmt.Errorf("btree: probe DMS lock: %w", perr)
+		}
+		switch typ {
+		case syscall.F_UNLCK:
+			// No holder: run the election.
+			werr := s.fcntlLock(syscall.F_WRLCK, shmDMSOffset)
+			if werr != nil {
+				if errors.Is(werr, ErrBusy) {
+					break // lost the race to another opener → re-probe
+				}
+				_ = f.Close()
+				return nil, fmt.Errorf("btree: acquire DMS exclusive lock: %w", werr)
+			}
+			// First attacher: reset the (possibly crash-stale) shm.
+			if terr := f.Truncate(3); terr != nil {
+				_ = f.Close()
+				return nil, fmt.Errorf("btree: ftruncate(shm, 3) first-attacher reset: %w", terr)
+			}
+			// Atomic downgrade to the lifetime SHARED lock. A conversion of
+			// a lock we hold cannot legitimately be denied — treat even
+			// ErrBusy as a hard protocol error, not contention.
+			if derr := s.fcntlLock(syscall.F_RDLCK, shmDMSOffset); derr != nil {
+				_ = f.Close()
+				return nil, fmt.Errorf("btree: downgrade DMS lock to shared: %w", derr)
+			}
+			return s, nil
+
+		case syscall.F_RDLCK:
+			// Live attachers: join shared; the shm is live-maintained.
+			rerr := s.fcntlLock(syscall.F_RDLCK, shmDMSOffset)
+			if rerr == nil {
+				return s, nil
+			}
+			if !errors.Is(rerr, ErrBusy) {
+				_ = f.Close()
+				return nil, fmt.Errorf("btree: acquire DMS shared lock: %w", rerr)
+			}
+			// Holder changed between probe and lock (readers left, a new
+			// opener elected itself) → re-probe.
+
+		case syscall.F_WRLCK:
+			// Peer mid-election: back off, never join (os_unix.c:4864-4871).
+		}
+
+		if attempt >= 99 {
+			_ = f.Close()
+			return nil, fmt.Errorf("btree: DMS lock busy after retries (peer mid-election?): %w", ErrBusy)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// fcntlGetLock probes the 1-byte range at offset with F_GETLK, asking whether
+// an exclusive lock could be placed there (l_type=F_WRLCK query, matching
+// unixLockSharedMemory's probe, os_unix.c:4872-4877). The kernel rewrites
+// l_type to the answer: F_UNLCK (no conflicting holder), or the type of the
+// conflicting lock held by another process (F_RDLCK / F_WRLCK). Locks held by
+// THIS process never conflict and report F_UNLCK — see the intra-process
+// invariant on newPlatformShm.
+func (s *mmapShm) fcntlGetLock(offset int64) (int16, error) {
+	if s.file == nil {
+		return 0, fmt.Errorf("btree: shm file closed")
+	}
+	flock := syscall.Flock_t{
+		Type:   int16(syscall.F_WRLCK),
+		Whence: 0, // SEEK_SET
+		Start:  offset,
+		Len:    1,
+	}
+	if errno := fcntlFlock(s.file.Fd(), syscall.F_GETLK, &flock); errno != 0 {
+		return 0, fmt.Errorf("btree: fcntl getlk: %w", errno)
+	}
+	return flock.Type, nil
+}
+
+func (s *mmapShm) region(index int, create bool) ([]byte, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	// Return existing region if already mapped.
+	if index < len(s.regions) && s.regions[index] != nil {
+		return s.regions[index], nil
+	}
+
+	if !create {
+		return nil, fmt.Errorf("btree: shm region %d not available", index)
+	}
+
+	// On systems whose page size is >= shmRegionSize, a single mmap must span
+	// multiple shm regions to keep the mmap offset page-aligned. Map the whole
+	// page-aligned group containing `index` at once and slice it into the
+	// per-region 32KB windows, mirroring SQLite's unixShmRegionPerMap grouping
+	// (os_unix.c:5202-5224). On 4KB/16KB pages regionsPerMap==1, so this is a
+	// single 32KB mapping at offset index*32KB (unchanged behavior).
+	regionsPerMap := shmRegionsPerMap()
+	base := (index / regionsPerMap) * regionsPerMap
+	nMap := regionsPerMap * shmRegionSize
+	offset := int64(base) * int64(shmRegionSize) // always a multiple of os.Getpagesize()
+
+	// Extend the file to back the whole group before mapping.
+	requiredSize := int64(base+regionsPerMap) * int64(shmRegionSize)
+	info, err := s.file.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if info.Size() < requiredSize {
+		oldSize := info.Size()
+		if err := s.file.Truncate(requiredSize); err != nil {
+			return nil, fmt.Errorf("btree: extend shm file: %w", err)
+		}
+		// Pre-touch each newly allocated page by writing a single byte to its
+		// last byte. Technically only the final page must be written to grow the
+		// file, but writing to all new pages forces the OS to allocate them
+		// immediately, which reduces the chances of SIGBUS while accessing the
+		// mapped region later on. Mirrors SQLite's unixShmMap bExtend loop
+		// (os_unix.c:5180-5187), using a fixed 4096 page size (shmPageSize) to
+		// match C's `static const int pgsz = 4096;`. requiredSize is a multiple
+		// of shmRegionSize (32768), hence of 4096, so the loop covers full pages
+		// (matches C assert `(nByte % pgsz)==0`, os_unix.c:5179).
+		var oneByte [1]byte
+		for iPg := oldSize / shmPageSize; iPg < requiredSize/shmPageSize; iPg++ {
+			if _, err := s.file.WriteAt(oneByte[:], iPg*shmPageSize+shmPageSize-1); err != nil {
+				return nil, fmt.Errorf("btree: pre-touch shm page: %w", err)
+			}
+		}
+	}
+
+	// Map the whole group once.
+	data, err := sysMmap(int(s.file.Fd()), offset, nMap,
+		syscall.PROT_READ|syscall.PROT_WRITE, syscall.MAP_SHARED)
+	if err != nil {
+		return nil, fmt.Errorf("btree: mmap shm region %d: %w", index, err)
+	}
+
+	// Grow the slices to cover the whole group.
+	for len(s.regions) <= base+regionsPerMap-1 {
+		s.regions = append(s.regions, nil)
+		s.baseMaps = append(s.baseMaps, nil)
+	}
+
+	// Slice the single mapping into regionsPerMap per-region 32KB windows,
+	// matching C's apRegion[nRegion+i] = &pMem[szRegion*i] (os_unix.c:5223-5224).
+	// Record the full backing map at the group base so close() munmaps it once.
+	s.baseMaps[base] = data
+	for i := 0; i < regionsPerMap; i++ {
+		s.regions[base+i] = data[i*shmRegionSize : (i+1)*shmRegionSize : (i+1)*shmRegionSize]
+	}
+
+	return s.regions[index], nil
+}
+
+// lock acquires a lock on the given slot. It first checks the in-process lock
+// counters (for intra-process correctness), then acquires the fcntl lock (for
+// inter-process coordination). If the in-process check fails, fcntl is not called.
+//
+// This matches SQLite's unixShmLock() (os_unix.c) which checks the
+// unixInodeInfo.aLock[] counters before calling fcntl.
+// DRIFT: in-process/mmap shm collapse per-conn masks to one refcount; repeat shared not no-op See docs/btree/NOTES.md#drift-81-in-process-shm-lock-collapses-per-connection-masks-to-single
+func (s *mmapShm) lock(slot int, lockType int) error {
+	if slot < 0 || slot >= lockSlotCount {
+		return fmt.Errorf("btree: invalid lock slot %d", slot)
+	}
+
+	s.mu.Lock()
+	current := s.locks[slot]
+
+	switch lockType {
+	case lockShared:
+		if current < 0 {
+			// Exclusive lock held in-process — cannot acquire shared.
+			s.mu.Unlock()
+			return ErrBusy
+		}
+		// Only call fcntl when transitioning from unlocked to shared (first
+		// shared holder). Subsequent same-process shared locks are tracked
+		// purely in-process — fcntl already holds the shared lock from the
+		// first acquisition. This matches SQLite's unixShmLock optimization:
+		// "p->sharedMask |= mask" without calling fcntl when the OS lock is
+		// already held.
+		if current == 0 {
+			if err := s.fcntlLock(syscall.F_RDLCK, shmLockOffset(slot)); err != nil {
+				s.mu.Unlock()
+				return err
+			}
+		}
+		s.locks[slot] = current + 1
+
+	case lockExclusive:
+		if current != 0 {
+			// Any lock held in-process — cannot acquire exclusive.
+			s.mu.Unlock()
+			return ErrBusy
+		}
+		if err := s.fcntlLock(syscall.F_WRLCK, shmLockOffset(slot)); err != nil {
+			s.mu.Unlock()
+			return err
+		}
+		s.locks[slot] = -1
+	}
+
+	s.mu.Unlock()
+	return nil
+}
+
+// unlock releases the lock on the given slot. It updates the in-process lock
+// counters and calls fcntl only when the last holder releases.
+func (s *mmapShm) unlock(slot int, lockType int) error {
+	if slot < 0 || slot >= lockSlotCount {
+		return fmt.Errorf("btree: invalid lock slot %d", slot)
+	}
+
+	s.mu.Lock()
+	current := s.locks[slot]
+
+	switch lockType {
+	case lockShared:
+		if current > 0 {
+			// Only release fcntl lock when last shared holder releases.
+			// Update the counter AFTER fcntl succeeds to keep in-process
+			// state consistent on failure (matches SQLite's unixShmLock).
+			if current == 1 {
+				if err := s.fcntlLock(syscall.F_UNLCK, shmLockOffset(slot)); err != nil {
+					s.mu.Unlock()
+					return err
+				}
+			}
+			s.locks[slot] = current - 1
+		}
+	case lockExclusive:
+		if current == -1 {
+			if err := s.fcntlLock(syscall.F_UNLCK, shmLockOffset(slot)); err != nil {
+				s.mu.Unlock()
+				return err
+			}
+			s.locks[slot] = 0
+		}
+	}
+
+	s.mu.Unlock()
+	return nil
+}
+
+// shmLockOffset returns the byte offset in the shm file for the given lock slot.
+// Lock bytes start at offset 120 in the shm file (matching SQLite).
+func shmLockOffset(slot int) int64 {
+	return 120 + int64(slot)
+}
+
+// fcntlLock performs a POSIX fcntl lock operation on a 1-byte range.
+func (s *mmapShm) fcntlLock(lockType int, offset int64) error {
+	if s.file == nil {
+		return fmt.Errorf("btree: shm file closed")
+	}
+	flock := syscall.Flock_t{
+		Type:   int16(lockType),
+		Whence: 0, // SEEK_SET
+		Start:  offset,
+		Len:    1,
+	}
+	// Use F_SETLK for non-blocking lock attempts.
+	errno := fcntlFlock(s.file.Fd(), syscall.F_SETLK, &flock)
+	if errno != 0 {
+		// Mirror sqliteErrorFromPosixError (os_unix.c:1029-1038): the documented
+		// set of transient/NFS-retry errnos that SQLite collapses to SQLITE_BUSY
+		// so the WAL busy-handler loop retries instead of aborting. EPERM is
+		// intentionally excluded (SQLite maps it to SQLITE_PERM), and genuine
+		// hard errors (EBADF/EFAULT) keep returning the wrapped error to surface
+		// closed-fd bugs.
+		switch errno {
+		case syscall.EACCES, syscall.EAGAIN, syscall.ETIMEDOUT,
+			syscall.EBUSY, syscall.EINTR, syscall.ENOLCK:
+			return ErrBusy
+		}
+		return fmt.Errorf("btree: fcntl lock: %w", errno)
+	}
+	return nil
+}
+
+func (s *mmapShm) close(isLastClient bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	// munmap each real backing mapping exactly once. Sub-region slices in
+	// s.regions share a backing map (see region()); munmapping a sub-slice
+	// rather than the full mapping would be incorrect, so we munmap the
+	// group-base maps tracked in s.baseMaps instead.
+	for i, m := range s.baseMaps {
+		if m != nil {
+			_ = sysMunmap(m)
+			s.baseMaps[i] = nil
+		}
+	}
+	for i := range s.regions {
+		s.regions[i] = nil
+	}
+
+	// Unlink the shm file iff the caller (pager.close) tells us we are the
+	// last client. The decision is made at the DB-file lock level — pager.close
+	// upgraded its shared flock to exclusive, which guarantees no peer can be
+	// mid-open against this DB.
+	//
+	// CRITICAL ordering: unlink BEFORE closing the fd. A new opener that got
+	// as far as osOpenFile before our unlink will still reach its
+	// acquireSharedDBLock call and BUSY-retry there, never touching a stale
+	// inode. (We also still hold the DB-file exclusive flock until pager.close's
+	// Close() returns, providing the outer serialization.)
+	if isLastClient && s.file != nil {
+		_ = osRemove(s.path)
+	}
+
+	var err error
+	if s.file != nil {
+		err = s.file.Close()
+		s.file = nil
+	}
+
+	return err
+}
