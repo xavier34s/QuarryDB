@@ -32,3 +32,17 @@
 // regardless of transaction size. Spilled frames are invisible to readers
 // until commit, matching SQLite's pagerStress design (pager.c:4609-4681).
 //
+// # VFS Build Tag
+//
+// By default the engine calls *os.File methods directly with zero interface
+// overhead. Building with -tags vfs switches to an interface-based I/O path
+// that allows replacing OS operations at runtime via SetVFS/ResetVFS for
+// fault injection in tests. Without the tag, SetVFS panics.
+//
+//	go test -tags vfs ./internal/btree/ -run TestCheckpoint
+//
+// # Namespaces
+//
+// Data is organized into namespaces, each backed by a separate B-tree root page.
+// A master namespace table (on page 1) tracks all namespace root pages.
+package btree
