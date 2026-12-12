@@ -29,3 +29,10 @@ type queryBuilder struct {
 
 func (qb *queryBuilder) Close() {
 	if qb != nil {
+		qb.coll = nil
+		qb.idBounds = qb.idBounds[:0]
+		qb.filterId = 0
+		qb.sortId = 0
+		qbPool.Put(qb)
+	}
+}
