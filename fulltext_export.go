@@ -15,3 +15,14 @@ import "github.com/xavier34s/QuarryDB/v2/internal/fts"
 func FtsAnalyzeTerms(text string) []string {
 	tokens := fts.Analyze(text)
 	terms := make([]string, len(tokens))
+	for i, tok := range tokens {
+		terms[i] = tok.Term
+	}
+	return terms
+}
+
+// FtsBM25Params returns the default BM25 k1 and b; an index's FulltextParams
+// K1 / B override them for its own queries.
+func FtsBM25Params() (k1, b float64) {
+	return bm25K1, bm25B
+}
