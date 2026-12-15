@@ -77,3 +77,334 @@ func indexFormatRecord(raw []byte) (format, quarantined int) {
 
 // indexFormatOf returns the format stamp of a catalog record.
 func indexFormatOf(raw []byte) int {
+	format, _ := indexFormatRecord(raw)
+	return format
+}
+
+// readIndexFormat returns the format stamp of an index's catalog record: 0
+// when the record predates versioning, ErrIndexNotFound when there is none.
+func (db *db) readIndexFormat(tx *btree.ReadTx, collName, indexName string) (int, error) {
+	raw, err := tx.AppendValue(db.systemNS, indexKey(collName, indexName), nil)
+	if err != nil {
+		if errors.Is(err, btree.ErrKeyNotFound) {
+			return 0, ErrIndexNotFound
+		}
+		return 0, err
+	}
+	return indexFormatOf(raw), nil
+}
+
+// formatSettledKey is the system-namespace key of the settled record, the
+// database-wide {"v": indexFormatVersion, "sc": schemaCookie} that says the
+// catalog at that schema cookie holds no range index left to rebuild for
+// that format. upgradeIndexFormats writes it once a pass settles the whole
+// catalog and skips its catalog walk while the record holds the current
+// version and the schema cookie of the catalog it reads. Every
+// schema-changing commit of this build moves "sc" along with the commit
+// (advanceFormatSettled), so the record stays valid across this build's own
+// DDL; once a build that does not maintain the record commits DDL, the
+// cookie moves past the record and the next Open walks the catalog once and
+// writes it again.
+var formatSettledKey = []byte("idx_format")
+
+// readFormatSettled returns the settled record: ok is false when there is
+// none or it does not parse.
+func (db *db) readFormatSettled(tx *btree.ReadTx) (format int, cookie uint32, ok bool, err error) {
+	raw, err := tx.AppendValue(db.systemNS, formatSettledKey, nil)
+	if err != nil {
+		if errors.Is(err, btree.ErrKeyNotFound) {
+			return 0, 0, false, nil
+		}
+		return 0, 0, false, err
+	}
+	var p anyenc.Parser
+	v, err := p.Parse(raw)
+	if err != nil {
+		return 0, 0, false, nil
+	}
+	return v.GetInt("v"), uint32(v.GetInt("sc")), true, nil
+}
+
+// writeFormatSettled records that the catalog at the given schema cookie
+// holds no range index left to rebuild (an outdated one is quarantined).
+func (db *db) writeFormatSettled(tx *btree.WriteTx, cookie uint32) error {
+	var a anyenc.Arena
+	obj := a.NewObject()
+	obj.Set("v", a.NewNumberInt(indexFormatVersion))
+	obj.Set("sc", a.NewNumberInt(int(cookie)))
+	return tx.Put(db.systemNS, formatSettledKey, obj.MarshalTo(nil))
+}
+
+// advanceFormatSettled runs in every schema-changing commit of this build
+// that has changes to write (an empty commit bumps no cookie) and moves the
+// settled record's cookie along with the commit, which advances it by
+// exactly one. The record is rewritten only while it still carries this
+// tx's begin cookie (see formatSettledKey).
+func (db *db) advanceFormatSettled(tx *btree.WriteTx) error {
+	format, cookie, ok, err := db.readFormatSettled(&tx.ReadTx)
+	if err != nil || !ok || format != indexFormatVersion || cookie != tx.SnapshotSchemaCookie() {
+		return err
+	}
+	return db.writeFormatSettled(tx, cookie+1)
+}
+
+// editIndexRecord rewrites an index's catalog record through edit, keeping
+// every field edit leaves alone as stored.
+func (db *db) editIndexRecord(tx *btree.WriteTx, collName, indexName string, edit func(v *anyenc.Value, a *anyenc.Arena)) error {
+	key := indexKey(collName, indexName)
+	raw, err := tx.AppendValue(db.systemNS, key, nil)
+	if err != nil {
+		return err
+	}
+	var p anyenc.Parser
+	v, err := p.Parse(raw)
+	if err != nil {
+		return err
+	}
+	var a anyenc.Arena
+	edit(v, &a)
+	return tx.Put(db.systemNS, key, v.MarshalTo(nil))
+}
+
+// stampIndexFormat marks an index's catalog record as built under the
+// current format and clears a failed attempt recorded by another format.
+func (db *db) stampIndexFormat(tx *btree.WriteTx, collName, indexName string) error {
+	return db.editIndexRecord(tx, collName, indexName, func(v *anyenc.Value, a *anyenc.Arena) {
+		v.Set("v", a.NewNumberInt(indexFormatVersion))
+		v.Del("vq")
+	})
+}
+
+// quarantineIndex records on an index's catalog record that a rebuild for
+// the current format failed, so no later Open retries it.
+func (db *db) quarantineIndex(tx *btree.WriteTx, collName, indexName string) error {
+	return db.editIndexRecord(tx, collName, indexName, func(v *anyenc.Value, a *anyenc.Arena) {
+		v.Set("vq", a.NewNumberInt(indexFormatVersion))
+	})
+}
+
+// dropFormatSettled removes the settled record from a database this process
+// holds but does not serve: a backup destination. The copy carries the
+// source's record while its schema cookie restarts, so cookie bumps of a
+// build that does not maintain the record could meet it again; dropped, the
+// copy's first Open walks the catalog once and writes its own.
+func dropFormatSettled(dst *btree.DB) error {
+	tx, err := dst.BeginWrite()
+	if err != nil {
+		return err
+	}
+	ns, err := tx.GetNamespace(systemNamespace)
+	if err != nil {
+		_ = tx.Rollback()
+		if errors.Is(err, btree.ErrNamespaceNotFound) {
+			return nil
+		}
+		return err
+	}
+	if err = tx.Delete(ns, formatSettledKey); err != nil && !errors.Is(err, btree.ErrKeyNotFound) {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+// rebuildDefeatedByData reports whether a rebuild failed on the documents
+// themselves, so that retrying at the next Open cannot succeed: a unique
+// index the current format finds duplicate, or a document this release
+// rejects. Any other failure (a page that fails its integrity check, I/O)
+// is left for the next Open to retry.
+func rebuildDefeatedByData(err error) bool {
+	return errors.Is(err, ErrUniqueConstraint) || errors.Is(err, ErrDocWithoutId) || errors.Is(err, ErrArrayPrimaryKey)
+}
+
+// outdatedIndexes lists the range indexes of a collection whose stamp an
+// intervening format change leaves outdated, as the catalog describes them
+// in this view, leaving out those a rebuild already failed at this format.
+func (db *db) outdatedIndexes(tx *btree.ReadTx, collName string) ([]IndexInfo, error) {
+	infos, err := db.getIndexInfos(tx, collName)
+	if err != nil {
+		return nil, err
+	}
+	var outdated []IndexInfo
+	for _, info := range infos {
+		if info.Kind != IndexKindRange {
+			continue
+		}
+		raw, err := tx.AppendValue(db.systemNS, indexKey(collName, info.Name), nil)
+		if err != nil {
+			return nil, err
+		}
+		format, quarantined := indexFormatRecord(raw)
+		if indexFormatOutdated(format, info) && quarantined != indexFormatVersion {
+			outdated = append(outdated, info)
+		}
+	}
+	return outdated, nil
+}
+
+// upgradeIndexFormats runs from Open, before any collection handle or user
+// transaction exists, and rebuilds every range index whose stamp an
+// intervening format change leaves outdated. A read pass finds the work; a
+// file whose settled record (formatSettledKey) is current skips the walk
+// outright, so a settled file costs one point read, and the first Open under
+// a build that keeps the record writes it once.
+//
+// Each index rebuilds in its own write transaction, re-reading its record
+// through the writer's view since a peer may have rebuilt, redefined or
+// dropped it in between: progress survives a crash or a cancelled ctx, and
+// peer writers interleave. A rebuild the data defeats — a unique index whose
+// documents the current format finds duplicate (explicit nulls under a
+// sparse index, elements fanned out under a dotted path), a document this
+// release rejects — rolls back and marks the record with the format it
+// failed at ("vq"): the index stays as it was, the planner never plans an
+// outdated index (plannableIndexes), writes that change a document's keys
+// keep maintaining it, Stats and
+// Explain report it, and no Open retries until the index is dropped and
+// recreated or the format changes again (a successful rebuild under any
+// format clears the mark).
+//
+// Nothing here fails the Open, which must succeed on a file whose damage
+// only a later operation reports (a corrupt page under a collection): a
+// catalog the read pass cannot read is left alone, and a rebuild that fails
+// for any other reason than its data is left for the next Open. Both are
+// sound because an outdated index is never planned. Only a cancelled ctx
+// stops the upgrade, and then the Open.
+//
+// The settled record is written only when the pass settled the whole
+// catalog it read: every collection was read, every rebuild committed or was
+// quarantined, and the schema cookie moved only by this pass's own rebuilds
+// — a peer's DDL in between may have added indexes the read pass never saw,
+// and then the next Open walks again.
+func (db *db) upgradeIndexFormats(ctx context.Context) error {
+	type work struct{ coll, index string }
+	var (
+		todo    []work
+		stamped bool
+		cookie  uint32 // the schema cookie of the catalog read, moved along with each rebuild
+		settled = true
+	)
+	err := db.doReadTx(ctx, func(tx *btree.ReadTx) error {
+		cookie = tx.SnapshotSchemaCookie()
+		format, at, ok, err := db.readFormatSettled(tx)
+		if err != nil {
+			return err
+		}
+		if stamped = ok && format == indexFormatVersion && at == cookie; stamped {
+			return nil
+		}
+		names, err := db.collectionNames(tx)
+		if err != nil {
+			return err
+		}
+		for _, name := range names {
+			outdated, err := db.outdatedIndexes(tx, name)
+			if err != nil {
+				settled = false
+				continue
+			}
+			for _, info := range outdated {
+				todo = append(todo, work{name, info.Name})
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return ctx.Err()
+	}
+	if stamped {
+		return nil
+	}
+	for _, w := range todo {
+		if err = ctx.Err(); err != nil {
+			return err
+		}
+		var (
+			rebuildErr error
+			rebuilt    bool
+		)
+		err = db.doWriteTx(ctx, func(tx *btree.WriteTx) error {
+			if tx.SnapshotSchemaCookie() != cookie {
+				settled = false
+			}
+			rebuildErr = db.rebuildOutdatedIndex(tx, w.coll, w.index)
+			rebuilt = rebuildErr == nil && tx.SchemaChanged()
+			return rebuildErr
+		})
+		switch {
+		case err == nil:
+			if rebuilt {
+				cookie++
+			}
+		case rebuildDefeatedByData(rebuildErr):
+			if db.doWriteTx(ctx, func(tx *btree.WriteTx) error {
+				return db.quarantineIndex(tx, w.coll, w.index)
+			}) != nil {
+				settled = false
+			}
+		default:
+			settled = false
+		}
+	}
+	if !settled {
+		return nil
+	}
+	// Best effort: without the record the next Open walks again.
+	_ = db.doWriteTx(ctx, func(tx *btree.WriteTx) error {
+		if tx.SnapshotSchemaCookie() != cookie {
+			return nil
+		}
+		return db.writeFormatSettled(tx, cookie)
+	})
+	return nil
+}
+
+// rebuildOutdatedIndex rebuilds one range index through the write tx if the
+// catalog, read through the writer's view, still holds it outdated (see
+// upgradeIndexFormats). The collection handle it builds is private to the
+// rebuild: nothing is published.
+func (db *db) rebuildOutdatedIndex(tx *btree.WriteTx, collName, indexName string) error {
+	outdated, err := db.outdatedIndexes(&tx.ReadTx, collName)
+	if err != nil {
+		return err
+	}
+	var info *IndexInfo
+	for i := range outdated {
+		if outdated[i].Name == indexName {
+			info = &outdated[i]
+		}
+	}
+	if info == nil {
+		return nil
+	}
+	ns, err := tx.GetNamespace(collName)
+	if err != nil {
+		if errors.Is(err, btree.ErrNamespaceNotFound) {
+			return nil
+		}
+		return err
+	}
+	cfg, err := db.loadCollConfig(&tx.ReadTx, collName)
+	if err != nil {
+		return err
+	}
+	c := &collection{db: db, primaryKey: cfg.PrimaryKey}
+	if c.primaryKey == "" {
+		c.primaryKey = "id"
+	}
+	return c.rebuildIndex(tx, &collSchema{name: collName, ns: ns}, *info)
+}
+
+// rebuildIndex drops the index namespace and builds it again from the
+// collection's documents under the current format, restamping the catalog
+// record.
+func (c *collection) rebuildIndex(tx *btree.WriteTx, s *collSchema, info IndexInfo) (err error) {
+	tx.MarkSchemaChanged()
+	if err = tx.DeleteNamespace(indexNsName(s.name, info.Name)); err != nil && !errors.Is(err, btree.ErrNamespaceNotFound) {
+		return err
+	}
+	if err = c.db.stampIndexFormat(tx, s.name, info.Name); err != nil {
+		return err
+	}
+	_, err = c.buildRangeIndex(tx, s, info)
+	return err
+}
