@@ -122,3 +122,198 @@ func (p *ftsPending) fieldTFs(s posSpan) []uint32 {
 }
 
 // maybeSpill flushes the buffer mid-transaction if it has grown past the RAM cap.
+func (fx *ftsIndex) maybeSpill(tx *btree.WriteTx) error {
+	if fx.pending.count >= ftsSpillPostings {
+		return fx.flushPending(tx)
+	}
+	return nil
+}
+
+// addPosting buffers an insertion of (docID, positions, per-field TF) into the
+// term's chunk. positions (global) are copied into posArena; the FieldMask and
+// per-occupied-field TFs (derived from denseTF, length nFields) into tfArena. One
+// shared buffer each, no per-term clone.
+func (fx *ftsIndex) addPostingPending(term string, docID uint64, positions, denseTF []uint32) {
+	pc := fx.pendingChunkFor(term, docID)
+	if pc.adds == nil {
+		pc.adds = make(map[uint64]pendingAdd, 4)
+	}
+	posOff := uint32(len(fx.pending.posArena))
+	fx.pending.posArena = append(fx.pending.posArena, positions...)
+
+	tfOff := uint32(len(fx.pending.tfArena))
+	var mask uint64
+	var k uint32
+	for f, c := range denseTF {
+		if c > 0 {
+			mask |= uint64(1) << uint(f)
+			fx.pending.tfArena = append(fx.pending.tfArena, c)
+			k++
+		}
+	}
+	pc.adds[docID] = pendingAdd{
+		pos:  posSpan{off: posOff, n: uint32(len(positions))},
+		mask: mask,
+		tf:   posSpan{off: tfOff, n: k},
+	}
+	delete(pc.dels, docID) // an add supersedes a same-tx delete
+	fx.pending.count++
+}
+
+// removePosting buffers a removal of docID from the term's chunk.
+func (fx *ftsIndex) removePostingPending(term string, docID uint64) {
+	pc := fx.pendingChunkFor(term, docID)
+	if _, ok := pc.adds[docID]; ok {
+		delete(pc.adds, docID) // cancel a same-tx add
+	}
+	if pc.dels == nil {
+		pc.dels = make(map[uint64]struct{}, 4)
+	}
+	pc.dels[docID] = struct{}{}
+	fx.pending.count++
+}
+
+func (fx *ftsIndex) pendingChunkFor(term string, docID uint64) *pendingChunk {
+	fx.c.markFtsDirty()
+	if fx.pending.chunks == nil {
+		fx.pending.chunks = make(map[string]*pendingChunk, 16)
+	}
+	chunkID := fts.ChunkID(docID)
+	fx.keyBuf = postingsKey(fx.keyBuf, term, chunkID)
+	// Alloc-free lookup (the compiler elides the string conversion); the key
+	// string is materialized only when a new chunk entry is inserted.
+	pc := fx.pending.chunks[string(fx.keyBuf)]
+	if pc == nil {
+		pc = fx.pending.getChunk()
+		pc.term, pc.chunkID = term, chunkID
+		fx.pending.chunks[string(fx.keyBuf)] = pc
+	}
+	return pc
+}
+
+func (fx *ftsIndex) vocabDeltaPending(term string, delta int64) {
+	fx.c.markFtsDirty()
+	if fx.pending.vocab == nil {
+		fx.pending.vocab = make(map[string]int64, 16)
+	}
+	fx.pending.vocab[term] += delta
+}
+
+// flushPending writes the accumulated postings and vocab deltas to the B-tree in
+// sorted key order, then clears the buffer. Called once per write tx at commit.
+func (fx *ftsIndex) flushPending(tx *btree.WriteTx) error {
+	if fx.pending.empty() {
+		return nil
+	}
+
+	// Postings chunks, flushed in sorted key order for B-tree locality.
+	keys := make([]string, 0, len(fx.pending.chunks))
+	for k := range fx.pending.chunks {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		if err := fx.flushChunk(tx, fx.pending.chunks[k]); err != nil {
+			return ftsMapFormatErr(err)
+		}
+	}
+
+	// Vocab df deltas, also sorted.
+	terms := make([]string, 0, len(fx.pending.vocab))
+	for t := range fx.pending.vocab {
+		terms = append(terms, t)
+	}
+	slices.Sort(terms)
+	for _, t := range terms {
+		if err := fx.flushVocab(tx, t, fx.pending.vocab[t]); err != nil {
+			return err
+		}
+	}
+
+	fx.pending.reset()
+	return nil
+}
+
+// flushChunk applies a pendingChunk's adds/removes to its B-tree chunk: it reads
+// and decodes the existing chunk, merges in the buffered changes keeping DocIDs
+// ascending, and writes the re-encoded chunk back (or deletes it if empty).
+func (fx *ftsIndex) flushChunk(tx *btree.WriteTx, pc *pendingChunk) error {
+	if len(pc.adds) == 0 && len(pc.dels) == 0 {
+		return nil
+	}
+	fx.keyBuf = postingsKey(fx.keyBuf, pc.term, pc.chunkID)
+
+	fx.chunkPL = fx.chunkPL[:0]
+	fx.posDecode = fx.posDecode[:0]
+	fx.tfDecode = fx.tfDecode[:0]
+	existing, err := tx.AppendValue(fx.nsPost, fx.keyBuf, fx.chunkValBuf[:0])
+	if err != nil {
+		if !errors.Is(err, btree.ErrKeyNotFound) {
+			return err
+		}
+	} else {
+		fx.chunkValBuf = existing
+		if fx.chunkPL, fx.posDecode, fx.tfDecode, err = fts.DecodeChunkInto(fx.chunkPL, fx.posDecode, fx.tfDecode, existing); err != nil {
+			return err
+		}
+	}
+
+	// Sorted list of added DocIDs (adds override existing postings).
+	addIDs := fx.addIDsBuf[:0]
+	for id := range pc.adds {
+		addIDs = append(addIDs, id)
+	}
+	slices.Sort(addIDs)
+	fx.addIDsBuf = addIDs
+
+	// added builds the v2 Posting for a buffered add (positions + FieldMask + TFs).
+	added := func(id uint64) fts.Posting {
+		a := pc.adds[id]
+		return fts.Posting{
+			DocID:     id,
+			Fields:    a.mask,
+			FieldTF:   fx.pending.fieldTFs(a.tf),
+			Positions: fx.pending.positions(a.pos),
+		}
+	}
+
+	// Two-way merge of the existing postings (ascending) and the added postings
+	// (ascending), dropping any DocID that is deleted or re-added.
+	merged := fx.mergeBuf[:0]
+	ai := 0
+	for _, p := range fx.chunkPL {
+		for ai < len(addIDs) && addIDs[ai] < p.DocID {
+			merged = append(merged, added(addIDs[ai]))
+			ai++
+		}
+		if ai < len(addIDs) && addIDs[ai] == p.DocID {
+			// re-added: take the new posting, skip the old
+			merged = append(merged, added(addIDs[ai]))
+			ai++
+			continue
+		}
+		if _, deleted := pc.dels[p.DocID]; deleted {
+			continue
+		}
+		merged = append(merged, p)
+	}
+	for ; ai < len(addIDs); ai++ {
+		merged = append(merged, added(addIDs[ai]))
+	}
+	fx.mergeBuf = merged
+
+	if len(merged) == 0 {
+		return deleteIfExists(tx, fx.nsPost, fx.keyBuf)
+	}
+	fx.valBuf = fts.AppendChunk(fx.valBuf[:0], merged)
+	return tx.Put(fx.nsPost, fx.keyBuf, fx.valBuf)
+}
+
+// flushVocab applies a buffered df delta to a term's vocab entry, deleting the
+// key when df reaches zero.
+func (fx *ftsIndex) flushVocab(tx *btree.WriteTx, term string, delta int64) error {
+	if delta == 0 {
+		return nil
+	}
+	return fx.bumpVocab(tx, term, delta)
+}
