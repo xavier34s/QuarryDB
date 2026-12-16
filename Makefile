@@ -14,3 +14,17 @@ endif
 
 build:
 	cd cmd/quarrydb-cli2 && GOOS=$(BUILD_GOOS) GOARCH=$(BUILD_GOARCH) go build -v $(TAGS) -o ../../bin/quarrydb-cli2
+
+test:
+	go test ./... --cover $(TAGS)
+
+# statement coverage of the library, counting the test/ suites that drive it
+# from outside the package
+cover:
+	rm -rf .coverdata && mkdir .coverdata
+	go test . ./test/ -coverpkg=github.com/xavier34s/QuarryDB/v2 $(TAGS) \
+		-args -test.gocoverdir=$(CURDIR)/.coverdata
+	go tool covdata percent -i=.coverdata
+
+deps:
+	go mod download

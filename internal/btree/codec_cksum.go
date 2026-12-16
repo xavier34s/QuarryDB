@@ -68,3 +68,76 @@ func (c *cksumCodec) Encrypt(dst, src []byte, pgno uint32, _ *aeadScratch) ([]by
 		panic("btree: cksumCodec.Encrypt: dst too short")
 	}
 	if len(src) < cksumOverhead+8 {
+		panic("btree: cksumCodec.Encrypt: page too small for trailer")
+	}
+	bodyEnd := len(src) - cksumOverhead
+	copy(dst[:bodyEnd], src[:bodyEnd])
+	h := xxh3.Hash128(dst[:bodyEnd])
+	putUint128LE(dst[bodyEnd:bodyEnd+cksumOverhead], h)
+	return dst[:len(src)], nil
+}
+
+// Decrypt verifies the trailer hash. On mismatch fires OnError; if
+// verify-on is enabled, returns errCksumMismatch (which wraps
+// ErrPageIntegrity). dst receives src verbatim (this codec doesn't
+// transform plaintext).
+func (c *cksumCodec) Decrypt(dst, src []byte, pgno uint32, _ *aeadScratch) ([]byte, error) {
+	if len(dst) < len(src) {
+		panic("btree: cksumCodec.Decrypt: dst too short")
+	}
+	if len(src) < cksumOverhead+8 {
+		panic("btree: cksumCodec.Decrypt: page too small for trailer")
+	}
+	bodyEnd := len(src) - cksumOverhead
+	want := xxh3.Hash128(src[:bodyEnd])
+	var got xxh3.Uint128
+	got.Lo = binary.LittleEndian.Uint64(src[bodyEnd : bodyEnd+8])
+	got.Hi = binary.LittleEndian.Uint64(src[bodyEnd+8 : bodyEnd+16])
+	if want != got {
+		c.fire(pgno, errCksumMismatch)
+		if c.VerifyOn() {
+			return nil, errCksumMismatch
+		}
+	}
+	copy(dst, src)
+	return dst[:len(src)], nil
+}
+
+// putUint128LE writes h.Lo (8 bytes) followed by h.Hi (8 bytes) in
+// little-endian into out[0:16].
+func putUint128LE(out []byte, h xxh3.Uint128) {
+	binary.LittleEndian.PutUint64(out[0:8], h.Lo)
+	binary.LittleEndian.PutUint64(out[8:16], h.Hi)
+}
+
+// VerifyPageChecksum returns true iff page[len(page)-16:] equals the
+// XXH3-128 of page[:len(page)-16]. Returns false for invalid page sizes
+// (must be a power of two in [32, 65536]). Public; mirrors SQLite's
+// verify_checksum() SQL function.
+//
+// Note: for a page-1 buffer read directly from disk, this hashes the
+// entire prefix [0..len-16], which differs from the codec's runtime
+// range [100..len-16]. For codec-equivalent verification (respecting
+// the page-1 DB-header plaintext prefix), use db.VerifyIntegrity.
+func VerifyPageChecksum(page []byte) bool {
+	n := len(page)
+	if n < cksumOverhead+8 || n > 65536 || (n&(n-1)) != 0 {
+		return false
+	}
+	want := xxh3.Hash128(page[:n-cksumOverhead])
+	var got xxh3.Uint128
+	got.Lo = binary.LittleEndian.Uint64(page[n-16 : n-8])
+	got.Hi = binary.LittleEndian.Uint64(page[n-8 : n])
+	return want == got
+}
+
+// StampPageChecksum writes a valid trailer into page[len-16:]. Test/migration
+// helper; production code goes through cksumCodec.Encrypt.
+func StampPageChecksum(page []byte) {
+	n := len(page)
+	if n < cksumOverhead+8 {
+		panic("btree: StampPageChecksum: page too small")
+	}
+	h := xxh3.Hash128(page[:n-cksumOverhead])
+	putUint128LE(page[n-cksumOverhead:n], h)
+}
