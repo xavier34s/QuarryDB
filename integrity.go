@@ -38,3 +38,72 @@ type IntegrityError struct {
 	Kind   IntegrityErrorKind
 	Inner  error
 }
+
+// IntegrityMode is the codec mode of a DB.
+type IntegrityMode int
+
+const (
+	IntegrityNone     IntegrityMode = IntegrityMode(btree.IntegrityNone)
+	IntegrityChecksum IntegrityMode = IntegrityMode(btree.IntegrityChecksum)
+	IntegrityAEAD     IntegrityMode = IntegrityMode(btree.IntegrityAEAD)
+)
+
+// IntegrityReport is the outcome of VerifyIntegrity.
+type IntegrityReport struct {
+	Mode   IntegrityMode
+	Pages  int
+	Errors []IntegrityError
+}
+
+// VerifyPageChecksum returns true iff the trailing 16 bytes of `page` are
+// the XXH3-128 of page[:len(page)-16]. Returns false for invalid sizes.
+// Public; mirrors SQLite's verify_checksum() SQL function. Computes over
+// the full page; for the codec-equivalent (which excludes the page-1 DB
+// header for page 1), use (DB).VerifyIntegrity instead.
+func VerifyPageChecksum(page []byte) bool {
+	return btree.VerifyPageChecksum(page)
+}
+
+// StampPageChecksumForTest writes a valid XXH3-128 trailer into the last
+// 16 bytes of `page`. Test/migration helper; production code never calls
+// this directly — codec.Encrypt does it during normal page writes.
+func StampPageChecksumForTest(page []byte) {
+	btree.StampPageChecksum(page)
+}
+
+// VerifyIntegrity walks every page in the database and verifies its
+// per-page integrity tag. For checksum-mode DBs this re-hashes the trailer;
+// for AEAD-mode DBs it attempts decryption (the AEAD tag IS the integrity
+// tag). Plain DBs return IntegrityNone with zero pages scanned.
+//
+// Equivalent to running
+//
+//	SELECT count(*), verify_checksum(data)
+//	  FROM sqlite_dbpage
+//	 GROUP BY 2;
+//
+// against a cksumvfs-protected SQLite database, and works on AEAD-encrypted
+// databases too.
+//
+// Returns an error only on I/O failures or context cancellation. Per-page
+// integrity mismatches are returned in Report.Errors.
+func (db *db) VerifyIntegrity(ctx context.Context) (IntegrityReport, error) {
+	res, err := db.btreeDB.VerifyIntegrity(ctx)
+	if err != nil {
+		return IntegrityReport{}, err
+	}
+	rep := IntegrityReport{Mode: IntegrityMode(res.Mode), Pages: res.Pages}
+	for _, e := range res.Errors {
+		rep.Errors = append(rep.Errors, IntegrityError{
+			PageNo: e.PageNo,
+			Kind:   IntegrityErrorKind(e.Kind),
+			Inner:  e.Inner,
+		})
+	}
+	return rep, nil
+}
+
+// IntegrityMode reports the codec currently installed on the DB.
+func (db *db) IntegrityMode() IntegrityMode {
+	return IntegrityMode(db.btreeDB.IntegrityMode())
+}

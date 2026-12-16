@@ -44,3 +44,41 @@ func AppendAnyValue(b []byte, v any) []byte {
 		b = append(b, uint8(TypeNumber))
 		b = AppendNumber(b, tv)
 	case int16:
+		b = append(b, uint8(TypeNumber))
+		b = AppendNumber(b, tv)
+	case int32:
+		b = append(b, uint8(TypeNumber))
+		b = AppendNumber(b, tv)
+	case int64:
+		b = append(b, uint8(TypeNumber))
+		b = AppendNumber(b, tv)
+	case float32:
+		b = append(b, uint8(TypeNumber))
+		b = AppendNumber(b, tv)
+	case float64:
+		b = append(b, uint8(TypeNumber))
+		b = AppendFloat64(b, tv)
+	case bool:
+		if tv {
+			b = append(b, uint8(TypeTrue))
+		} else {
+			b = append(b, uint8(TypeFalse))
+		}
+	case *Value:
+		return tv.MarshalTo(b)
+	case ObjectID:
+		// Must match Value.MarshalTo's TypeObjectID encoding byte-for-byte so a
+		// key built here (e.g. FindId) equals the marshaled document's id field:
+		// tag + 12 raw bytes, no length prefix.
+		b = append(b, uint8(TypeObjectID))
+		return append(b, tv[:]...)
+	case time.Time:
+		// Must match Value.MarshalTo's TypeDateTime encoding byte-for-byte:
+		// tag + 8 offset-binary millis bytes, no length prefix.
+		b = append(b, uint8(TypeDateTime))
+		return appendDateTimeMillis(b, tv.UnixMilli())
+	default:
+		panic(fmt.Sprintf("TODO: make other types: %T", v))
+	}
+	return b
+}
