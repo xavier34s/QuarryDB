@@ -26,3 +26,7 @@ func statIdentity(_ os.FileInfo) (dev, ino uint64, ok bool) {
 // statIdentity reports ok=false at open (openIdentOK==false) so databaseIsUnmoved
 // returns early without calling this. It exists so the unconditional reference
 // in pager.databaseIsUnmoved compiles; it conservatively reports unmoved.
+// Mirrors the single-process stubs in dbfile_lock_other.go.
+func dbFileUnmoved(_ string, _, _ uint64) bool {
+	return true
+}
