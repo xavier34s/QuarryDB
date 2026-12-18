@@ -38,3 +38,31 @@ func (s *SortField) AppendKeyRaw(k anyenc.Tuple, doc []byte, buf *syncpool.DocBu
 	var fv *anyenc.Value
 	if raw != nil {
 		if fv, err = buf.Parser.ParseOwned(raw); err != nil {
+			return k, false
+		}
+	}
+	return s.appendElementKey(k, fv), true
+}
+
+func (ss Sorts) AppendKeyRaw(k anyenc.Tuple, doc []byte, buf *syncpool.DocBuffer) (anyenc.Tuple, bool) {
+	// All fields must build lazily or none: a partial key must not survive, so
+	// on any unhandled field the appended prefix is truncated back.
+	start := len(k)
+	for _, s := range ss {
+		rs, isRaw := s.(RawSort)
+		if !isRaw {
+			return k[:start], false
+		}
+		var handled bool
+		if k, handled = rs.AppendKeyRaw(k, doc, buf); !handled {
+			return k[:start], false
+		}
+	}
+	return k, true
+}
+
+// AppendKeyRaw is inert like AppendKey: relevance order comes from the
+// full-text scan itself, no document field is read.
+func (TextScoreSort) AppendKeyRaw(k anyenc.Tuple, _ []byte, _ *syncpool.DocBuffer) (anyenc.Tuple, bool) {
+	return k, true
+}
