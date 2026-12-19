@@ -44,3 +44,65 @@ func TestCreateNamespaceLongNameOverflowCell(t *testing.T) {
 		require.NoError(t, err)
 		v, err := rtx.Get(ns, []byte("k"))
 		require.NoError(t, err)
+		assert.Equal(t, []byte(name), v)
+		require.NoError(t, rtx.Rollback())
+	}
+	require.NoError(t, db.IntegrityCheck())
+
+	// Reopen: the overflowing master cells must survive a cold start.
+	require.NoError(t, db.Close())
+	db2, err := testOpen(t, path, Options{PageSize: 512})
+	require.NoError(t, err)
+	defer func() { require.NoError(t, db2.Close()) }()
+	for _, name := range names {
+		_, err := db2.GetNamespace(name)
+		require.NoError(t, err, "after reopen, len=%d", len(name))
+	}
+	require.NoError(t, db2.IntegrityCheck())
+}
+
+func TestRenameNamespaceLongNameOverflowCell(t *testing.T) {
+	resetPageBufferPool()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "test.db")
+	db, err := testOpen(t, path, Options{PageSize: 512})
+	require.NoError(t, err)
+
+	tx, err := db.BeginWrite()
+	require.NoError(t, err)
+	ns, err := tx.CreateNamespace("short")
+	require.NoError(t, err)
+	require.NoError(t, tx.Put(ns, []byte("k"), []byte("v")))
+	require.NoError(t, tx.Commit())
+	oldRoot := ns.RootPage()
+
+	longName := longNsName(151)
+	tx2, err := db.BeginWrite()
+	require.NoError(t, err)
+	require.NoError(t, tx2.RenameNamespace("short", longName))
+	require.NoError(t, tx2.Commit())
+
+	renamed, err := db.GetNamespace(longName)
+	require.NoError(t, err)
+	assert.Equal(t, oldRoot, renamed.RootPage(), "root page must be reused")
+	_, err = db.GetNamespace("short")
+	assert.ErrorIs(t, err, ErrNamespaceNotFound)
+
+	rtx, err := db.BeginRead()
+	require.NoError(t, err)
+	v, err := rtx.Get(renamed, []byte("k"))
+	require.NoError(t, err)
+	assert.Equal(t, []byte("v"), v)
+	require.NoError(t, rtx.Rollback())
+
+	require.NoError(t, db.IntegrityCheck())
+
+	require.NoError(t, db.Close())
+	db2, err := testOpen(t, path, Options{PageSize: 512})
+	require.NoError(t, err)
+	defer func() { require.NoError(t, db2.Close()) }()
+	ns2, err := db2.GetNamespace(longName)
+	require.NoError(t, err)
+	assert.Equal(t, oldRoot, ns2.RootPage())
+	require.NoError(t, db2.IntegrityCheck())
+}
