@@ -71,3 +71,130 @@ func (v *Value) GetLeaf(path ...string) (leaf *Value, single bool) {
 				return nil, false // positional leaf
 			}
 			v = v.a[n]
+		default:
+			return nil, true
+		}
+	}
+	return v, true
+}
+
+// WalkLeaves calls fn for every leaf of the path, in AppendLeaves order,
+// without materialising the leaf set. fn must not retain the Leaf's Value
+// past the walk of a pooled document.
+func (v *Value) WalkLeaves(path []string, fn func(Leaf)) {
+	walkLeaves(v, path, fn)
+}
+
+func walkLeaves(v *Value, path []string, fn func(Leaf)) {
+	for i, seg := range path {
+		if v == nil {
+			fn(Leaf{})
+			return
+		}
+		switch v.t {
+		case TypeObject:
+			v = v.o.Get(seg)
+		case TypeArray:
+			if n, ok := ParseIndexSegment(seg); ok {
+				if n < 0 || n >= len(v.a) {
+					fn(Leaf{})
+					return
+				}
+				v = v.a[n]
+				if i == len(path)-1 {
+					fn(Leaf{Value: v, Positional: true})
+					return
+				}
+				continue
+			}
+			if len(v.a) == 0 {
+				fn(Leaf{})
+				return
+			}
+			rest := path[i:]
+			for _, el := range v.a {
+				if el.t == TypeObject {
+					walkLeaves(el, rest, fn)
+				} else {
+					fn(Leaf{})
+				}
+			}
+			return
+		default:
+			fn(Leaf{})
+			return
+		}
+	}
+	fn(Leaf{Value: v})
+}
+
+// AppendIndexValues appends the values an index stores for a leaf set, in
+// key order: a missing leaf as nil (it encodes as null), a scalar leaf as
+// itself, and a non-empty array leaf as each element followed by the array
+// itself — unless the leaf is Positional, which stores the array whole
+// only. One definition for index maintenance, index-order dedup and the
+// planner's key reasoning; sort keys differ only in never taking the whole
+// array (Value.WalkLeaves feeds them directly).
+func AppendIndexValues(dst []*Value, leaves []Leaf) []*Value {
+	for _, l := range leaves {
+		if l.Value != nil && l.Value.t == TypeArray && !l.Positional {
+			dst = append(dst, l.Value.a...)
+		}
+		dst = append(dst, l.Value)
+	}
+	return dst
+}
+
+// AppendElementValues appends the candidates a sort key is chosen from: the
+// same as AppendIndexValues minus the whole-array entry of a non-empty
+// array leaf (an empty array keeps it — that is its only entry). An ordered
+// index scan's canonical entry for a document is elected among these, so
+// the whole-array entry, which the scan meets before or after the elements
+// depending on direction and element types, never decides the order.
+func AppendElementValues(dst []*Value, leaves []Leaf) []*Value {
+	for _, l := range leaves {
+		if l.Value != nil && l.Value.t == TypeArray && !l.Positional && len(l.Value.a) > 0 {
+			dst = append(dst, l.Value.a...)
+			continue
+		}
+		dst = append(dst, l.Value)
+	}
+	return dst
+}
+
+// ParseIndexSegment reports whether seg is a numeric path segment and the
+// array index it names. It accepts strconv.Atoi syntax (optional sign,
+// decimal digits) without Atoi's allocating error path; a numeric segment
+// that cannot index anything (negative, overflowing) is reported as ok with
+// n = -1, so callers turn it into "out of range" exactly as Atoi's error
+// would.
+func ParseIndexSegment(seg string) (n int, ok bool) {
+	i := 0
+	neg := false
+	if len(seg) > 0 && (seg[0] == '+' || seg[0] == '-') {
+		neg = seg[0] == '-'
+		i = 1
+	}
+	if i == len(seg) {
+		return 0, false
+	}
+	for ; i < len(seg); i++ {
+		c := seg[i]
+		if c < '0' || c > '9' {
+			return 0, false
+		}
+		if n > (math.MaxInt32-9)/10 { // pre-multiply guard: no int wrap on 32-bit
+			for ; i < len(seg); i++ {
+				if seg[i] < '0' || seg[i] > '9' {
+					return 0, false // "1725580800000_x": a key, not an index
+				}
+			}
+			return -1, true
+		}
+		n = n*10 + int(c-'0')
+	}
+	if neg && n != 0 {
+		return -1, true
+	}
+	return n, true
+}
