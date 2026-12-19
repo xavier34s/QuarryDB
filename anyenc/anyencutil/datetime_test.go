@@ -22,3 +22,10 @@ func TestCopy_DateTime(t *testing.T) {
 	dst := &anyenc.Arena{}
 
 	cp := Copy(dst, src.NewDateTimeMillis(1754413200123))
+	require.Equal(t, anyenc.TypeDateTime, cp.Type())
+	src.Reset()
+
+	ms, err := cp.DateTimeMillis()
+	require.NoError(t, err)
+	assert.Equal(t, int64(1754413200123), ms)
+}
