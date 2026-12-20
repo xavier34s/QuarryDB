@@ -1026,3 +1026,2585 @@ func calculateSelectivity(filter query.Filter, indexes []CBOIndex, totalDocs flo
 	}
 
 	pTotal := 1.0
+	// Use a small inline slice to track used fields (avoids map allocation for typical queries)
+	var usedFields [8]string
+	nUsed := 0
+
+	// For each index, check if any of its fields have bounds in the filter.
+	// Two passes: single-field UNIQUE (non-sparse) indexes claim their fields
+	// first — their equality bounds price a field at len(bounds)/N exactly (see
+	// uniqueFullKeyDocs), and each field is priced by whichever index claims it
+	// first, so letting a compound index (or a shared sketch bucket) claim the
+	// same field would re-inflate pTotal and misprice a LIMIT-capped FullScan
+	// (fullScanEffective = limit/pTotal).
+	for pass := 0; pass < 2; pass++ {
+		for i := range indexes {
+			idx := &indexes[i]
+			uniqueSingle := idx.Info.Unique && !idx.Info.Sparse && len(idx.Info.FieldNames) == 1
+			if (pass == 0) != uniqueSingle {
+				continue
+			}
+			for fi, fieldName := range idx.Info.FieldNames {
+				// Check if field already processed (linear scan is faster than map for ≤8 fields)
+				alreadyUsed := false
+				for j := 0; j < nUsed; j++ {
+					if usedFields[j] == fieldName {
+						alreadyUsed = true
+						break
+					}
+				}
+				if alreadyUsed {
+					continue
+				}
+				var bounds query.Bounds
+				var isEquality bool
+				if br != nil {
+					var fixed, found bool
+					bounds, fixed, found = br.Lookup(fieldName)
+					if !found || len(bounds) == 0 {
+						continue
+					}
+					isEquality = fixed
+				} else {
+					bounds = filter.IndexBounds(fieldName, nil)
+					if len(bounds) == 0 {
+						continue
+					}
+					isEquality = AllBoundsFixed(bounds)
+				}
+				if nUsed < len(usedFields) {
+					usedFields[nUsed] = fieldName
+					nUsed++
+				}
+
+				if isEquality && uniqueSingle {
+					// Equality on a single-field UNIQUE index: each bound matches at
+					// most one document (see uniqueFullKeyDocs) — bypass the sketch,
+					// whose shared-bucket floor would otherwise understate the
+					// selectivity and make a LIMIT-capped FullScan look cheap.
+					// Sparse uniques never take this branch (pass-0 filter above):
+					// a sparse index drops docs missing the field, so eq-null bounds
+					// can match far more documents than the index has entries.
+					p := float64(len(bounds)) / totalDocs
+					if p > 1.0 {
+						p = 1.0
+					}
+					pTotal *= p
+				} else if isEquality && idx.Sketch != nil && fi == 0 && sketchLevelTrusted(idx.Sketch, 0) {
+					// Equality on the index's leading field: the level-0 sketch holds
+					// the count for that field's value alone (the prefix), so this is
+					// accurate for both single-field and compound indexes. The sketch
+					// is keyed by STORED bytes — inverted on a reverse field — and a
+					// multi-point set ($in) matches the sum of its points, as the
+					// seek estimate counts them (estimateIndexDocsWithFieldSel).
+					var est float64
+					for _, b := range ComputeSingleFieldBounds(idx.Info, bounds) {
+						est += float64(idx.Sketch.Estimate(0, b.Start))
+					}
+					p := est / totalDocs
+					if p > 1.0 {
+						p = 1.0
+					}
+					if p <= 0 {
+						p = 0.0001
+					}
+					pTotal *= p
+				} else if isEquality {
+					// Equality on a non-leading compound field: no sketch level
+					// holds its count alone, so it is priced like an unmeasured
+					// range.
+					pTotal *= DefaultRangeSelectivity
+				} else {
+					// Range predicate: the interpolated fraction of THIS field's
+					// own bound chain (BoundFields==1 means the chain is exactly
+					// this leading field) converted to documents (rangeDocs);
+					// the flat default only when nothing was measured.
+					p := DefaultRangeSelectivity
+					if fi == 0 && idx.BoundFields == 1 && idx.rangeSelTight > 0 {
+						p = max(rangeDocs(idx, idx.rangeSelTight, totalDocs)/totalDocs, 0.0001)
+					}
+					pTotal *= p
+				}
+			}
+		}
+	}
+
+	// A predicate that only guarantees presence ({$exists:true}) has no
+	// bounds to price. A sparse index complete for the filter holds the
+	// documents carrying its fields, so its population is that predicate's
+	// match count. Applied only to fields nothing above priced: a range or
+	// equality on a sparse index already includes the cut. Among indexes
+	// sharing a field the smallest population claims it (name breaks a tie),
+	// so the result does not depend on the order the indexes arrive in. With
+	// usedFields full, "unclaimed" cannot be proven and the cut is left out.
+	for nUsed < len(usedFields) {
+		best := -1
+		bestPop := 0.0
+		for i := range indexes {
+			idx := &indexes[i]
+			if !PresenceScan(idx, filter) {
+				continue
+			}
+			claimed := false
+			for _, fieldName := range idx.Info.FieldNames {
+				if slices.Contains(usedFields[:nUsed], fieldName) {
+					claimed = true
+					break
+				}
+			}
+			if claimed {
+				continue
+			}
+			pop := indexPopulation(idx, totalDocs)
+			if best < 0 || pop < bestPop ||
+				(pop == bestPop && idx.Info.Name < indexes[best].Info.Name) {
+				best, bestPop = i, pop
+			}
+		}
+		if best < 0 {
+			break
+		}
+		for _, fieldName := range indexes[best].Info.FieldNames {
+			if nUsed < len(usedFields) {
+				usedFields[nUsed] = fieldName
+				nUsed++
+			}
+		}
+		pTotal *= bestPop / totalDocs
+	}
+
+	// If no index fields matched the filter, it might have predicates on non-indexed fields
+	// Still use default range selectivity for those
+	if nUsed == 0 && !isAllFilter(filter) {
+		pTotal = DefaultRangeSelectivity
+	}
+
+	// Clamp
+	if pTotal <= 0 {
+		pTotal = 0.0001
+	}
+	if pTotal > 1.0 {
+		pTotal = 1.0
+	}
+
+	return pTotal
+}
+
+// sketchLevelTrusted reports whether a sketch level holds usable counts. After a
+// legacy single-level blob is loaded into a multi-level sketch (NeedsRebuild),
+// only the full-key level carries data; the shallow prefix levels are empty
+// until a rescan or fresh writes repopulate them, so estimating from them would
+// be falsely optimistic. Treat shallow levels of a not-yet-rebuilt sketch as
+// untrusted and let the caller fall back to DefaultRangeSelectivity.
+func sketchLevelTrusted(s *IndexSketch, level int) bool {
+	if !s.NeedsRebuild() {
+		return true
+	}
+	return level == s.NumLevels()-1
+}
+
+// indexEntries returns the live entry count of this index at the deepest
+// bound level — the population an interpolated range fraction applies to. For
+// a SPARSE index this count is far below the collection size and is itself a
+// selectivity cut, so a range fallback measured against it (rather than
+// totalDocs) lets a sparse index win natively — e.g. {a:{$ne:""}} on an index
+// where only a few percent of docs have `a` touches only those entries. A
+// multikey/array index reports more entries than documents (one per element;
+// the sketch dedups a document's entries at the prefix levels above the
+// fan-out, so a chain bound on a scalar leading field counts documents while
+// one bound on the array field counts elements), and a single-field chain
+// fetches once per in-range entry, so the count is NOT capped at the
+// collection here. Falls back to totalDocs when the sketch is absent or the
+// level is untrusted (legacy blob pending rebuild).
+func indexEntries(idx *CBOIndex, totalDocs float64) float64 {
+	if idx.Sketch == nil {
+		return totalDocs
+	}
+	level := max(idx.BoundFields-1, 0)
+	level = min(level, idx.Sketch.NumLevels()-1)
+	if !sketchLevelTrusted(idx.Sketch, level) {
+		return totalDocs
+	}
+	n := float64(idx.Sketch.EntryCount(level))
+	if n <= 0 {
+		return totalDocs
+	}
+	return n
+}
+
+// FanOut reports whether the index holds more entries than the collection has
+// documents — array elements fanned out into entries of their own. The tight
+// channel's intersection then describes no document set (a document can
+// satisfy each conjunct through a different element), so such an index is
+// rated on its wide seek bounds, which bound its matches from above.
+func FanOut(sk *IndexSketch, totalDocs int) bool {
+	return sk != nil && sk.EntryCount(0) > uint64(max(totalDocs, 0))
+}
+
+// indexPopulation returns the number of documents reachable through this
+// index: indexEntries capped at the collection, since matching DOCUMENTS can
+// never exceed it however many entries a fan-out index holds.
+func indexPopulation(idx *CBOIndex, totalDocs float64) float64 {
+	return min(indexEntries(idx, totalDocs), totalDocs)
+}
+
+// rangeDocs estimates the documents a range chain matches: the interpolated
+// entry fraction f of the chain level's live entries, capped at the
+// collection — the in-range entries of one fan-out document collapse to it.
+func rangeDocs(idx *CBOIndex, f, totalDocs float64) float64 {
+	return min(f*indexEntries(idx, totalDocs), totalDocs)
+}
+
+// measureRanges estimates range selectivity via B-tree page interpolation. A
+// range predicate ($gt/$lt/$ne/...) has no point estimate — the hash sketch is
+// unordered — so for each non-equality index it interpolates the fraction of
+// index entries the bounds cover directly from the live index B-tree (one
+// descent per endpoint). This is what lets a selective range on a dense index
+// beat a full scan; for a sparse index it composes with the EntryCount bound
+// as e = rangeSel·EntryCount. Runs BEFORE calculateSelectivity so pTotal's
+// range terms can adopt the interpolated fraction. Interpolation ranks the
+// tight-channel bounds (EstBounds) so a two-sided range is rated (lo,hi), not
+// (lo,+inf).
+//
+// The fraction counts index ENTRIES, and entries are what a seek pays for: a
+// multikey index holds one entry per array element, a single-field chain
+// fetches a document once per in-range entry (the canonical dedup runs on the
+// fetched document) and a compound chain dedups by document first, so entries
+// bound its fetches from above. rangeSel·EntryCount therefore prices the seek
+// on a fan-out index, and the matched documents are at most that many
+// (rangeDocs caps at the collection). A flat default there would send every
+// selective range over an array field to a full scan.
+func measureRanges(params *PlanParams) {
+	if params.Tx == nil {
+		return
+	}
+	for i := range params.Indexes {
+		idx := &params.Indexes[i]
+		if idx.PointLookup || idx.Ns == nil || len(idx.Bounds) == 0 {
+			continue
+		}
+		// rangeSel prices the SCAN (the bounds the chain seeks with);
+		// rangeSelTight rates the MATCH fraction (tight channel). They
+		// differ only for unproven indexes carrying EstBounds.
+		idx.rangeSel, idx.rangeSelTight = interpolateRangeSels(params.Tx, idx)
+	}
+}
+
+// orderedLeadIn estimates the entries an ordered candidate's LIMIT walk
+// passes before the first row can match. The candidate seeks its
+// order-keeping conjunct, while the field's seek pick (the wide channel) cuts
+// the sort side, and every row satisfies both: on scalar entries no match
+// lies between the scan's entry side and the pick's cut, so the walk pays
+// that stretch — measured by interpolation like any range — before the
+// limit/scanSel rows the uniform-spread pricing charges. Zero for a primary
+// candidate, without a read tx, or when the pick is open on that side.
+func orderedLeadIn(params *PlanParams, idx *CBOIndex) float64 {
+	if !idx.Ordered || params.Tx == nil || idx.Ns == nil || params.FieldBounds == nil ||
+		len(idx.Info.FieldNames) == 0 {
+		return 0
+	}
+	pick, _, found := params.FieldBounds.Lookup(idx.Info.FieldNames[0])
+	if !found || len(pick) == 0 {
+		return 0
+	}
+	// A point of the pick matches the level-0 sketch's count for it less the
+	// bucket's shared floor (entries/Size: every bucket carries about that
+	// much of other values, and a LIMIT of a few rows must not be "met" by
+	// it); a range piece is not estimated here, and the walk is charged up
+	// to it.
+	est := func(b query.Bound) (float64, bool) {
+		sk := idx.Sketch
+		if sk == nil || !sketchLevelTrusted(sk, 0) || !allBoundsFixedNonEmpty(query.Bounds{b}) {
+			return 0, false
+		}
+		n := float64(sk.Estimate(0, b.Start)) - float64(sk.EntryCount(0))/float64(max(sk.Size, 1))
+		return max(n, 0), true
+	}
+	gap, ok := leadInBound(idx.Bounds, ComputeSingleFieldBounds(idx.Info, pick), shouldReverse(params.sortFields(), idx),
+		float64(params.Limit+params.Offset), est)
+	if !ok {
+		return 0
+	}
+	cur := params.Tx.NewCursor(idx.Ns)
+	f, err := cur.RangeFraction(gap.Start, gap.End)
+	cur.Close()
+	if err != nil || f <= 0 {
+		return 0
+	}
+	return f * indexEntries(idx, float64(max(params.TotalDocs, 1)))
+}
+
+// leadInBound is the stretch of an ordered candidate's scan range the walk
+// crosses before it can have met need rows of the field's seek pick: from
+// the scan's entry side (above for a reverse scan, below for a forward one)
+// to the near edge of the pick bound at which the pick's accumulated
+// estimate reaches need — the bounds visited in scan order, the gaps between
+// them crossed too, and a bound est cannot rate ending the walk there. Both
+// bound sets are in stored key space. ok=false when the pick is open on the
+// entry side (nothing to skip).
+func leadInBound(scan, pick query.Bounds, reverse bool, need float64, est func(query.Bound) (float64, bool)) (query.Bound, bool) {
+	if len(scan) == 0 || len(pick) == 0 {
+		return query.Bound{}, false
+	}
+	edge := func(b query.Bound) []byte {
+		if reverse {
+			return b.End
+		}
+		return b.Start
+	}
+	nearer := func(a, b []byte) bool { // a sits closer to the entry side than b
+		if reverse {
+			return bytes.Compare(a, b) > 0
+		}
+		return bytes.Compare(a, b) < 0
+	}
+	for _, b := range pick {
+		if len(edge(b)) == 0 {
+			return query.Bound{}, false
+		}
+	}
+	var visitedBuf [16]bool
+	visited := visitedBuf[:0]
+	if len(pick) > len(visitedBuf) {
+		visited = make([]bool, len(pick))
+	} else {
+		visited = visitedBuf[:len(pick)]
+	}
+	var cut []byte
+	cum := 0.0
+	for range pick {
+		next := -1
+		for i, b := range pick {
+			if !visited[i] && (next < 0 || nearer(edge(b), edge(pick[next]))) {
+				next = i
+			}
+		}
+		visited[next] = true
+		cut = edge(pick[next])
+		n, ok := est(pick[next])
+		if !ok {
+			break
+		}
+		if cum += n; cum >= need {
+			break
+		}
+	}
+	if reverse {
+		return query.Bound{Start: cut, End: scan[len(scan)-1].End, StartInclude: true, EndInclude: true}, true
+	}
+	return query.Bound{Start: scan[0].Start, End: cut, StartInclude: true}, true
+}
+
+// interpolateRangeSel estimates the fraction of this index's entries that its
+// range bounds cover, by interpolating positions in the live index B-tree. The
+// bounds of a $ne are a two-piece union ((-inf,v) ∪ (v,+inf)), so the per-bound
+// fractions are summed. Returns 0 (→ caller falls back to DefaultRangeSelectivity)
+// on any read error, leaving the planner's degraded behavior unchanged.
+// interpolateRangeSels rates the scan bounds and, when they differ, the
+// estimation bounds (EstBounds) with one cursor.
+func interpolateRangeSels(tx *btree.ReadTx, idx *CBOIndex) (sel, tight float64) {
+	cur := tx.NewCursor(idx.Ns)
+	defer cur.Close()
+	sel = rangeFraction(cur, idx.Bounds)
+	tight = sel
+	if idx.EstBounds != nil {
+		tight = rangeFraction(cur, idx.EstBounds)
+	}
+	return sel, tight
+}
+
+// minRangeFraction is the smallest MEASURED fraction. A range the index holds
+// nothing of (both endpoints rank past the same key — {$gt: max}) is a
+// measurement of a near-empty range, not a missing one, so it prices as a
+// handful of entries instead of the unmeasured default. Zero stays reserved
+// for "not measured" (read error, no read tx).
+const minRangeFraction = 1e-6
+
+func rangeFraction(cur *btree.Cursor, bounds query.Bounds) float64 {
+	var f float64
+	for _, b := range bounds {
+		bf, err := cur.RangeFraction(b.Start, b.End)
+		if err != nil {
+			return 0
+		}
+		f += bf
+	}
+	return min(max(f, minRangeFraction), 1)
+}
+
+// compareCandidates orders explain candidates by cost, then by name. The name
+// key keeps the listing identical across sessions: per-index candidates are
+// appended in index order — creation order on a live collection, name order on
+// a reopened one — and slices.SortFunc is not stable.
+func compareCandidates(a, b CandidatePlan) int {
+	if c := cmp.Compare(a.Cost, b.Cost); c != 0 {
+		return c
+	}
+	return cmp.Compare(a.Name, b.Name)
+}
+
+// sparseIndexComplete reports whether idx can represent every document matching
+// filter. A non-sparse index always can: a missing field is encoded as null
+// (anyenc marshals a nil value to TypeNull), so every document gets a key. A
+// SPARSE index instead drops a document missing any of its fields, so it is
+// complete only when the query guarantees all of its fields exist. Without this
+// gate the cost model would happily pick a sparse index for a query that leaves
+// one of its fields unconstrained (or constrains it with $exists:false) and
+// silently drop the rows that index never stored.
+func sparseIndexComplete(idx *CBOIndex, filter query.Filter) bool {
+	if !idx.Info.Sparse {
+		return true
+	}
+	if !idx.sparseCompleteKnown {
+		idx.sparseCompleteKnown = true
+		idx.sparseComplete = true
+		for _, field := range idx.Info.FieldNames {
+			if !query.GuaranteesPresence(filter, field) {
+				idx.sparseComplete = false
+				break
+			}
+		}
+	}
+	return idx.sparseComplete
+}
+
+// presenceCoversFilter reports whether filter is nothing but {$exists:true}
+// on fields of the bound-less sparse index idx. PresenceScan has the filter
+// guarantee every field of idx, so index membership is then the match set,
+// document for document.
+func presenceCoversFilter(idx *CBOIndex, filter query.Filter) bool {
+	return PresenceScan(idx, filter) && existsOnFields(filter, idx.Info.FieldPaths)
+}
+
+// existsOnFields reports whether f is a conjunction of {$exists:true}
+// predicates on the given field paths only.
+func existsOnFields(f query.Filter, fields [][]string) bool {
+	switch ft := f.(type) {
+	case query.Key:
+		switch ft.Filter.(type) {
+		case query.Exists, *query.Exists:
+		default:
+			return false
+		}
+		for _, path := range fields {
+			if slices.Equal(ft.Path, path) {
+				return true
+			}
+		}
+		return false
+	case query.And:
+		for _, sub := range ft {
+			if !existsOnFields(sub, fields) {
+				return false
+			}
+		}
+		return len(ft) > 0
+	case *query.And:
+		return existsOnFields(*ft, fields)
+	}
+	return false
+}
+
+// PresenceScan reports whether idx is a sparse index with no bounds that is
+// complete for filter. Its entries then cover the documents carrying every
+// indexed field, a superset of the matching set that is smaller
+// than the collection by the index's presence cut, so scanning it whole is a
+// costed alternative to a full scan ({$exists:true} is the plain case). The
+// query layer calls it to tell whether a $text query has a probe candidate.
+func PresenceScan(idx *CBOIndex, filter query.Filter) bool {
+	return idx.Info.Sparse && len(idx.Bounds) == 0 && filter != nil &&
+		sparseIndexComplete(idx, filter)
+}
+
+// uniqueFullKeyDocs returns the exact row bound for a full-key equality lookup
+// on a UNIQUE index: every bound's key matches at most one entry, hence at most
+// one document, regardless of what the sketch says. The sketch is a shared-
+// bucket frequency estimate whose floor grows with the collection (~N/Size for
+// distinct values), so past ~150k docs it inflates a unique point lookup enough
+// to flip LIMIT-capped plans to FullScan. SQLite prices a fully-bound unique
+// index at one row without consulting stats (whereLoopAddBtreeIndex,
+// WHERE_ONEROW); this is the same rule. Partial prefixes are excluded —
+// uniqueness of (a,b) bounds nothing for a=x alone. Multikey/sparse entries
+// don't break the rule: unique enforcement is per entry, and a concrete
+// full-key value still maps to at most one entry.
+func uniqueFullKeyDocs(idx *CBOIndex) (float64, bool) {
+	if idx.Info.Unique && idx.PointLookup &&
+		idx.BoundFields == len(idx.Info.FieldNames) && len(idx.Bounds) > 0 {
+		return float64(len(idx.Bounds)), true
+	}
+	return 0, false
+}
+
+// selectivityForIndex returns the selectivity contribution of a specific index.
+func selectivityForIndex(idx *CBOIndex, totalDocs float64) float64 {
+	if len(idx.Bounds) == 0 {
+		if idx.Info.Sparse {
+			// The presence cut: a whole-index scan reaches only the documents
+			// the sparse index holds. Meaningful only for an index complete
+			// for the filter (sparseIndexComplete), which every caller gates on.
+			return indexPopulation(idx, totalDocs) / totalDocs
+		}
+		return 1.0
+	}
+
+	if docs, ok := uniqueFullKeyDocs(idx); ok {
+		p := docs / totalDocs
+		if p > 1.0 {
+			p = 1.0
+		}
+		return p
+	}
+
+	// Use the sketch for any equality prefix: the level-(BoundFields-1) row holds
+	// the joint count for the first BoundFields fields, so a partial prefix on a
+	// compound index (e.g. a=x on (a,b)) gets a real estimate instead of the
+	// DefaultRangeSelectivity fallback. idx.Bounds[0].Start is the encoded prefix
+	// of exactly those fields.
+	if idx.PointLookup && idx.Sketch != nil && idx.BoundFields >= 1 &&
+		idx.BoundFields <= idx.Sketch.NumLevels() &&
+		sketchLevelTrusted(idx.Sketch, idx.BoundFields-1) {
+		est := idx.Sketch.Estimate(idx.BoundFields-1, idx.Bounds[0].Start)
+		p := float64(est) / totalDocs
+		if p <= 0 {
+			p = 0.0001
+		}
+		if p > 1.0 {
+			p = 1.0
+		}
+		return p
+	}
+
+	// Range / non-equality: the interpolated fraction of the index's entries,
+	// converted to documents (rangeDocs). A measured broad range is priced as
+	// broad; the CostScanDoc break-even, not a cap on the estimate, is what
+	// keeps a selective range on the index. Without a measurement the default
+	// applies to the index's own population, so a sparse index (EntryCount <<
+	// totalDocs) is credited its presence cut instead of being charged the
+	// full collection.
+	if idx.rangeSel > 0 {
+		return rangeDocs(idx, idx.rangeSel, totalDocs) / totalDocs
+	}
+	return DefaultRangeSelectivity * indexPopulation(idx, totalDocs) / totalDocs
+}
+
+// estimateIndexDocsWithFieldSel estimates the rows an index seek fetches — the
+// in-range ENTRIES of a range chain, which exceed the documents on a fan-out
+// index — using per-field selectivity from single-field indexes for compound
+// indexes with partial bounds.
+func estimateIndexDocsWithFieldSel(idx *CBOIndex, totalDocs float64, fieldSel []fieldSelEntry) float64 {
+	if len(idx.Bounds) == 0 {
+		if idx.Info.Sparse {
+			// A presence scan walks and fetches every entry of the index.
+			return indexEntries(idx, totalDocs)
+		}
+		return totalDocs
+	}
+
+	if docs, ok := uniqueFullKeyDocs(idx); ok {
+		return docs
+	}
+
+	// Equality prefix: the level-(BoundFields-1) sketch row gives the joint count
+	// for the bound prefix directly — exact for the full key and accurate for a
+	// partial prefix on a compound index alike.
+	if idx.PointLookup && idx.Sketch != nil && idx.BoundFields >= 1 &&
+		idx.BoundFields <= idx.Sketch.NumLevels() &&
+		sketchLevelTrusted(idx.Sketch, idx.BoundFields-1) {
+		var total float64
+		for _, b := range idx.Bounds {
+			total += float64(idx.Sketch.Estimate(idx.BoundFields-1, b.Start))
+		}
+		return total
+	}
+
+	// Range bounds: the interpolated within-index fraction (a real ordered
+	// B-tree estimate). rangeSel already spans the whole bound union (e.g.
+	// both halves of a $ne), so it is applied directly to the population
+	// rather than multiplied per field. The population is ENTRIES, uncapped:
+	// on a multikey index the seek fetches a document once per in-range
+	// element (dedup follows the fetch), so entries, not documents, are what
+	// it pays for.
+	if idx.rangeSel > 0 {
+		return idx.rangeSel * indexEntries(idx, totalDocs)
+	}
+
+	// Fallback for partial bounds: use per-field selectivity from single-field indexes
+	if idx.BoundFields > 0 && len(fieldSel) > 0 {
+		sel := 1.0
+		hasFieldSel := false
+		for fi := range idx.BoundFields {
+			if fi < len(idx.Info.FieldNames) {
+				fname := idx.Info.FieldNames[fi]
+				found := false
+				for j := range fieldSel {
+					if fieldSel[j].field == fname {
+						sel *= fieldSel[j].sel
+						hasFieldSel = true
+						found = true
+						break
+					}
+				}
+				if !found {
+					sel *= DefaultRangeSelectivity
+				}
+			}
+		}
+		if hasFieldSel {
+			return indexPopulation(idx, totalDocs) * sel
+		}
+	}
+
+	// Fallback: multiply DefaultRangeSelectivity per bound field, against the
+	// index's own population so a sparse index is credited its presence cut.
+	sel := 1.0
+	for range idx.BoundFields {
+		sel *= DefaultRangeSelectivity
+	}
+	return indexPopulation(idx, totalDocs) * sel
+}
+
+// buildFullScanChain constructs the iterator chain for a full collection scan.
+func buildFullScanChain(params *PlanParams, needFilter, needSort bool) Iterator {
+	var root Iterator
+
+	idSorted := false
+	if needSort {
+		fields := params.sortFields()
+		pk := params.PrimaryKey
+		if pk == "" {
+			pk = "id"
+		}
+		if len(fields) == 1 && fields[0].Field == pk {
+			idSorted = true
+			fsi := &FullScanIter{
+				Source: &CursorSource{
+					Tx: params.Tx,
+					Ns: params.DataNs,
+				},
+				Filter:   params.Filter,
+				IDBounds: params.IDBounds,
+				Buf:      params.Buf,
+				Reverse:  fields[0].Reverse,
+			}
+			// Absorb offset into cursor-level batch skip when no filter.
+			if !needFilter && params.Offset > 0 {
+				fsi.Offset = params.Offset
+			}
+			root = fsi
+		}
+	}
+
+	if root == nil {
+		root = &FullScanIter{
+			Source: &CursorSource{
+				Tx: params.Tx,
+				Ns: params.DataNs,
+			},
+			Filter:   params.Filter,
+			IDBounds: params.IDBounds,
+			Buf:      params.Buf,
+		}
+	}
+
+	if needSort && !idSorted {
+		// Filterless (nil/match-all) scan feeding a raw-capable sorter: the
+		// installed match-all filter would force a full parse of every row
+		// only to read the sort fields. Drop it and let the scan hand decoded
+		// bytes to the SortIter (Plan.DocRaw), whose RawSort path seeks just
+		// the sort fields. Rows are only ever accepted either way.
+		if !needFilter {
+			if fsi, isScan := root.(*FullScanIter); isScan {
+				if _, isRaw := params.Sorter.(query.RawSort); isRaw {
+					fsi.Filter = nil
+					fsi.RawForSort = true
+				}
+			}
+		}
+		root = &SortIter{
+			Source: root,
+			Data: &CursorSource{
+				Tx: params.Tx,
+				Ns: params.DataNs,
+			},
+			Sorter: params.Sorter,
+			Buf:    params.Buf,
+			TopK:   sortTopK(params),
+		}
+	}
+
+	return root
+}
+
+// coverBatch is a unique point lookup's CoverIter and its cursor source in
+// one allocation, as seekBatch is for the seek chain.
+type coverBatch struct {
+	cs    CursorSource
+	cover CoverIter
+}
+
+// seekBatch batches common iterator allocations for an index seek plan
+// into a single heap allocation instead of 5 separate ones.
+type seekBatch struct {
+	indexCS    CursorSource
+	dataCS     CursorSource
+	indexIter  IndexIter
+	fetchIter  FetchIter
+	filterIter FilterIter
+}
+
+// buildIndexSeekChain constructs the iterator chain for an index seek plan.
+func buildIndexSeekChain(params *PlanParams, idx *CBOIndex, needFilter, needSort bool) Iterator {
+	// Adjust End bounds so IndexIter range scans capture all key suffixes.
+	// EVERY index entry key is Tuple(fields..., docId) — unique and non-unique
+	// alike (index.go insertKeys appends the docId unconditionally) — so a bare
+	// inclusive End sorts strictly BEFORE every entry holding that value.
+	// Unbound trailing fields of a compound index add further suffix bytes.
+	// In all cases appending 0xff to an inclusive End covers all suffixes.
+	if len(idx.Bounds) > 0 {
+		idx.Bounds = AdjustBoundsForNonUnique(idx.Bounds)
+	}
+
+	// Determine reverse scan direction
+	reverse := shouldReverse(params.sortFields(), idx)
+
+	// Check for unique index point lookup (CoverIter shortcut).
+	// Only safe when ALL index fields are covered by equality bounds;
+	// a partial prefix (BoundFields < len(FieldNames)) can match multiple
+	// entries with different trailing fields, so a range scan is needed.
+	if idx.Info.Unique && idx.fullKeyPointBound() {
+		cb := &coverBatch{cs: CursorSource{Tx: params.Tx, Ns: idx.Info.Ns}}
+		cb.cover = CoverIter{
+			Source:       &cb.cs,
+			IdxInfo:      idx.Info,
+			Bounds:       idx.Bounds,
+			ScalarProven: idx.ScalarProven,
+		}
+		var root Iterator = &cb.cover
+
+		// A unique index can still be multikey (each array element unique
+		// across docs), so a multi-bound $in can hit the SAME doc through
+		// several of its elements — CoverIter then tags entries multiKey (see
+		// its probe). Dedup in-plan, below the Sort/Limit stages added around
+		// this chain, for the same reason as the compound wrap below: raw
+		// cross-bound repeats must not consume offset/limit/TopK slots.
+		// Single-bound lookups can't straddle bounds and skip the wrap.
+		if len(idx.Bounds) > 1 {
+			root = &DocDedupIter{Source: root}
+		}
+
+		// Covering count over the unique point probes: when the bounds fully
+		// and exactly represent the filter (indexCoversFilter — every field in
+		// the bounded prefix, one predicate per field), the FilterIter
+		// re-evaluation below is redundant and its per-row doc fetch+parse is
+		// the entire cost of a counting $in/Eq over a unique index. Same
+		// elision as the IndexIter covering path below; SQLite analog: WHERE
+		// terms consumed by the index probe are marked TERM_CODED and never
+		// re-evaluated (whereterm.c disableTerm via wherecode.c
+		// codeAllEqualityTerms). Distinctness across bounds is preserved by
+		// the DocDedupIter wrap above (multikey-tagged entries) and by
+		// countPlanRoot's distinct consumers.
+		if params.CountOnly && indexCoversFilter(idx, params.Filter) {
+			return root
+		}
+
+		if needFilter {
+			root = &FilterIter{
+				Source: root,
+				Data: &CursorSource{
+					Tx: params.Tx,
+					Ns: params.DataNs,
+				},
+				Filter: params.Filter,
+				Buf:    params.Buf,
+			}
+		}
+
+		if needSort {
+			root = &SortIter{
+				Source: root,
+				Data: &CursorSource{
+					Tx: params.Tx,
+					Ns: params.DataNs,
+				},
+				Sorter: params.Sorter,
+				Buf:    params.Buf,
+				TopK:   sortTopK(params),
+			}
+		}
+
+		return root
+	}
+
+	// IndexIter consumes range bounds over FULL keys (field values + docId
+	// suffix), so make them escape-exact for a reverse tail field. Keep the
+	// pre-pad bounds for CanonicalKeyDedupIter below: it tests BARE field
+	// values, which the +0x01 Start pad would wrongly exclude. (CoverIter
+	// above does not take padded bounds either — it seeks the raw prefix and
+	// applies HasExactFieldPrefix instead.)
+	dedupBounds := finalizeIndexBounds(idx)
+
+	// Use batched allocation for the common case: IndexIter + FetchIter + FilterIter.
+	// This replaces 5 separate heap allocations with 1.
+	b := &seekBatch{}
+	b.indexCS = CursorSource{Tx: params.Tx, Ns: idx.Info.Ns}
+	b.indexIter = IndexIter{
+		Source:       &b.indexCS,
+		IdxInfo:      idx.Info,
+		Bounds:       idx.Bounds,
+		Reverse:      reverse,
+		PointLookup:  idx.PointLookup,
+		FullKeyBound: idx.fullKeyPointBound(),
+		ScalarProven: idx.ScalarProven,
+	}
+
+	var root Iterator = &b.indexIter
+
+	// Covering index count: when only counting and the index has exact equality
+	// bounds (PointLookup) that cover all filter fields, skip FetchIter and
+	// FilterIter and return the raw IndexIter. Count() short-circuits via
+	// IndexIter.CountEntries.
+	//
+	// Multi-bound safety: IndexIter.CountEntries inspects each entry's
+	// per-entry value byte (see qplanner.IndexEntryFlagMultiKey) and
+	// applies a lazy seen-set only for multi-key (or legacy) entries.
+	// Scalar entries stream-count without dedup overhead. So a multi-bound
+	// $in over a multi-key array index is correctly deduped without a
+	// Fetch/Filter wrap, and over a scalar field stays as fast as a
+	// single-bound count.
+	if params.CountOnly && idx.PointLookup && indexCoversFilter(idx, params.Filter) {
+		return root
+	}
+
+	// Presence count: a bound-less sparse index holds the documents carrying
+	// its fields, so when that is all the filter asks, counting its documents
+	// (IndexIter.CountEntries over the whole index) is the answer.
+	if params.CountOnly && len(idx.Bounds) == 0 && presenceCoversFilter(idx, params.Filter) {
+		return root
+	}
+
+	// Index verification for count queries: instead of fetching documents to
+	// check uncovered filter fields, verify each docId against single-field
+	// indexes for those fields. This avoids expensive document fetches.
+	//
+	// Like the covering fast path above, this skips the residual FilterIter,
+	// so the candidate's bounded fields must be EXACTLY represented by their
+	// bounds: a field carrying more than one predicate can be PointLookup via
+	// the tight channel ({$gte:5,$lte:5,$nin:[5]} collapses to [5,5]) while a
+	// bound-LESS conjunct ($nin, $type, $not) still needs the filter — without
+	// this gate that conjunct silently vanishes and Count over-counts vs Iter.
+	// Mirrors indexCoversFilter condition 2.
+	if params.CountOnly && idx.PointLookup && params.FieldBounds != nil &&
+		boundedFieldsSinglePredicate(idx, params.Filter) {
+		if verifyRoot := buildVerifyChain(params, idx, root); verifyRoot != nil {
+			return verifyRoot
+		}
+	}
+
+	// Compound multikey dedup, BELOW the fetch and every Sort/Limit stage: a
+	// doc with arrays in the indexed fields fans out into several entries, and
+	// raw entries must not consume TopK/offset/limit slots or duplicate
+	// fetches. Single-field indexes get CanonicalKeyDedupIter below instead.
+	// See the DocDedupIter doc comment for the placement constraints.
+	// A resolved scalar proof makes the stage a provable passthrough — skip
+	// it; ScalarProven=false means unknown OR multikey, so the wrap stays.
+	if len(idx.Info.FieldPaths) > 1 && !idx.ScalarProven {
+		root = &DocDedupIter{Source: root}
+	}
+
+	// Fetch documents by docId — share CursorSource between FetchIter and FilterIter
+	b.dataCS = CursorSource{Tx: params.Tx, Ns: params.DataNs}
+	b.fetchIter = FetchIter{
+		Source: root,
+		Data:   &b.dataCS,
+		Buf:    params.Buf,
+	}
+	root = &b.fetchIter
+
+	if needFilter {
+		b.filterIter = FilterIter{
+			Source: root,
+			Data:   &b.dataCS, // FilterIter uses Plan.DocParsed from upstream FetchIter
+			Filter: params.Filter,
+			Buf:    params.Buf,
+		}
+		root = &b.filterIter
+	}
+
+	// Dedup wrap for multi-key safety.
+	//
+	// Single-field indexes use canonical-key dedup (O(1) memory, streaming,
+	// doc-driven — hence above FetchIter) to filter duplicates before the
+	// sort/limit stages. Compound indexes were already deduped by the
+	// DocDedupIter inserted below the fetch (canonical-key selection across
+	// compound tuples is non-trivial, so they dedup by docId
+	// in first-occurrence order instead). Exactly one of the two wraps is
+	// present per chain; either way the stream reaching SortIter/LimitIter
+	// and the consumers is unique-by-doc, and no per-query map is allocated
+	// for fully-scalar streams.
+	if len(idx.Info.FieldPaths) == 1 {
+		root = &CanonicalKeyDedupIter{
+			Source:       root,
+			Bounds:       dedupBounds,
+			FieldPath:    idx.Info.FieldPaths[0],
+			Reverse:      reverse,
+			FieldReverse: len(idx.Info.Reverse) > 0 && idx.Info.Reverse[0],
+			Sparse:       idx.Info.Sparse,
+		}
+	}
+
+	if needSort && !idx.ExactSort {
+		root = &SortIter{
+			Source: root,
+			Data: &CursorSource{
+				Tx: params.Tx,
+				Ns: params.DataNs,
+			},
+			Sorter:          params.Sorter,
+			Buf:             params.Buf,
+			TopK:            sortTopK(params),
+			PartiallySorted: idx.PartialSort,
+		}
+	}
+
+	return root
+}
+
+// buildIndexScanChain constructs the iterator chain for an index scan plan
+// (scan index in sort order, filter, stop at limit — no in-memory sort needed).
+func buildIndexScanChain(params *PlanParams, idx *CBOIndex, needFilter bool) Iterator {
+	// Adjust bounds for the docId key suffix (deferred from buildCBOIndexesInto).
+	// Applies to unique indexes too — see buildIndexSeekChain.
+	if len(idx.Bounds) > 0 {
+		idx.Bounds = AdjustBoundsForNonUnique(idx.Bounds)
+	}
+	// Pre-pad bounds for CanonicalKeyDedupIter (bare field values); padded
+	// bounds for IndexIter (full keys) — see buildIndexSeekChain.
+	dedupBounds := finalizeIndexBounds(idx)
+	reverse := shouldReverse(params.sortFields(), idx)
+
+	var root Iterator = &IndexIter{
+		Source: &CursorSource{
+			Tx: params.Tx,
+			Ns: idx.Info.Ns,
+		},
+		IdxInfo:      idx.Info,
+		Bounds:       idx.Bounds, // may be nil for full index scan
+		Reverse:      reverse,
+		PointLookup:  idx.PointLookup,
+		FullKeyBound: idx.fullKeyPointBound(),
+		ScalarProven: idx.ScalarProven,
+	}
+
+	// Insert IndexFilterIter when compound index fields cover filter conditions.
+	// This filters non-matching entries using the index key tuple before fetching docs.
+	coverFilters := coveringFilterFields(idx, params.FieldBounds)
+	if len(coverFilters) > 0 {
+		root = &IndexFilterIter{
+			Source:  root,
+			Filters: coverFilters,
+		}
+	}
+
+	// Compound multikey dedup — see buildIndexSeekChain. Must sit ABOVE
+	// IndexFilterIter (per-entry cover verdicts differ across a doc's
+	// entries) and below the fetch.
+	if len(idx.Info.FieldPaths) > 1 && !idx.ScalarProven {
+		root = &DocDedupIter{Source: root}
+	}
+
+	// Fetch documents by docId — share CursorSource between FetchIter and FilterIter
+	scanDataSrc := &CursorSource{
+		Tx: params.Tx,
+		Ns: params.DataNs,
+	}
+	root = &FetchIter{
+		Source: root,
+		Data:   scanDataSrc,
+		Buf:    params.Buf,
+	}
+
+	// Covering elision: when the index-side checks (bound prefix +
+	// IndexFilterIter equality fields) fully and exactly represent the
+	// filter, the FilterIter re-evaluation is redundant per accepted entry.
+	// Same principle as the covering count elision in buildIndexSeekChain;
+	// SQLite analog: index-consumed WHERE terms are TERM_CODED and never
+	// re-evaluated.
+	if needFilter && !indexScanCoversFilter(idx, coverFilters, params.Filter) {
+		root = &FilterIter{
+			Source: root,
+			Data:   scanDataSrc,
+			Filter: params.Filter,
+			Buf:    params.Buf,
+		}
+	}
+
+	// Dedup wrap — see buildIndexSeekChain for rationale. Single-field gets
+	// the streaming canonical-key dedup here; compound multikey was already
+	// deduped by the DocDedupIter below the fetch.
+	if len(idx.Info.FieldPaths) == 1 {
+		root = &CanonicalKeyDedupIter{
+			Source:       root,
+			Bounds:       dedupBounds,
+			FieldPath:    idx.Info.FieldPaths[0],
+			Reverse:      reverse,
+			FieldReverse: len(idx.Info.Reverse) > 0 && idx.Info.Reverse[0],
+			Sparse:       idx.Info.Sparse,
+		}
+	}
+
+	// No sort needed — index provides the order
+	return root
+}
+
+// shouldReverse determines if an index scan should go in reverse direction
+// based on the sort spec and the index's declared per-field direction.
+//
+// A forward index scan yields the index's declared per-field directions
+// (reverse-flagged fields are stored bitwise-inverted; see index.go
+// writeValues). So the scan is FORWARD iff the first matched sort field's
+// direction equals the declared direction of the index field it aligns to, and
+// REVERSE iff they are opposite. The first matched sort field is always
+// fields[0] (IndexSortMatch aligns sortFields[si] → idx.FieldNames[matchStart+si],
+// and the matched run is uniform), so reading idx.Reverse[SortMatchStart] is
+// sufficient for the whole run.
+//
+// Note: this is also called for index-SEEK plans where ExactSort==false; there
+// the output is re-sorted by a SortIter, so the scan direction is immaterial and
+// a stale SortMatchStart (0) is harmless. Direction is only load-bearing when
+// ExactSort==true, and then SortMatchStart is set correctly.
+func shouldReverse(fields []query.SortField, idx *CBOIndex) bool {
+	if len(fields) == 0 {
+		return false
+	}
+	idxRev := false
+	if idx != nil {
+		ms := idx.SortMatchStart
+		if ms >= 0 && ms < len(idx.Reverse) {
+			idxRev = idx.Reverse[ms]
+		}
+	}
+	return fields[0].Reverse != idxRev
+}
+
+// setPlanRef walks the iterator chain and sets the Plan reference on FilterIter/FetchIter/FullScanIter nodes.
+// It stops at SortIter because SortIter collects all docs first, making cached values stale.
+func setPlanRef(it Iterator, plan *Plan) {
+	switch v := it.(type) {
+	case *FilterIter:
+		v.Plan = plan
+		setPlanRef(v.Source, plan)
+	case *FetchIter:
+		v.Plan = plan
+		setPlanRef(v.Source, plan)
+	case *FullScanIter:
+		v.Plan = plan
+		// don't recurse — FullScanIter is a leaf
+	case *SortIter:
+		v.Plan = plan
+		setPlanRef(v.Source, plan)
+	case *IndexFilterIter:
+		setPlanRef(v.Source, plan)
+	case *LimitIter:
+		setPlanRef(v.Source, plan)
+	case *CanonicalKeyDedupIter:
+		v.Plan = plan
+		setPlanRef(v.Source, plan)
+	case *DocDedupIter:
+		setPlanRef(v.Source, plan) // no Plan field: dedups by docId alone
+	case *VectorIter:
+		v.Plan = plan
+		// leaf — no upstream source
+	case *FtsIter:
+		v.Plan = plan
+		// leaf — no upstream source
+	case *FtsProbeIter:
+		v.Plan = plan
+		setPlanRef(v.Source, plan)
+	case *ScoreInjectIter:
+		v.Plan = plan
+		setPlanRef(v.Source, plan)
+	case *VectorScoreIter:
+		v.Plan = plan
+		setPlanRef(v.Source, plan)
+	case *VerifyIter:
+		setPlanRef(v.Source, plan)
+	}
+}
+
+// idBoundsPreferred returns true when id bounds are specific enough that
+// direct data-namespace lookups + in-memory sort is cheaper than a full index scan.
+func idBoundsPreferred(idBounds query.Bounds) bool {
+	if len(idBounds) == 0 {
+		return false
+	}
+	return AllBoundsFixed(idBounds)
+}
+
+// AllBoundsFixed returns true if all bounds have Start == End (point lookups).
+// A point needs both sides inclusive: Start == End with an exclusive side is
+// an EMPTY range (a bracket edge inverted onto itself, e.g. {"$gt":null} on a
+// descending index), which the point paths would read as an equality.
+func AllBoundsFixed(bounds query.Bounds) bool {
+	for _, b := range bounds {
+		if len(b.Start) == 0 || !b.StartInclude || !b.EndInclude || !bytes.Equal(b.Start, b.End) {
+			return false
+		}
+	}
+	return true
+}
+
+// indexCoversFilter reports whether the CountOnly fast path — where index
+// bounds alone determine the matching docs and no data fetch (FilterIter) is
+// needed — is SOUND for this filter and index. Two conditions must hold:
+//
+//  1. Every field referenced by the filter is an index field
+//     (filterFieldsCoveredBy). Complex nodes (Or/Not/Nor) where field
+//     extraction isn't reliable are treated as not covered.
+//
+//  2. No covered field carries more than one predicate. And.IndexBounds returns
+//     a SOUND OVER-APPROXIMATION (a superset of the matches) whenever a field
+//     has multiple conjuncts: {a:{$in:[1,2]},$and:[{a:{$gte:5}}]} yields the
+//     $in bounds, and a two-sided range {a:{$gte:2,$lte:3}} yields just
+//     [2,+inf]. Counting those bounds directly would over-count — the FilterIter
+//     the fast path skips is exactly what trims the superset to the real
+//     matches (and for ARRAY fields the bounds MUST over-approximate; see
+//     query/filter.go:And.IndexBounds). So reject multi-predicate fields here
+//     and let the FilterIter path handle them.
+//
+// Zero-allocation: inline field matching, no maps or slices.
+func indexCoversFilter(idx *CBOIndex, filter query.Filter) bool {
+	if filter == nil || len(idx.Bounds) == 0 {
+		return false
+	}
+	// Only fields pinned by the CONTIGUOUS bound prefix are actually constrained
+	// by the index seek. A filter field that is an index field but lies BEYOND
+	// the bound prefix (skip-middle, e.g. {a,c} on index (a,b,c) → BoundFields=1)
+	// is NOT enforced by the bounds; counting entries in the bounded range would
+	// silently ignore it and over-count. So gate coverage on the bounded prefix
+	// only, mirroring buildVerifyChain's FieldNames[:idx.BoundFields].
+	boundedFields := idx.Info.FieldNames
+	if idx.BoundFields < len(boundedFields) {
+		boundedFields = boundedFields[:idx.BoundFields]
+	}
+	// Condition 1: every filter field is within the bounded index prefix.
+	// Returns false on any uncovered field or any complex node (Or/Not/Nor).
+	hasFields := false
+	if ok := filterFieldsCoveredBy(filter, boundedFields, idx.Info.Reverse, &hasFields); !ok || !hasFields {
+		return false
+	}
+	// Condition 2: reject when any covered field carries >1 predicate, because
+	// And.IndexBounds then over-approximates and the fast path skips the
+	// FilterIter that would trim the result.
+	for _, field := range boundedFields {
+		if countFilterFieldPreds(filter, field) > 1 {
+			return false
+		}
+	}
+	return true
+}
+
+// indexScanCoversFilter reports whether an ordered-scan chain's index-side
+// checks fully and exactly represent filter, making the post-fetch FilterIter
+// redundant. Two enforcement channels cover a field: the contiguous bound
+// prefix (enforced by IndexIter's Bounds, exactly like indexCoversFilter) and
+// the IndexFilterIter equality fields (byte-equality on the stored key value;
+// coveringFilterFields only emits a field when its bounds are a single fixed
+// point, i.e. the predicate's exact image). Entry-level equality implies
+// doc-level match under array-element semantics, and per-doc duplicates are
+// handled by the dedup wraps that are present regardless of the FilterIter.
+// The single-predicate condition rejects fields whose combined bounds
+// over-approximate (see indexCoversFilter condition 2).
+func indexScanCoversFilter(idx *CBOIndex, coverFilters []IndexFieldFilter, filter query.Filter) bool {
+	if filter == nil || len(coverFilters) == 0 {
+		return false
+	}
+	var fields []string
+	var reverse []bool
+	if len(idx.Bounds) > 0 {
+		n := min(idx.BoundFields, len(idx.Info.FieldNames))
+		fields = append(fields, idx.Info.FieldNames[:n]...)
+		for i := range n {
+			reverse = append(reverse, fieldReverse(idx.Info.Reverse, i))
+		}
+	}
+	for _, f := range coverFilters {
+		fields = append(fields, idx.Info.FieldNames[f.FieldIdx])
+		reverse = append(reverse, fieldReverse(idx.Info.Reverse, f.FieldIdx))
+	}
+	hasFields := false
+	if ok := filterFieldsCoveredBy(filter, fields, reverse, &hasFields); !ok || !hasFields {
+		return false
+	}
+	for _, field := range fields {
+		if countFilterFieldPreds(filter, field) > 1 {
+			return false
+		}
+	}
+	return true
+}
+
+// boundedFieldsSinglePredicate reports whether every field of idx's contiguous
+// bound prefix carries at most one predicate in filter — the condition under
+// which the bounds exactly represent those fields' constraints and a
+// FilterIter-skipping count path (covering count, verify chain) is sound.
+func boundedFieldsSinglePredicate(idx *CBOIndex, filter query.Filter) bool {
+	boundedFields := idx.Info.FieldNames
+	if idx.BoundFields < len(boundedFields) {
+		boundedFields = boundedFields[:idx.BoundFields]
+	}
+	for _, field := range boundedFields {
+		if countFilterFieldPreds(filter, field) > 1 {
+			return false
+		}
+	}
+	return true
+}
+
+// countFilterFieldPreds returns how many leaf predicates in f constrain the
+// given field path. A field bound by more than one predicate — two same-field
+// conjuncts ({a:{$in:[1,2]},$and:[{a:{$gte:5}}]}) or an inline multi-op
+// ({a:{$in:[1,2],$gte:5}}, which parses to a Key wrapping an And) — is NOT
+// exactly captured by And.IndexBounds' over-approximation, so indexCoversFilter
+// uses this to gate the CountOnly fast path. Zero-allocation.
+func countFilterFieldPreds(f query.Filter, field string) int {
+	switch ft := f.(type) {
+	case query.Key:
+		if !ft.PathIs(field) {
+			// An object-form $elemMatch on a prefix of the field constrains
+			// it through its sub-field, as Key.IndexBounds reads it.
+			if cond, sub, ok := ft.ElemMatchSubField(field); ok {
+				return countFilterFieldPreds(cond, sub)
+			}
+			return 0
+		}
+		// One Key on this field; its inner filter is an And when the field
+		// carries several ops inline (e.g. {$in,$gte}), so count those leaves.
+		return countInnerPreds(ft.Filter)
+	case query.And:
+		n := 0
+		for _, sub := range ft {
+			n += countFilterFieldPreds(sub, field)
+		}
+		return n
+	case *query.And:
+		n := 0
+		for _, sub := range *ft {
+			n += countFilterFieldPreds(sub, field)
+		}
+		return n
+	default:
+		return 0
+	}
+}
+
+// countInnerPreds counts the leaf predicates inside a Key's filter: a bare
+// Comp/In is one; an inline And of ops ({a:{$in,$gte}}) is the sum of its
+// leaves. The inner filter constrains a single field, so it contains no Keys.
+func countInnerPreds(f query.Filter) int {
+	switch ft := f.(type) {
+	case query.And:
+		n := 0
+		for _, sub := range ft {
+			n += countInnerPreds(sub)
+		}
+		return n
+	case *query.And:
+		n := 0
+		for _, sub := range *ft {
+			n += countInnerPreds(sub)
+		}
+		return n
+	default:
+		return 1
+	}
+}
+
+// keyBoundsExact reports whether a Key's index bounds are the exact value
+// image of its predicate on a field stored ascending, or inverted when
+// reverse — the premise of every FilterIter-skipping path. The widening
+// predicates are enumerated by query.IndexBoundsExact; such a Key always
+// keeps its residual filter.
+func keyBoundsExact(k query.Key, reverse bool) bool {
+	return query.IndexBoundsExact(k.Filter, reverse)
+}
+
+// fieldReverse reports whether index field i is reverse-flagged; reverse is
+// the index's per-field flags, which may be shorter than its field list.
+func fieldReverse(reverse []bool, i int) bool {
+	return i >= 0 && i < len(reverse) && reverse[i]
+}
+
+// filterFieldsCoveredBy walks the filter tree and checks that every referenced
+// field name is present in idxFields, with bounds exact for the field's
+// direction (reverse aligns with idxFields). Zero-allocation.
+func filterFieldsCoveredBy(f query.Filter, idxFields []string, reverse []bool, hasFields *bool) bool {
+	switch ft := f.(type) {
+	case query.Key:
+		name := strings.Join(ft.Path, ".")
+		i := slices.Index(idxFields, name)
+		if i < 0 || !keyBoundsExact(ft, fieldReverse(reverse, i)) {
+			return false
+		}
+		*hasFields = true
+		return true
+	case query.And:
+		for _, sub := range ft {
+			if !filterFieldsCoveredBy(sub, idxFields, reverse, hasFields) {
+				return false
+			}
+		}
+		return true
+	case *query.And:
+		// Symmetric with collectUncoveredFilterFields's pointer arm.
+		// query.MustParseCondition produces *query.And for `{"$and":[...]}`
+		// (see query/cond_parse.go:103), so without this case the covering-
+		// count fast path is silently disabled for $and-spelled filters.
+		for _, sub := range *ft {
+			if !filterFieldsCoveredBy(sub, idxFields, reverse, hasFields) {
+				return false
+			}
+		}
+		return true
+	default:
+		return false
+	}
+}
+
+// collectUncoveredFilterFields walks the filter tree and returns field names
+// not present in coveredFields (reverse aligns with it). Returns nil if the
+// filter contains complex nodes (Or, Not, Nor) that can't be reliably
+// field-analyzed, or a covered field whose bounds are not exact.
+func collectUncoveredFilterFields(f query.Filter, coveredFields []string, reverse []bool) []string {
+	switch ft := f.(type) {
+	case query.Key:
+		name := strings.Join(ft.Path, ".")
+		if i := slices.Index(coveredFields, name); i >= 0 {
+			if !keyBoundsExact(ft, fieldReverse(reverse, i)) {
+				return nil
+			}
+			return []string{} // covered
+		}
+		// An uncovered field is verified through its own index, whose
+		// direction is unknown here: a predicate inexact either way
+		// disables the chain.
+		if !keyBoundsExact(ft, true) {
+			return nil
+		}
+		return []string{name}
+	case query.And:
+		var result []string
+		for _, sub := range ft {
+			fields := collectUncoveredFilterFields(sub, coveredFields, reverse)
+			if fields == nil {
+				return nil
+			}
+			result = append(result, fields...)
+		}
+		return result
+	case *query.And:
+		var result []string
+		for _, sub := range *ft {
+			fields := collectUncoveredFilterFields(sub, coveredFields, reverse)
+			if fields == nil {
+				return nil
+			}
+			result = append(result, fields...)
+		}
+		return result
+	default:
+		return nil
+	}
+}
+
+// buildVerifyChain constructs a chain of VerifyIter instances for count queries
+// where the chosen index doesn't cover all filter fields. For each uncovered
+// field with an equality bound, it finds a matching single-field non-unique
+// index and verifies docIds against it instead of fetching full documents.
+// Returns nil if verification is not possible.
+func buildVerifyChain(params *PlanParams, idx *CBOIndex, root Iterator) Iterator {
+	uncovered := collectUncoveredFilterFields(params.Filter, idx.Info.FieldNames[:idx.BoundFields], idx.Info.Reverse)
+	if len(uncovered) == 0 {
+		return nil
+	}
+
+	current := root
+	for _, field := range uncovered {
+		bounds, fixed, found := params.FieldBounds.Lookup(field)
+		if !found || !fixed || len(bounds) != 1 {
+			return nil
+		}
+		// The field's bounds are ONE of its conjuncts (And.IndexBounds, or
+		// the planner's pick among them): verifying that point alone would
+		// drop the other conjuncts from the count.
+		if countFilterFieldPreds(params.Filter, field) > 1 {
+			return nil
+		}
+
+		// Find a non-unique single-field index for this field. A sparse index
+		// holds no entry for a document missing the field, so it can verify
+		// only a predicate that rejects a missing field: probing it for
+		// field == null would report "absent" for the documents that match.
+		var verifyNs *btree.Namespace
+		var verifyReverse bool
+		for i := range params.Indexes {
+			info := params.Indexes[i].Info
+			if info.Unique || len(info.FieldNames) != 1 || info.FieldNames[0] != field {
+				continue
+			}
+			if !info.Sparse || query.GuaranteesPresence(params.Filter, field) {
+				verifyNs = info.Ns
+				verifyReverse = len(info.Reverse) > 0 && info.Reverse[0]
+				break
+			}
+		}
+		if verifyNs == nil {
+			return nil
+		}
+
+		// The verify index stores its field bitwise-inverted when reverse-declared,
+		// so the equality prefix (computed in ascending space) must be inverted to
+		// match the stored key bytes; otherwise VerifyIter never finds the entry.
+		prefix := bounds[0].Start
+		if verifyReverse {
+			prefix = invertBytes(prefix)
+		}
+
+		current = &VerifyIter{
+			Source:   current,
+			Tx:       params.Tx,
+			VerifyNs: verifyNs,
+			Prefix:   prefix,
+		}
+	}
+
+	return current
+}
+
+// isAllFilter returns true if the filter matches everything.
+func isAllFilter(f query.Filter) bool {
+	_, ok := f.(query.All)
+	return ok
+}
+
+// BoundsResult stores IndexBounds results for all unique fields, computed once per query.
+// All bounds live in one slice; FieldBounds entries point into it by index.
+//
+// Two channels per field: the WIDE bounds from IndexBounds (the
+// sound over-approximation every seek may use) and the TIGHT bounds from
+// query.TightIndexBounds (same-field conjuncts intersected — safe for cost
+// estimation always, and for seeks only under a fan-out-free proof). For most
+// filters the channels are identical and the tight storage stays empty.
+type BoundsResult struct {
+	Bounds      []query.Bound // flat slice of all WIDE bounds across all fields
+	TightBounds []query.Bound // flat slice of tight bounds for fields where they differ
+	Fields      []FieldBounds // per-field metadata pointing into Bounds
+	// tightFields carries the tight-channel spans, indexed by
+	// FieldBounds.TightIdx. Kept out of FieldBounds so the common no-tighten
+	// query pays zero struct growth (BoundsResult escapes per query and
+	// fieldsBuf is inline — every FieldBounds byte is multiplied by 8).
+	tightFields []boundsSpan
+	// orderedFields is the ORDERED channel: for a sort field several
+	// conjuncts constrain, the lowest-rated conjunct whose bounds keep the
+	// index order-providing (OrderKeeping) when that is not the wide pick.
+	// The query layer builds a second candidate of the index from it, so the
+	// cost model prices the ordered scan against the narrower seek plus an
+	// in-memory sort. Indexed by FieldBounds.OrderedIdx; the bounds are the
+	// conjunct's own fresh slice (query.ConjunctBounds), kept by header.
+	orderedFields []orderedBounds
+	boundsBuf     [8]query.Bound
+	fieldsBuf     [8]FieldBounds
+}
+
+// FieldBounds holds pre-computed bounds for a single filter field.
+type FieldBounds struct {
+	Field string
+	Start int  // start index into BoundsResult.Bounds
+	Count int  // number of bounds for this field
+	Fixed bool // all bounds are equality (Start == End)
+
+	// TightIdx indexes BoundsResult.tightFields, or -1 when the tight channel
+	// is identical to the wide one for this field (also when the tight
+	// intersection came out empty: emptiness must NOT be treated as a
+	// narrowing by estimation — it is not unsatisfiability under array
+	// semantics; the pk-only unsat decision is made at the query layer).
+	// int8 packs into Fixed's padding, keeping the struct at its pre-tight
+	// size.
+	TightIdx int8
+	// OrderedIdx indexes BoundsResult.orderedFields, or -1 when no other
+	// conjunct keeps the index order (also whenever Build ran without a
+	// probe). Packs into the same padding as TightIdx.
+	OrderedIdx int8
+}
+
+// boundsSpan is a tight-channel span into BoundsResult.TightBounds.
+type boundsSpan struct {
+	Start int
+	Count int
+	Fixed bool
+}
+
+// orderedBounds is one field's ordered-channel conjunct.
+type orderedBounds struct {
+	bounds query.Bounds
+	fixed  bool
+}
+
+// BoundsProbe rates a field's candidate bounds: the index entries a seek over
+// them fetches, from the same statistics the cost model prices the chosen
+// candidate with (EstimateFieldEntries). ok=false means the statistics cannot
+// rate these bounds; BuildWithProbe stops rating the field there and keeps
+// the best conjunct so far.
+type BoundsProbe func(field string, bs query.Bounds) (entries float64, ok bool)
+
+// Build computes bounds for all unique fields across the given indexes,
+// keeping And.IndexBounds' first contributing conjunct per field.
+func (br *BoundsResult) Build(indexInfos []*IndexInfo, filter query.Filter) {
+	br.BuildWithProbe(indexInfos, filter, nil, nil)
+}
+
+// BuildWithProbe is Build with a probe choosing, for a field that several
+// same-field conjuncts constrain ({tags:{$all:[a,b]}}, {a:{$gt:1,$lt:9}}),
+// the conjunct whose bounds the probe rates lowest as the field's WIDE
+// bounds — the one the seek chains, the selectivity estimate and the sort
+// gates then all read through Lookup. Each conjunct on its own is a sound
+// seek range (query.ConjunctBounds), so the choice changes cost only, never
+// rows, and the conjuncts are still never intersected outside the tight
+// channel. SQLite builds one WhereLoop per usable WHERE term on a column and
+// keeps the cheapest (where.c whereLoopAddBtreeIndex); for a fixed index the
+// seek cost is monotone in the entries estimate, so rating the conjuncts
+// once per field picks the same loop without a candidate per conjunct —
+// except where the conjuncts differ in what the estimate cannot see, the
+// index order: ordered (nil when the query has no sort) reports whether a
+// field's bounds keep it, and the lowest-rated conjunct that does is kept
+// beside the pick as the ORDERED channel (LookupOrdered) for a second
+// candidate.
+func (br *BoundsResult) BuildWithProbe(indexInfos []*IndexInfo, filter query.Filter, probe BoundsProbe, ordered func(field string, bs query.Bounds) bool) {
+	br.Bounds = br.boundsBuf[:0]
+	br.TightBounds = nil
+	br.tightFields = nil
+	br.orderedFields = nil
+	br.Fields = br.fieldsBuf[:0]
+	// Single-predicate filters can't tighten; skip the per-field tight walk.
+	mayTighten := query.MayTighten(filter)
+	for _, info := range indexInfos {
+		for _, field := range info.FieldNames {
+			// Check if already computed
+			found := false
+			for j := range br.Fields {
+				if br.Fields[j].Field == field {
+					found = true
+					break
+				}
+			}
+			if found {
+				continue
+			}
+			start := len(br.Bounds)
+			// countFilterFieldPreds is a zero-alloc pre-check: tight bounds
+			// can only differ from wide, and there can only be a conjunct
+			// to choose, when THIS field carries more than one predicate —
+			// MayTighten alone also fires for multi-FIELD conjunctions
+			// ({a:1,b:2}), which would pay an allocating walk per field for
+			// an always-equal result.
+			multi := mayTighten && countFilterFieldPreds(filter, field) > 1
+			var bs, orderedBs query.Bounds
+			if multi && probe != nil {
+				bs, orderedBs = selectConjuncts(filter, field, probe, ordered)
+			} else {
+				bs = filter.IndexBounds(field, nil)
+			}
+			br.Bounds = append(br.Bounds, bs...)
+			count := len(bs)
+			multi = multi && count > 0
+
+			fb := FieldBounds{
+				Field:      field,
+				Start:      start,
+				Count:      count,
+				Fixed:      allBoundsFixedNonEmpty(br.Bounds[start:]),
+				TightIdx:   -1,
+				OrderedIdx: -1,
+			}
+			if orderedBs != nil && len(br.orderedFields) < 127 {
+				fb.OrderedIdx = int8(len(br.orderedFields))
+				br.orderedFields = append(br.orderedFields, orderedBounds{
+					bounds: orderedBs,
+					fixed:  allBoundsFixedNonEmpty(orderedBs),
+				})
+			}
+			if multi && len(br.tightFields) < 127 {
+				tight, tEmpty := query.TightIndexBounds(filter, field)
+				if !tEmpty && !boundsEqual(tight, bs) {
+					fb.TightIdx = int8(len(br.tightFields))
+					br.tightFields = append(br.tightFields, boundsSpan{
+						Start: len(br.TightBounds),
+						Count: len(tight),
+						Fixed: allBoundsFixedNonEmpty(tight),
+					})
+					br.TightBounds = append(br.TightBounds, tight...)
+				}
+			}
+			br.Fields = append(br.Fields, fb)
+		}
+	}
+}
+
+// selectConjuncts returns the bounds of the same-field conjunct probe rates
+// lowest and, when ordered is set and a different conjunct keeps the index
+// order, the lowest-rated of those (nil otherwise). The first conjunct is
+// And.IndexBounds' pick and stays the answer on a tie, when a conjunct
+// cannot be rated (the walk stops there, keeping the best so far) or when
+// nothing rates lower — the plan is unchanged wherever the statistics do not
+// tell the conjuncts apart. The walk computes each conjunct's bounds once,
+// the first of them being the set the wide channel pays for anyway.
+func selectConjuncts(filter query.Filter, field string, probe BoundsProbe, ordered func(string, query.Bounds) bool) (best, bestOrdered query.Bounds) {
+	bestEst, rated := 0.0, false
+	orderedEst, orderedRated := 0.0, false
+	query.ConjunctBounds(filter, field, func(bs query.Bounds) bool {
+		if best == nil {
+			best = bs
+		}
+		est, ok := probe(field, bs)
+		if !ok {
+			return false
+		}
+		if !rated || est < bestEst {
+			best, bestEst, rated = bs, est, true
+		}
+		if ordered != nil && (!orderedRated || est < orderedEst) && ordered(field, bs) {
+			bestOrdered, orderedEst, orderedRated = bs, est, true
+		}
+		return true
+	})
+	if orderedRated && boundsEqual(bestOrdered, best) {
+		bestOrdered = nil
+	}
+	return best, bestOrdered
+}
+
+// OrderKeeping reports whether bs lets a single-field index scan over
+// possibly multikey data provide the field's sort order in the given
+// direction: ascending needs no value cut below (a document surfaces at its
+// global MIN element only if no lower cut can hide it), descending none
+// above. A type-bracket edge is not a value cut — the query layer opens it
+// (widenSortEdges). See sortRunNeedsScalarProof (query.go) for the argument.
+//
+// A bound reaching into the array bracket ({$type:"array"}, an array
+// operand) never keeps the order: it selects whole-array entries, and a
+// document matched through its whole-array entry surfaces there even when
+// its extreme element lies outside the range — opening the sort-side edge
+// cannot bring that element in, so such a bound is a value cut either way.
+func OrderKeeping(bs query.Bounds, reverse bool) bool {
+	for _, b := range bs {
+		if coversArrayBracket(b) {
+			return false
+		}
+		if !reverse && len(b.Start) > 0 && !b.StartIsTypeEdge() ||
+			reverse && len(b.End) > 0 && !b.EndIsTypeEdge() {
+			return false
+		}
+	}
+	return true
+}
+
+// coversArrayBracket reports whether a bound in ascending value space selects
+// whole-array keys: its range reaches the TypeArray tag from below or starts
+// inside the bracket, and ends past the bracket's first key.
+func coversArrayBracket(b query.Bound) bool {
+	tag := byte(anyenc.TypeArray)
+	if len(b.Start) > 0 && b.Start[0] > tag {
+		return false
+	}
+	if len(b.End) == 0 {
+		return true
+	}
+	switch {
+	case b.End[0] > tag:
+		return true
+	case b.End[0] < tag:
+		return false
+	}
+	return len(b.End) > 1 || b.EndInclude
+}
+
+// EstimateFieldEntries rates bs as a single-field chain of info: the index
+// entries a seek over them fetches, priced as Plan B prices a chosen
+// candidate. A unique non-sparse single-field index matches one entry per
+// point (uniqueFullKeyDocs); point bounds sum the level-0 sketch counts;
+// range bounds interpolate their fraction of the live index through cur, a
+// cursor over the index namespace (rangeFraction, as measureRanges does),
+// and apply it to the index's entry count — totalDocs when the sketch cannot
+// say — or take DefaultRangeSelectivity of it without a cursor. bs is in
+// ascending value space; a reverse leading field is transformed to stored
+// space first, the space both the sketch keys and the B-tree live in.
+// ok=false when the statistics cannot rate the bounds: points without a
+// trusted sketch, ranges with neither a sketch nor a cursor.
+func EstimateFieldEntries(cur *btree.Cursor, info *IndexInfo, sk *IndexSketch, totalDocs int, bs query.Bounds) (float64, bool) {
+	if len(bs) == 0 {
+		return 0, false
+	}
+	bs = ComputeSingleFieldBounds(info, bs)
+	sketched := sk != nil && sketchLevelTrusted(sk, 0)
+	if allBoundsFixedNonEmpty(bs) {
+		if info.Unique && !info.Sparse && len(info.FieldNames) == 1 {
+			return float64(len(bs)), true
+		}
+		if !sketched {
+			return 0, false
+		}
+		var total float64
+		for _, b := range bs {
+			total += float64(sk.Estimate(0, b.Start))
+		}
+		return total, true
+	}
+	entries := float64(max(totalDocs, 1))
+	if sketched {
+		if n := float64(sk.EntryCount(0)); n > 0 {
+			entries = n
+		}
+	}
+	if cur != nil {
+		if f := rangeFraction(cur, bs); f > 0 {
+			return f * entries, true
+		}
+	}
+	if !sketched {
+		return 0, false
+	}
+	return DefaultRangeSelectivity * entries, true
+}
+
+// allBoundsFixedNonEmpty reports whether bs is non-empty and every bound is an
+// equality point (Start == End). A field with zero bounds has no equality
+// constraint and must not be reported as "fixed" (see AllFixed's godoc).
+func allBoundsFixedNonEmpty(bs []query.Bound) bool {
+	if len(bs) == 0 {
+		return false
+	}
+	for _, b := range bs {
+		if len(b.Start) == 0 || !b.StartInclude || !b.EndInclude || !bytes.Equal(b.Start, b.End) {
+			return false
+		}
+	}
+	return true
+}
+
+// boundsEqual reports whether two bound sets are identical (count, endpoint
+// bytes, inclusivity) — the "tight ≠ wide" test gating tight-channel work.
+func boundsEqual(a, b query.Bounds) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i].StartInclude != b[i].StartInclude || a[i].EndInclude != b[i].EndInclude ||
+			!bytes.Equal(a[i].Start, b[i].Start) || !bytes.Equal(a[i].End, b[i].End) {
+			return false
+		}
+	}
+	return true
+}
+
+// Lookup returns the WIDE bounds for a field name.
+func (br *BoundsResult) Lookup(field string) (bounds query.Bounds, fixed bool, found bool) {
+	for i := range br.Fields {
+		if br.Fields[i].Field == field {
+			s := br.Fields[i].Start
+			return br.Bounds[s : s+br.Fields[i].Count], br.Fields[i].Fixed, true
+		}
+	}
+	return nil, false, false
+}
+
+// LookupTight returns the TIGHT bounds for a field name, falling back to the
+// wide bounds when the channels are identical. Callers own the soundness
+// argument: estimation may always use these; seeks may not without a
+// fan-out-free proof (see query.TightIndexBounds).
+func (br *BoundsResult) LookupTight(field string) (bounds query.Bounds, fixed bool, found bool) {
+	for i := range br.Fields {
+		if br.Fields[i].Field == field {
+			ti := br.Fields[i].TightIdx
+			if ti < 0 {
+				s := br.Fields[i].Start
+				return br.Bounds[s : s+br.Fields[i].Count], br.Fields[i].Fixed, true
+			}
+			tf := br.tightFields[ti]
+			return br.TightBounds[tf.Start : tf.Start+tf.Count], tf.Fixed, true
+		}
+	}
+	return nil, false, false
+}
+
+// TightDiffers reports whether the tight channel differs from the wide one
+// for any of the given fields.
+func (br *BoundsResult) TightDiffers(fields []string) bool {
+	if len(br.tightFields) == 0 {
+		return false
+	}
+	for _, field := range fields {
+		for i := range br.Fields {
+			if br.Fields[i].Field == field {
+				if br.Fields[i].TightIdx >= 0 {
+					return true
+				}
+				break
+			}
+		}
+	}
+	return false
+}
+
+// LookupOrdered returns the ORDERED channel for a field — the lowest-rated
+// conjunct keeping the index order (see BuildWithProbe) — falling back to the
+// wide bounds when there is none.
+func (br *BoundsResult) LookupOrdered(field string) (bounds query.Bounds, fixed bool, found bool) {
+	for i := range br.Fields {
+		if br.Fields[i].Field == field {
+			oi := br.Fields[i].OrderedIdx
+			if oi < 0 {
+				s := br.Fields[i].Start
+				return br.Bounds[s : s+br.Fields[i].Count], br.Fields[i].Fixed, true
+			}
+			of := br.orderedFields[oi]
+			return of.bounds, of.fixed, true
+		}
+	}
+	return nil, false, false
+}
+
+// OrderedDiffers reports whether the ordered channel differs from the wide
+// one for any of the given fields.
+func (br *BoundsResult) OrderedDiffers(fields []string) bool {
+	if len(br.orderedFields) == 0 {
+		return false
+	}
+	for _, field := range fields {
+		for i := range br.Fields {
+			if br.Fields[i].Field == field {
+				if br.Fields[i].OrderedIdx >= 0 {
+					return true
+				}
+				break
+			}
+		}
+	}
+	return false
+}
+
+// FieldCount returns the number of unique filter fields.
+func (br *BoundsResult) FieldCount() int {
+	return len(br.Fields)
+}
+
+// AllFixed returns true if all fields have equality (fixed point) bounds.
+func (br *BoundsResult) AllFixed() bool {
+	if len(br.Fields) == 0 {
+		return false
+	}
+	for i := range br.Fields {
+		if !br.Fields[i].Fixed {
+			return false
+		}
+	}
+	return true
+}
+
+// invertBytes returns a fresh bitwise-NOT of b (nil for empty input).
+func invertBytes(b []byte) []byte {
+	if len(b) == 0 {
+		return nil
+	}
+	if len(b) == 1 {
+		return invTag[b[0]]
+	}
+	out := make([]byte, len(b))
+	for i, c := range b {
+		out[i] = ^c
+	}
+	return out
+}
+
+// invTag[t] is the one-byte inverted form of tag t and succTag[t] its
+// successor — the two shapes a bracket/type edge takes in stored space. Static
+// so a descending-index plan does not allocate per edge; cap == len, so the
+// pad appends downstream reallocate instead of writing into the table.
+var invTag, succTag = func() (inv, succ [256][]byte) {
+	for i := range inv {
+		inv[i] = []byte{^byte(i)}
+		succ[i] = []byte{byte(i) + 1}
+	}
+	return inv, succ
+}()
+
+// prefixSuccessor is query.PrefixSuccessor with the one-byte case served
+// from succTag (an all-0xFF one-byte prefix has no successor, as there).
+func prefixSuccessor(p []byte) []byte {
+	if len(p) == 1 && p[0] != 0xff {
+		return succTag[p[0]]
+	}
+	return query.PrefixSuccessor(p)
+}
+
+// transformReverseBounds maps per-field bounds from ascending value space into
+// the inverted (stored) byte space used for a reverse-flagged index field.
+// Inversion reverses byte order, so each bound's Start/End are inverted AND
+// swapped, and the inclusivity flags swap with them. An open ascending end
+// (empty End, +inf) becomes an open stored start (empty Start), and vice versa.
+// Because the per-bound Start keys change, the result is re-sorted so
+// IndexIter walks the bounds in cursor order (relevant for $in / $ne, which
+// produce multiple bounds). A FRESH slice is always returned — the input
+// (which aliases BoundsResult) is never mutated, so ascending-space readers
+// such as calculateSelectivity remain correct.
+//
+// The sort key is compareInvertedStart, NOT plain bytes.Compare: anyenc
+// encodings are prefix-free except across the NUL escape (enc(v) is a
+// byte-prefix of enc(v+"\x00…")), and bitwise inversion preserves the prefix
+// relation without reversing it. The v+"\x00…" continuation group lives at
+// inv(enc(v))‖0x00…, BELOW every key of the v group (which continues with a
+// byte >= 0x01) — so the bound with the LONGER inverted Start selects the
+// SMALLER stored keys and must be walked first, the opposite of what a plain
+// byte compare on bare Starts yields. The input arrives merged (ascending
+// SortAndMerge upstream) and inversion preserves disjointness, so no merge
+// pass is needed — and Bounds.SortAndMerge must not run here, since its
+// bytes.Compare ordering is exactly the wrong order for prefix-related
+// Starts.
+func transformReverseBounds(bs query.Bounds) query.Bounds {
+	if len(bs) == 0 {
+		return bs
+	}
+	out := make(query.Bounds, 0, len(bs))
+	for _, b := range bs {
+		nb := query.Bound{
+			Start:        invertBytes(b.End),
+			End:          invertBytes(b.Start),
+			StartInclude: b.EndInclude,
+			EndInclude:   b.StartInclude,
+		}
+		// An inclusive ascending Start whose bytes are an INCOMPLETE value
+		// encoding — a mid-value prefix, as emitted by TypeFilter (bare type
+		// tag) and Regexp (tag + string prefix, no EOS) — does not survive
+		// inversion as an inclusive End: inversion reverses divergent-byte
+		// order but preserves the prefix-extension relation, so every key the
+		// prefix is meant to admit sorts ABOVE inv(prefix). The downstream
+		// inclusive-End pad (AdjustBoundsForNonUnique's 0xFF append) only
+		// rescues continuations that can never be 0xFF — true at tuple
+		// boundaries, where the next byte is a docId/next-field tag or a
+		// 0x00 escape tail, but false mid-value, where the continuation is
+		// inverted payload: a raw 0x00 payload byte (a 1970s ObjectID
+		// timestamp, a float ≤ -~9e307, the EOS of an empty string) inverts
+		// to 0xFF and the key escapes the padded End — silently dropping
+		// rows. Map the prefix to its exact stored-space upper bound instead:
+		// the successor of the inverted prefix, exclusive. Complete-value
+		// Starts keep the plain inverted End: their continuations obey the
+		// tuple-boundary invariant, and the 0xFF pad both admits them and
+		// deliberately excludes ascending 0xFF escape tails.
+		//
+		// The transformed endpoints stay slightly OVER-approximate after the
+		// downstream pads (padReverseBounds widens both the exclusive-Start
+		// 0xFF pad and this exclusive End with 0x01): a handful of
+		// adjacent-value keys can enter the scan and are rejected by the
+		// residual FilterIter. Any future exactness-based residual elision
+		// must therefore treat prefix-derived bounds as INEXACT.
+		startEdge, endEdge := false, false
+		if b.StartInclude && len(b.Start) > 0 && anyenc.ValidateRaw(b.Start) != nil {
+			nb.End = prefixSuccessor(nb.End)
+			nb.EndInclude = false
+			endEdge = len(b.Start) == 1 // a bare tag's successor is exact as-is
+		}
+		// The mirror image for an EXCLUSIVE ascending End that is a bare type
+		// tag — a bracket edge (Comp.IndexBounds: $gt X ends at <next tag>) or
+		// TypeFilter's upper edge. As an exclusive inverted Start the bare
+		// inv(tag) admits every key extending it, i.e. the whole excluded
+		// type; the exclusive-Start 0xFF pad narrows the SCAN back, but the
+		// pre-pad bounds also feed CanonicalKeyDedupIter, which would then
+		// elect an element of that type as a doc's canonical entry and wait
+		// for a key the scan never yields — dropping the doc. The exact
+		// stored-space form is the successor of the inverted tag, inclusive:
+		// every key of the admitted types and nothing else. It is marked as a
+		// type edge: padReverseBounds must not append its key-suffix pad
+		// (a +0x01 would drop keys whose first inverted payload byte is 0x00,
+		// including after tuple concatenation) and compareInvertedStart must
+		// order it bytewise — it is a prefix of every key of the admitted
+		// type, not of an escape-continuation group.
+		if !b.EndInclude && len(b.End) == 1 {
+			nb.Start = prefixSuccessor(nb.Start)
+			nb.StartInclude = true
+			startEdge = true
+		}
+		out = append(out, nb.WithTypeEdges(startEdge, endEdge))
+	}
+	slices.SortStableFunc(out, compareInvertedStart)
+	return out
+}
+
+// compareInvertedStart orders inverted-space bound Starts in stored-key order.
+// An empty Start is -inf. For prefix-related Starts the longer one selects the
+// smaller stored keys (the escape-continuation group sorts below the base
+// value's own entries in inverted space) and therefore comes first; diverging
+// Starts compare bytewise as usual.
+// A type-edge Start (the successor form transformReverseBounds emits) is a
+// prefix of every key of the admitted type and sits at that region's
+// beginning, so it compares bytewise like any other key.
+func compareInvertedStart(ab, bb query.Bound) int {
+	a, b := ab.Start, bb.Start
+	switch {
+	case len(a) == 0 && len(b) == 0:
+		return 0
+	case len(a) == 0:
+		return -1
+	case len(b) == 0:
+		return 1
+	}
+	if len(a) != len(b) && !ab.StartIsTypeEdge() && !bb.StartIsTypeEdge() {
+		if bytes.HasPrefix(b, a) {
+			return 1 // a is the shorter prefix: its group starts above b's
+		}
+		if bytes.HasPrefix(a, b) {
+			return -1
+		}
+	}
+	return bytes.Compare(a, b)
+}
+
+// padReverseBounds makes inverted-space bounds exact in the presence of
+// anyenc escape continuations. The anyenc encoding of value v is a byte
+// prefix of the encoding of strings v+"\x00..." (see anyenc/escape.go); in
+// inverted space those continuation keys read inv(enc(v)) followed by 0x00,
+// while every key whose field value IS v continues with a byte >= 0x01 (a
+// docId or next-field type tag, possibly inverted). Without padding, a
+// closed stored-space Start at inv(enc(v)) wrongly admits the v+"\x00..."
+// group (ascending values > v), and an open End at inv(enc(v)) wrongly
+// rejects it:
+//
+//   - Start inclusive (asc Eq/Lte boundary): pad to inv(enc(v))+0x01 — keeps
+//     the whole v group, drops the 0x00 continuations.
+//   - Start exclusive (asc Lt boundary): pad to inv(enc(v))+0xFF inclusive —
+//     drops the v group AND its 0x00 continuations (both are >= v), keeps
+//     every smaller value (they diverge above inv(enc(v)) earlier).
+//   - End exclusive (asc Gt boundary): pad to inv(enc(v))+0x01, still
+//     exclusive — admits the 0x00 continuations (values > v), drops the
+//     v group.
+//   - End inclusive (asc Gte/Eq boundary): leave as is —
+//     AdjustBoundsForNonUnique appends 0xFF, which already admits both.
+//
+// Only the LAST chained field of an index bound may be padded: earlier
+// (fixed, equality) fields are used as exact byte prefixes that later field
+// bounds are concatenated to.
+
+// finalizeIndexBounds applies the bound-normalization sequence every scanning
+// chain must share — seek and scan plans have to select identical rows for
+// the same query, so this order lives in exactly one place:
+//
+//	pad the reverse tail (escape-exact full keys for IndexIter), then
+//	coalesce overlapping compound tuples (MergeOverlappingBounds; only after
+//	the pad is its plain byte sort stored-key order — a bare inverted Start
+//	is a byte-prefix of its escape-continuation group and would sort wrongly).
+//
+// Returns the padded bounds, which CanonicalKeyDedupIter tests elements
+// against as least keys (enc(elem)‖0x01) — the same key set IndexIter walks,
+// so a canonical election is always an entry the scan emits.
+func finalizeIndexBounds(idx *CBOIndex) (dedupBounds query.Bounds) {
+	idx.Bounds = padBoundsForTail(idx)
+	if idx.BoundFields > 1 {
+		idx.Bounds = MergeOverlappingBounds(idx.Bounds)
+	}
+	return idx.Bounds
+}
+
+// padBoundsForTail pads the bound chain's final field for exact full-key
+// scans: padReverseBounds when that field is reverse-flagged, padForwardBounds
+// otherwise. Call it only for the CHOSEN index, after AdjustBoundsForNonUnique
+// and after PointLookup/sketch estimation (both read the raw bound bytes).
+func padBoundsForTail(idx *CBOIndex) query.Bounds {
+	n := idx.BoundFields
+	if n == 0 || len(idx.Bounds) == 0 {
+		return idx.Bounds
+	}
+	if n <= len(idx.Reverse) && idx.Reverse[n-1] {
+		return padReverseBounds(idx.Bounds)
+	}
+	return padForwardBounds(idx.Bounds)
+}
+
+// padForwardBounds makes an ascending-space EXCLUSIVE Start exact on full
+// keys. Every entry key is enc(v) followed by more bytes (next field or
+// docId), so a bare exclusive Start at enc(v) admits the whole v group:
+// IndexIter's seek lands on enc(v)‖suffix, which is not byte-equal to the
+// bound and is never skipped. That is harmless under a residual FilterIter and
+// WRONG where the residual is elided (indexScanCoversFilter): $gt v and $ne v
+// returned the v rows. Pad to enc(v)‖0xFF inclusive: v's own entries continue
+// with a type tag or docId byte (< 0xFF) and fall below the pad; the escape
+// continuations enc(v)‖0xFF… (ascending values GREATER than v, see
+// anyenc/escape.go) stay admitted; every other greater value diverges from
+// enc(v) earlier. Mirrors padReverseBounds' exclusive-Start rule. Inclusive
+// Starts and Ends are already exact (AdjustBoundsForNonUnique pads the
+// inclusive End).
+func padForwardBounds(bs query.Bounds) query.Bounds {
+	padded := false
+	for i := range bs {
+		if len(bs[i].Start) > 0 && !bs[i].StartInclude {
+			padded = true
+			break
+		}
+	}
+	if !padded {
+		return bs
+	}
+	// Fresh Bound structs: callers keep the unpadded slice for consumers that
+	// test bare field values (CanonicalKeyDedupIter). The append extends or
+	// reallocates, never rewriting the original Start bytes.
+	out := make(query.Bounds, len(bs))
+	for i, b := range bs {
+		if len(b.Start) > 0 && !b.StartInclude {
+			b = b.PadExclusiveStart()
+		}
+		out[i] = b
+	}
+	return out
+}
+
+func padReverseBounds(bs query.Bounds) query.Bounds {
+	// Fresh Bound structs: callers keep the unpadded slice for consumers that
+	// test bare field values (CanonicalKeyDedupIter), so the originals must
+	// not be mutated. The byte appends below leave the original Start/End
+	// slices' contents untouched (they extend or reallocate).
+	out := make(query.Bounds, len(bs))
+	copy(out, bs)
+	bs = out
+	for i := range bs {
+		b := &bs[i]
+		// A type-edge endpoint (transformReverseBounds' successor form) is
+		// exact as it stands: there is no escape continuation to separate
+		// from, and a +0x01 pad would drop keys whose first inverted payload
+		// byte is 0x00 — after tuple concatenation as much as on its own.
+		if len(b.Start) > 0 && !b.StartIsTypeEdge() {
+			if b.StartInclude {
+				b.Start = append(b.Start, 0x01)
+			} else {
+				b.Start = append(b.Start, 0xff)
+				b.StartInclude = true
+			}
+		}
+		if len(b.End) > 0 && !b.EndInclude && !b.EndIsTypeEdge() {
+			b.End = append(b.End, 0x01)
+		}
+	}
+	return bs
+}
+
+// ComputeIndexBounds computes combined tuple bounds for an index
+// using pre-computed per-field WIDE bounds from BoundsResult.
+func ComputeIndexBounds(idx *IndexInfo, br *BoundsResult) (query.Bounds, int) {
+	return computeIndexBounds(idx, br.Lookup, len(idx.FieldNames))
+}
+
+// ComputeIndexBoundsTight is the tight-channel variant, built from
+// BoundsResult.LookupTight. Its result is for cost ESTIMATION only (CBOIndex
+// EstBounds): feeding it to a seek requires the fan-out-free proof documented
+// on query.TightIndexBounds.
+func ComputeIndexBoundsTight(idx *IndexInfo, br *BoundsResult) (query.Bounds, int) {
+	return computeIndexBounds(idx, br.LookupTight, len(idx.FieldNames))
+}
+
+// ComputeSingleFieldBounds is the single-field chain for explicit logical
+// bounds: the stored-space transform when the field is reverse-declared, the
+// bounds as given otherwise. The query layer's sort-edge widening feeds it an
+// opened view of the sort field; the caller owns the soundness argument.
+func ComputeSingleFieldBounds(idx *IndexInfo, bs query.Bounds) query.Bounds {
+	if len(idx.Reverse) > 0 && idx.Reverse[0] {
+		return transformReverseBounds(bs)
+	}
+	return bs
+}
+
+// BoundsLookup resolves a field's bounds in one BoundsResult channel
+// (Lookup, LookupTight, LookupOrdered).
+type BoundsLookup func(field string) (bounds query.Bounds, fixed bool, found bool)
+
+// ComputeIndexBoundsFrom builds the chain over the first maxFields index
+// fields from the given channel; the caller owns the channel's soundness
+// argument.
+func ComputeIndexBoundsFrom(idx *IndexInfo, lookup BoundsLookup, maxFields int) (query.Bounds, int) {
+	return computeIndexBounds(idx, lookup, maxFields)
+}
+
+// compoundScratch holds a compound chain's tuple keys and the bound sets of
+// its first two levels; the chain's result aliases it.
+type compoundScratch struct {
+	arena  [256]byte
+	result [4]query.Bound
+	ext    [4]query.Bound
+}
+
+func computeIndexBounds(idx *IndexInfo, lookup BoundsLookup, maxFields int) (query.Bounds, int) {
+	type fieldBound struct {
+		bounds query.Bounds
+		fixed  bool
+	}
+
+	var chainBuf [4]fieldBound // stack-allocated for typical compound indexes
+	chain := chainBuf[:0]
+	if maxFields > len(idx.FieldNames) {
+		maxFields = len(idx.FieldNames)
+	}
+	for _, field := range idx.FieldNames[:maxFields] {
+		fb, fixed, found := lookup(field)
+		if !found || len(fb) == 0 {
+			break
+		}
+		if len(chain) < len(chainBuf) {
+			chain = append(chain, fieldBound{bounds: fb, fixed: fixed})
+		}
+		if !fixed {
+			break
+		}
+	}
+
+	if len(chain) == 0 {
+		return nil, 0
+	}
+
+	chainLen := len(chain)
+
+	// Reverse-flagged fields are stored bitwise-inverted, so their per-field
+	// bounds (computed in ascending value space by query/filter.go) must be
+	// transformed into the inverted (stored) byte space before being used to
+	// seek or concatenated into a compound tuple bound. transformReverseBounds
+	// returns a FRESH slice, so the aliased BoundsResult (read by selectivity in
+	// ascending space) is never mutated.
+	for i := range chain {
+		if i < len(idx.Reverse) && idx.Reverse[i] {
+			chain[i].bounds = transformReverseBounds(chain[i].bounds)
+		}
+	}
+
+	// Single-field index: return bounds directly (transformed above if reverse,
+	// otherwise the cached ascending bounds — no copy needed).
+	if len(chain) == 1 {
+		return chain[0].bounds, chainLen
+	}
+
+	// Compound index: build combined tuple bounds using an arena to avoid
+	// per-tuple heap allocs. Each sub-slice reserves 1 extra cap byte so
+	// AdjustBoundsForNonUnique can append 0xff in-place. The result aliases
+	// the scratch, so it lives on the heap: one allocation for the whole
+	// two-field chain, a further one per field beyond.
+	scratch := new(compoundScratch)
+	arena := scratch.arena[:0]
+	result := query.Bounds(scratch.result[:0])
+	for _, b := range chain[0].bounds {
+		result = append(result, b)
+	}
+
+	for i := 1; i < len(chain); i++ {
+		if !chain[i-1].fixed {
+			break
+		}
+		var extended query.Bounds
+		if i == 1 {
+			extended = scratch.ext[:0]
+		} else {
+			var extBuf [4]query.Bound
+			extended = extBuf[:0]
+		}
+		for _, prev := range result {
+			for _, cur := range chain[i].bounds {
+				eb := query.Bound{
+					StartInclude: cur.StartInclude,
+					EndInclude:   cur.EndInclude,
+				}
+				if len(cur.Start) > 0 {
+					off := len(arena)
+					arena = append(arena, prev.Start...)
+					arena = append(arena, cur.Start...)
+					n := len(arena) - off
+					arena = append(arena, 0)
+					eb.Start = anyenc.Tuple(arena[off : off+n : off+n+1])
+				} else {
+					off := len(arena)
+					arena = append(arena, prev.Start...)
+					// A bare prev.Start ending in an INVERTED field encoding
+					// admits that value's escape-continuation group, which
+					// lives at inv(enc(v))‖0x00… — ascending values GREATER
+					// than v that this tuple's range must not select. Append
+					// 0x01 to start above the continuations while keeping the
+					// whole v group (every v key continues with a byte >=
+					// 0x01) — the same rule padReverseBounds applies to a
+					// reverse tail and CoverIter applies to its seek prefix.
+					if i-1 < len(idx.Reverse) && idx.Reverse[i-1] && len(prev.Start) > 0 {
+						arena = append(arena, 0x01)
+					}
+					n := len(arena) - off
+					arena = append(arena, 0)
+					eb.Start = anyenc.Tuple(arena[off : off+n : off+n+1])
+					eb.StartInclude = true
+				}
+				if len(cur.End) > 0 {
+					off := len(arena)
+					arena = append(arena, prev.End...)
+					arena = append(arena, cur.End...)
+					n := len(arena) - off
+					arena = append(arena, 0)
+					eb.End = anyenc.Tuple(arena[off : off+n : off+n+1])
+					// The last field's edge marks are the tuple's: the pads and
+					// the inverted-Start order key on them (see padReverseBounds).
+					eb = eb.WithTypeEdges(len(cur.Start) > 0 && cur.StartIsTypeEdge(), cur.EndIsTypeEdge())
+				} else {
+					off := len(arena)
+					arena = append(arena, prev.End...)
+					arena = append(arena, 0xff)
+					n := len(arena) - off
+					arena = append(arena, 0)
+					eb.End = anyenc.Tuple(arena[off : off+n : off+n+1])
+					eb.EndInclude = true
+				}
+				extended = append(extended, eb)
+			}
+		}
+		result = extended
+	}
+
+	return result, chainLen
+}
+
+// HasExactFieldPrefix reports whether the stored index key k begins with the
+// encoded field prefix p as COMPLETE field values. bytes.HasPrefix alone is
+// not enough: the anyenc encoding of value v is a byte prefix of the encoding
+// of v+"\x00..." (escaped NUL, see anyenc/escape.go), and such a key continues
+// with the escape tail — 0xFF after an ascending field, 0x00 after an
+// inverted (descending) one — while every key whose value IS v continues with
+// a docId/next-field type tag (0x01..0x0C or 0xF3..0xFE). lastFieldInverted
+// is the direction of the final field covered by p.
+func HasExactFieldPrefix(k, p []byte, lastFieldInverted bool) bool {
+	if !bytes.HasPrefix(k, p) {
+		return false
+	}
+	if len(k) == len(p) {
+		return true
+	}
+	cont := byte(0xff)
+	if lastFieldInverted {
+		cont = 0x00
+	}
+	return k[len(p)] != cont
+}
+
+// AdjustBoundsForNonUnique adjusts End bounds in-place for non-unique indexes
+// by appending 0xff to capture all docId suffixes.
+func AdjustBoundsForNonUnique(bounds query.Bounds) query.Bounds {
+	return bounds.PadInclusiveEnds()
+}
+
+// boundsOverlap reports whether b intersects a in key space, given that a
+// sorts at or before b by Start. An empty End is +inf; an equal boundary key
+// is shared only when both sides include it.
+func boundsOverlap(a, b *query.Bound) bool {
+	if len(a.End) == 0 {
+		return true
+	}
+	switch c := bytes.Compare(b.Start, a.End); {
+	case c < 0:
+		return true
+	case c == 0:
+		return a.EndInclude && b.StartInclude
+	default:
+		return false
+	}
+}
+
+// MergeOverlappingBounds sorts key-space bounds ascending by Start and
+// coalesces every overlapping pair into its hull. IndexIter walks the bound
+// list sequentially and requires it ordered and pairwise disjoint — bounds
+// that are disjoint per FIELD can still overlap after compound-tuple
+// concatenation, because anyenc string encodings are not prefix-free across
+// the NUL escape (enc(v) is a byte-prefix of enc(v+"\x00…")): the 0xff pad
+// after a shorter tuple then covers keys the next tuple's range also selects,
+// and a shared entry is emitted twice (duplicate rows, double-applied
+// modifiers, ErrDocNotFound on delete). Coalescing only ever WIDENS a bound —
+// the residual filter rejects the extra keys; it can never drop one.
+//
+// Callers gate this on compound chains (BoundFields > 1): single-field bound
+// lists alias a shared window into BoundsResult.Bounds and must not be
+// reordered or compacted in place; they are also already disjoint (one bound
+// per family member, no concatenation, wrapped in CanonicalKeyDedupIter).
+//
+// Deliberately NOT query.Bounds.SortAndMerge: that operates on ascending
+// VALUE-space bounds and differs at shared boundaries (it keeps the first
+// bound's EndInclude on equal Ends instead of OR-ing, and merges
+// touching-adjacent bounds — which here would widen a half-open pair into
+// covering a key neither side selects). This one runs on padded KEY-space
+// tuples and coalesces only genuine overlaps.
+func MergeOverlappingBounds(bounds query.Bounds) query.Bounds {
+	if len(bounds) < 2 {
+		return bounds
+	}
+	slices.SortStableFunc(bounds, func(a, b query.Bound) int {
+		return bytes.Compare(a.Start, b.Start)
+	})
+	out := bounds[:1]
+	for i := 1; i < len(bounds); i++ {
+		cur := &out[len(out)-1]
+		next := &bounds[i]
+		if !boundsOverlap(cur, next) {
+			out = append(out, *next)
+			continue
+		}
+		// Hull: Start stays cur's (sorted first; on equal Starts the include
+		// flags are OR-ed), End becomes the larger of the two.
+		if bytes.Equal(cur.Start, next.Start) {
+			cur.StartInclude = cur.StartInclude || next.StartInclude
+		}
+		switch {
+		case len(cur.End) == 0:
+			// already +inf
+		case len(next.End) == 0:
+			cur.End, cur.EndInclude = nil, false
+		default:
+			if c := bytes.Compare(next.End, cur.End); c > 0 {
+				cur.End, cur.EndInclude = next.End, next.EndInclude
+				*cur = cur.WithTypeEdges(cur.StartIsTypeEdge(), next.EndIsTypeEdge())
+			} else if c == 0 {
+				cur.EndInclude = cur.EndInclude || next.EndInclude
+			}
+		}
+	}
+	return out
+}
+
+// IndexSortMatch checks if an index covers the sort fields.
+// equalityPrefix is the number of leading index fields pinned by equality filters;
+// these can be skipped when matching sort fields since they're constant within a range.
+//
+// matchStart is the index-field position where the matched sort run begins
+// (0 for a prefix match, or equalityPrefix when the equality-pinned start wins).
+// shouldReverse uses it to read the declared direction of the first matched
+// field (idx.Reverse[matchStart]) and pick the scan direction. It defaults to 0,
+// which is correct when no equality prefix shifts the match.
+func IndexSortMatch(idx *IndexInfo, sortFields []query.SortField, equalityPrefix int) (exactSort, partialSort bool, matchStart int) {
+	if len(sortFields) == 0 || len(idx.FieldNames) == 0 {
+		return false, false, 0
+	}
+	matchAt := func(start int) int {
+		if start < 0 || start >= len(idx.FieldNames) {
+			return 0
+		}
+		match := 0
+		modeSet := false
+		sameMode := false // true: idx dir == sort dir, false: idx dir != sort dir
+		for si, sf := range sortFields {
+			ii := start + si
+			if ii >= len(idx.FieldNames) {
+				break
+			}
+			if idx.FieldNames[ii] != sf.Field {
+				break
+			}
+			// Reverse-flagged fields are stored bitwise-inverted (index.go
+			// writeValues), so a forward index scan yields the index's declared
+			// per-field directions. A sort field is "in the same direction" as a
+			// forward scan iff the index's declared direction equals the sort's
+			// direction. The whole matched run must be uniform under this
+			// relation: an all-same run is served by a forward scan, an
+			// all-opposite run by a reverse scan, and a run that is mixed
+			// relative to the declared directions (e.g. Sort(a,b) on an (a,-b)
+			// index) breaks here and falls back to an in-memory sort.
+			idxRev := false
+			if ii < len(idx.Reverse) {
+				idxRev = idx.Reverse[ii]
+			}
+			curSame := idxRev == sf.Reverse
+			if !modeSet {
+				sameMode = curSame
+				modeSet = true
+			} else if curSame != sameMode {
+				break
+			}
+			match++
+		}
+		return match
+	}
+
+	bestMatch := matchAt(0)
+	bestStart := 0
+	if equalityPrefix > 0 && equalityPrefix < len(idx.FieldNames) {
+		if m := matchAt(equalityPrefix); m > bestMatch {
+			bestMatch = m
+			bestStart = equalityPrefix
+		}
+	}
+
+	if bestMatch == 0 {
+		return false, false, 0
+	}
+	if bestMatch == len(sortFields) {
+		return true, false, bestStart
+	}
+	return false, true, bestStart
+}
+
+// coveringFilterFields identifies non-bound index fields that have equality
+// filter conditions, allowing IndexFilterIter to check them from the key tuple.
+func coveringFilterFields(idx *CBOIndex, fieldBounds *BoundsResult) []IndexFieldFilter {
+	if fieldBounds == nil || len(idx.Info.FieldNames) <= idx.BoundFields {
+		return nil
+	}
+
+	var filters []IndexFieldFilter
+	end := len(idx.Info.FieldNames)
+	if idx.UsableFields > 0 && idx.UsableFields < end {
+		end = idx.UsableFields
+	}
+	for fi := idx.BoundFields; fi < end; fi++ {
+		fieldName := idx.Info.FieldNames[fi]
+		bounds, fixed, found := fieldBounds.Lookup(fieldName)
+		if !found || !fixed || len(bounds) != 1 {
+			continue
+		}
+
+		// Reverse-flagged fields are stored bitwise-inverted (index.go
+		// writeValues), so IndexFilterIter compares key.FieldBytes(fi) (the
+		// inverted stored bytes) against MatchValue. The equality value must
+		// therefore be inverted to match. This is a pure equality check
+		// (Start == End), so no Start/End swap is needed — only invert.
+		matchValue := bounds[0].Start
+		if fi < len(idx.Info.Reverse) && idx.Info.Reverse[fi] {
+			inv := make([]byte, len(matchValue))
+			for j, bb := range matchValue {
+				inv[j] = ^bb
+			}
+			matchValue = inv
+		}
+
+		filters = append(filters, IndexFieldFilter{
+			FieldIdx:   fi,
+			MatchValue: matchValue,
+		})
+	}
+
+	return filters
+}
+
+// coveringFilterSelectivity returns the combined selectivity of the fields
+// that will be checked by IndexFilterIter. Used to adjust CBO cost: only
+// entries passing the index-level filter need a document fetch.
+func coveringFilterSelectivity(filters []IndexFieldFilter, idx *CBOIndex, fieldSel []fieldSelEntry) float64 {
+	if len(filters) == 0 {
+		return 1.0
+	}
+	sel := 1.0
+	for _, f := range filters {
+		fieldName := idx.Info.FieldNames[f.FieldIdx]
+		found := false
+		for j := range fieldSel {
+			if fieldSel[j].field == fieldName {
+				sel *= fieldSel[j].sel
+				found = true
+				break
+			}
+		}
+		if !found {
+			sel *= DefaultRangeSelectivity
+		}
+	}
+	return sel
+}

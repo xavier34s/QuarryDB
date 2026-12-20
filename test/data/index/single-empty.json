@@ -9,3 +9,8 @@
     },
     {
       "name": "empty collection sort",
+      "sort": ["a"],
+      "expectedIds": []
+    }
+  ]
+}
