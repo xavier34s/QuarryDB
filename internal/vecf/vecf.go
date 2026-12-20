@@ -53,3 +53,63 @@ func QuantizeInt8(dst []byte, v []float32) (_ []byte, scale float32) {
 		return appendBias(dst, len(v)), 0
 	}
 	inv := 127 / maxAbs
+	for _, x := range v {
+		qi := int32(math.Round(float64(x * inv)))
+		if qi > 127 {
+			qi = 127
+		} else if qi < -127 {
+			qi = -127
+		}
+		dst = append(dst, byte(qi)^0x80) // offset-binary via sign-bit flip
+	}
+	return dst, maxAbs / 127
+}
+
+// QuantizeInt8Norm: see QuantizeInt8. A zero vector yields sumSq 0.
+func QuantizeInt8Norm(dst []byte, v []float32) (_ []byte, scale, sumSq float32) {
+	maxAbs := maxAbsF32(v)
+	if maxAbs == 0 {
+		return appendBias(dst, len(v)), 0, 0
+	}
+	inv := 127 / maxAbs
+	for _, x := range v {
+		qi := int32(math.Round(float64(x * inv)))
+		if qi > 127 {
+			qi = 127
+		} else if qi < -127 {
+			qi = -127
+		}
+		dst = append(dst, byte(qi)^0x80) // offset-binary via sign-bit flip
+		sumSq += float32(qi) * float32(qi)
+	}
+	return dst, maxAbs / 127, sumSq
+}
+
+func maxAbsF32(v []float32) float32 {
+	var maxAbs float32
+	for _, x := range v {
+		if x < 0 {
+			x = -x
+		}
+		if x > maxAbs {
+			maxAbs = x
+		}
+	}
+	return maxAbs
+}
+
+// appendBias appends n bias bytes (component 0) for the zero vector.
+func appendBias(dst []byte, n int) []byte {
+	for range n {
+		dst = append(dst, 0x80)
+	}
+	return dst
+}
+
+// DequantizeInt8 dequantizes offset-binary component bytes into dst
+// (len(dst) components; comps must be at least as long).
+func DequantizeInt8(dst []float32, comps []byte, scale float32) {
+	for i := range dst {
+		dst[i] = (float32(comps[i]) - Int8Bias) * scale
+	}
+}

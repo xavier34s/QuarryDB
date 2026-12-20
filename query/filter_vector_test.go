@@ -71,3 +71,81 @@ func TestComp_VectorIsNotOrdered(t *testing.T) {
 		})
 	}
 }
+
+// The parser cannot see hand-built filters, so the eval-time guard is the
+// backstop. NewCompValue leaves notArray=false, which routes an array probe
+// through Comp.Ok's whole-array shortcut — a second path into the same bug.
+func TestComp_VectorIsNotOrdered_HandBuilt(t *testing.T) {
+	a := &anyenc.Arena{}
+	vec := a.NewVectorF32([]float32{1, 2, 3})
+	doc := anyenc.MustParseJson(`{"n":5,"s":"abc","tags":[1,2],"v":{"$vector":[1,2,3]}}`)
+	buf := &syncpool.DocBuffer{Parser: &anyenc.Parser{}}
+
+	for _, op := range []CompOp{CompOpGt, CompOpGte, CompOpLt, CompOpLte} {
+		cmp := NewCompValue(op, vec)
+		for _, path := range []string{"n", "s", "tags", "v", "nosuchfield"} {
+			k := Key{Path: []string{path}, Filter: cmp}
+			assert.False(t, k.Ok(doc, buf), "op=%d path=%s: ordering against a vector operand must be false", op, path)
+			// the raw fast path must reach the same verdict
+			if ok, handled := k.OkRaw(doc.MarshalTo(nil), buf); handled {
+				assert.False(t, ok, "op=%d path=%s: raw fast path must agree", op, path)
+			}
+		}
+	}
+}
+
+// An ordering op whose operand is a $vector literal is rejected at parse time:
+// it is decidable syntactically, and killing it at the door also prevents its
+// reflection through $not (where a false inner predicate becomes match-all).
+func TestParse_VectorOperandNotOrderable(t *testing.T) {
+	for _, cond := range []string{
+		`{"n":{"$lt":{"$vector":[0]}}}`,
+		`{"n":{"$lte":{"$vector":[0]}}}`,
+		`{"n":{"$gt":{"$vector":[0]}}}`,
+		`{"n":{"$gte":{"$vector":[0]}}}`,
+		`{"n":{"$not":{"$lt":{"$vector":[0]}}}}`,
+	} {
+		_, err := ParseCondition(cond)
+		assert.ErrorIs(t, err, ErrVectorNotOrderable, "cond=%s", cond)
+	}
+
+	// $eq / $ne against a vector stay legal — they are byte equality.
+	for _, cond := range []string{
+		`{"v":{"$eq":{"$vector":[1,2]}}}`,
+		`{"v":{"$ne":{"$vector":[1,2]}}}`,
+	} {
+		_, err := ParseCondition(cond)
+		assert.NoError(t, err, "cond=%s", cond)
+	}
+}
+
+// Rule V removes the (accidental) way to select vector-valued documents, so
+// $type gives the correct one.
+func TestType_VectorF32(t *testing.T) {
+	vecDoc := anyenc.MustParseJson(`{"v":{"$vector":[1,2,3]}}`)
+	numDoc := anyenc.MustParseJson(`{"v":1}`)
+	arrDoc := anyenc.MustParseJson(`{"v":[1,2,3]}`)
+	buf := &syncpool.DocBuffer{}
+
+	for _, cond := range []string{`{"v":{"$type":"vectorF32"}}`, `{"v":{"$type":10}}`} {
+		f, err := ParseCondition(cond)
+		require.NoError(t, err, cond)
+		assert.True(t, f.Ok(vecDoc, buf), cond)
+		assert.False(t, f.Ok(numDoc, buf), cond)
+		assert.False(t, f.Ok(arrDoc, buf), cond)
+	}
+}
+
+// A vector is not a range: TypeFilter must contribute NO index bounds for it.
+// The generic [tag, tag+1) bound is unsound on a reverse index — reverse keys are
+// bitwise-inverted, so ^Type(10) = 0xF5 is (by anyenc's own invariant) an unknown
+// type, and the transformed bound lands strictly below every real entry, silently
+// dropping every row with err=nil.
+func TestTypeFilter_VectorContributesNoBounds(t *testing.T) {
+	vec := TypeFilter{Type: anyenc.TypeVectorF32}
+	assert.Nil(t, vec.IndexBounds("v", nil))
+
+	// every other type still contributes its tag range
+	num := TypeFilter{Type: anyenc.TypeNumber}
+	assert.Len(t, num.IndexBounds("v", nil), 1)
+}
