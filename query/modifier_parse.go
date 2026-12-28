@@ -47,6 +47,23 @@ func MustParseModifier(modifier any) Modifier {
 	return res
 }
 
+// parseModifierPath validates a modifier field path and splits it on dots.
+// Empty paths and empty segments are rejected before any walk reaches them:
+// strings.Split("", ".") yields one empty segment, which would otherwise be a
+// valid-looking lookup for a field with an empty name.
+func parseModifierPath(op string, raw string) ([]string, error) {
+	if raw == "" {
+		return nil, &ParseError{Op: op, Reason: "field path must not be empty"}
+	}
+	parts := strings.Split(raw, ".")
+	for _, part := range parts {
+		if part == "" {
+			return nil, &ParseError{Op: op, Reason: "field path " + raw + " contains an empty segment"}
+		}
+	}
+	return parts, nil
+}
+
 // ParseModifier parses an update modifier document. Rejections are reported
 // as *ParseError with Source "modifier"; see ParseError.
 func ParseModifier(modifier any) (Modifier, error) {
@@ -128,37 +145,46 @@ func parseMod(op string, v *anyenc.Value, create func(key []byte, val *anyenc.Va
 }
 
 func newSetModifier(key []byte, v *anyenc.Value) (Modifier, error) {
-	return modifierSet{
-		fieldPath: strings.Split(string(key), "."),
-		val:       v,
-	}, nil
+	path, err := parseModifierPath("$set", string(key))
+	if err != nil {
+		return nil, err
+	}
+	return modifierSet{fieldPath: path, val: v}, nil
 }
 
 func newUnsetModifier(key []byte, _ *anyenc.Value) (Modifier, error) {
-	return modifierUnset{
-		fieldPath: strings.Split(string(key), "."),
-	}, nil
+	path, err := parseModifierPath("$unset", string(key))
+	if err != nil {
+		return nil, err
+	}
+	return modifierUnset{fieldPath: path}, nil
 }
 
 func newIncModifier(key []byte, v *anyenc.Value) (Modifier, error) {
 	if v.Type() != anyenc.TypeNumber {
 		return nil, &ParseError{Op: "$inc", Reason: "$inc requires a numeric value, got " + v.String()}
 	}
-	return modifierInc{
-		fieldPath: strings.Split(string(key), "."),
-		val:       v.GetFloat64(),
-	}, nil
+	path, err := parseModifierPath("$inc", string(key))
+	if err != nil {
+		return nil, err
+	}
+	return modifierInc{fieldPath: path, val: v.GetFloat64()}, nil
 }
 
 func newRenameModifier(key []byte, v *anyenc.Value) (Modifier, error) {
+	path, err := parseModifierPath("$rename", string(key))
+	if err != nil {
+		return nil, err
+	}
 	stringBytes, err := v.StringBytes()
 	if err != nil {
 		return nil, &ParseError{Op: "$rename", Reason: "$rename requires a string target field path, got " + v.String(), Err: err}
 	}
-	return modifierRename{
-		fieldPath: strings.Split(string(key), "."),
-		val:       strings.Split(string(stringBytes), "."),
-	}, nil
+	target, err := parseModifierPath("$rename", string(stringBytes))
+	if err != nil {
+		return nil, err
+	}
+	return modifierRename{fieldPath: path, val: target}, nil
 }
 
 func newPopModifier(key []byte, v *anyenc.Value) (Modifier, error) {
@@ -166,24 +192,27 @@ func newPopModifier(key []byte, v *anyenc.Value) (Modifier, error) {
 	if err != nil || (value != 1 && value != -1) {
 		return nil, &ParseError{Op: "$pop", Reason: "$pop must be 1 (last) or -1 (first), got " + v.String(), Err: err}
 	}
-	return modifierPop{
-		fieldPath: strings.Split(string(key), "."),
-		val:       value,
-	}, nil
+	path, err := parseModifierPath("$pop", string(key))
+	if err != nil {
+		return nil, err
+	}
+	return modifierPop{fieldPath: path, val: value}, nil
 }
 
 func newPushModifier(key []byte, v *anyenc.Value) (Modifier, error) {
-	return modifierPush{
-		fieldPath: strings.Split(string(key), "."),
-		val:       v,
-	}, nil
+	path, err := parseModifierPath("$push", string(key))
+	if err != nil {
+		return nil, err
+	}
+	return modifierPush{fieldPath: path, val: v}, nil
 }
 
 func newPullModifier(key []byte, v *anyenc.Value) (Modifier, error) {
-	var err error
-	pull := modifierPull{
-		fieldPath: strings.Split(string(key), "."),
+	path, err := parseModifierPath("$pull", string(key))
+	if err != nil {
+		return nil, err
 	}
+	pull := modifierPull{fieldPath: path}
 	if v.Type() == anyenc.TypeObject {
 		// An object operand is a condition, as in Mongo; a malformed one is a
 		// rejection, NOT a literal-equality fallback — a swallowed error here
@@ -202,15 +231,17 @@ func newPullAllModifier(key []byte, v *anyenc.Value) (Modifier, error) {
 	if err != nil {
 		return nil, &ParseError{Op: "$pullAll", Reason: "$pullAll must be an array, got " + v.String(), Err: err}
 	}
-	return modifierPullAll{
-		fieldPath:     strings.Split(string(key), "."),
-		removedValues: removedValues,
-	}, nil
+	path, err := parseModifierPath("$pullAll", string(key))
+	if err != nil {
+		return nil, err
+	}
+	return modifierPullAll{fieldPath: path, removedValues: removedValues}, nil
 }
 
 func newAddToSetModifier(key []byte, v *anyenc.Value) (Modifier, error) {
-	return modifierAddToSet{
-		fieldPath: strings.Split(string(key), "."),
-		val:       v,
-	}, nil
+	path, err := parseModifierPath("$addToSet", string(key))
+	if err != nil {
+		return nil, err
+	}
+	return modifierAddToSet{fieldPath: path, val: v}, nil
 }
