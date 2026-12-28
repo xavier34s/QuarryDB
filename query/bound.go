@@ -401,6 +401,89 @@ func (bs Bounds) ContainsSorted(val []byte) bool {
 // returning. Result endpoints alias the input bounds' Start/End bytes and are
 // never mutated, preserving the cap==len sharing contract
 // (docs/query-filter-contract.md).
+// Subtract removes every value covered by other from bs and returns the
+// remaining union of ranges in canonical form. It is the range-difference
+// counterpart to Intersect: callers composing exclusions such as $nin or
+// removing a point from an inclusive range get the residual ranges without
+// hand-splitting endpoints. A zero-length result means bs was fully covered
+// by other (unlike an unconstrained empty input, which is preserved as empty).
+func (bs Bounds) Subtract(other Bounds) Bounds {
+	if len(bs) == 0 {
+		return Bounds{}
+	}
+	if len(other) == 0 {
+		return append(Bounds(nil), bs...)
+	}
+	remaining := append(Bounds(nil), bs...)
+	for _, cut := range other {
+		next := make(Bounds, 0, len(remaining))
+		for _, b := range remaining {
+			next = append(next, subtractPair(b, cut)...)
+		}
+		remaining = next
+		if len(remaining) == 0 {
+			break
+		}
+	}
+	if len(remaining) <= 1 {
+		return remaining
+	}
+	return remaining.SortAndMerge()
+}
+
+// subtractPair returns a minus b as zero, one, or two residual bounds.
+func subtractPair(a, b Bound) Bounds {
+	if !isOverlap(a, b) || !isOverlap(b, a) {
+		return Bounds{a}
+	}
+	var out Bounds
+	// Values in a lying below b.Start belong to the left residual. If b
+	// excludes its own start, that endpoint itself survives the subtraction.
+	if len(b.Start) > 0 {
+		left := Bound{
+			Start:        a.Start,
+			End:          b.Start,
+			StartInclude: a.StartInclude,
+			EndInclude:   !b.StartInclude,
+			prefix:       a.prefix,
+			startEdge:    a.startEdge,
+			endEdge:      b.startEdge,
+		}
+		if boundNonEmpty(left) {
+			out = append(out, left)
+		}
+	}
+	// Values in a lying above b.End belong to the right residual. If b
+	// excludes its own end, that endpoint itself survives the subtraction.
+	if len(b.End) > 0 {
+		right := Bound{
+			Start:        b.End,
+			End:          a.End,
+			StartInclude: !b.EndInclude,
+			EndInclude:   a.EndInclude,
+			prefix:       a.prefix,
+			startEdge:    b.endEdge,
+			endEdge:      a.endEdge,
+		}
+		if boundNonEmpty(right) {
+			out = append(out, right)
+		}
+	}
+	return out
+}
+
+func boundNonEmpty(b Bound) bool {
+	if len(b.Start) > 0 && len(b.End) > 0 {
+		switch bytes.Compare(b.Start, b.End) {
+		case 1:
+			return false
+		case 0:
+			return b.StartInclude && b.EndInclude
+		}
+	}
+	return true
+}
+
 func (bs Bounds) Intersect(other Bounds) Bounds {
 	if len(bs) == 0 || len(other) == 0 {
 		return Bounds{}

@@ -485,3 +485,65 @@ func TestSortAndMerge_TiedKeysKeepInclusion(t *testing.T) {
 	assert.True(t, bs[0].StartInclude)
 	assert.True(t, bs.Contains(zero))
 }
+
+
+func TestBounds_Subtract(t *testing.T) {
+	k := func(v int) anyenc.Tuple { return newBoundKey(v) }
+	closed := func(lo, hi int) Bound {
+		return Bound{Start: k(lo), End: k(hi), StartInclude: true, EndInclude: true}
+	}
+	cases := []struct {
+		name  string
+		a, b  Bounds
+		check func(t *testing.T, got Bounds)
+	}{
+		{
+			name: "middle removal splits range",
+			a:    Bounds{closed(1, 5)},
+			b:    Bounds{closed(2, 4)},
+			check: func(t *testing.T, got Bounds) {
+				require.Len(t, got, 2)
+				assert.Equal(t, "['1','2')", got[0].String())
+				assert.Equal(t, "('4','5']", got[1].String())
+			},
+		},
+		{
+			name: "open end removes tail",
+			a:    Bounds{closed(1, 5)},
+			b:    Bounds{{End: k(2), EndInclude: true}},
+			check: func(t *testing.T, got Bounds) {
+				require.Len(t, got, 1)
+				assert.Equal(t, "('2','5']", got[0].String())
+			},
+		},
+		{
+			name: "disjoint leaves receiver untouched",
+			a:    Bounds{closed(1, 2)},
+			b:    Bounds{closed(4, 5)},
+			check: func(t *testing.T, got Bounds) {
+				require.Len(t, got, 1)
+				assert.Equal(t, "['1','2']", got[0].String())
+			},
+		},
+		{
+			name: "full cover yields empty",
+			a:    Bounds{closed(2, 3)},
+			b:    Bounds{{Start: k(1), End: k(4), StartInclude: true, EndInclude: true}},
+			check: func(t *testing.T, got Bounds) { assert.Empty(t, got) },
+		},
+		{
+			name: "empty other preserves ranges",
+			a:    Bounds{closed(1, 2)},
+			b:    Bounds{},
+			check: func(t *testing.T, got Bounds) {
+				require.Len(t, got, 1)
+				assert.Equal(t, "['1','2']", got[0].String())
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.check(t, tc.a.Subtract(tc.b))
+		})
+	}
+}
