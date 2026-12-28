@@ -547,3 +547,14 @@ func TestBounds_Subtract(t *testing.T) {
 		})
 	}
 }
+
+
+func TestBounds_SubtractAtInclusivePoint(t *testing.T) {
+	k := func(v int) anyenc.Tuple { return newBoundKey(v) }
+	a := Bounds{Bound{Start: k(1), End: k(5), StartInclude: true, EndInclude: true}}
+	b := Bounds{Bound{Start: k(3), End: k(3), StartInclude: true, EndInclude: true}}
+	got := a.Subtract(b)
+	require.Len(t, got, 2)
+	assert.Equal(t, "['1','3')", got[0].String())
+	assert.Equal(t, "('3','5']", got[1].String())
+}
