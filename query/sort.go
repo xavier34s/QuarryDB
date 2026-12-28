@@ -45,19 +45,22 @@ func parseSortString(ss string) (Sort, error) {
 	if t := strings.TrimLeft(ss, " \t\n\r"); strings.HasPrefix(t, "{") {
 		return parseSortJSON(t)
 	}
-	res := &SortField{}
-	if strings.HasPrefix(ss, "-") {
-		res.Field = ss[1:]
-		res.Reverse = true
-		res.Path = strings.Split(ss[1:], ".")
-	} else {
-		res.Field = ss
-		res.Path = strings.Split(ss, ".")
+	field := ss
+	reverse := false
+	if strings.HasPrefix(field, "-") {
+		field = field[1:]
+		reverse = true
 	}
-	if len(res.Path) == 0 {
+	if strings.TrimSpace(field) == "" {
 		return nil, fmt.Errorf("empty sort condition")
 	}
-	return res, nil
+	path := strings.Split(field, ".")
+	for _, segment := range path {
+		if segment == "" {
+			return nil, fmt.Errorf("sort field path %q contains an empty segment", field)
+		}
+	}
+	return &SortField{Field: field, Path: path, Reverse: reverse}, nil
 }
 
 // parseSortJSON parses an object-form sort. Currently only the relevance
