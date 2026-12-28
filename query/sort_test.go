@@ -2,6 +2,7 @@ package query
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -122,4 +123,20 @@ func TestSortField_PathThroughArrays(t *testing.T) {
 	assert.Equal(t, `[1,2]`, key("a.0", `{"a":[[1,2],[0]]}`, false))       // positional: whole
 	assert.Equal(t, `1`, key("a.0.b", `{"a":[[{"b":1}]]}`, false))
 	assert.Equal(t, `5`, key("a.b.c", `{"a":[{"b":[{"c":9},{"c":5}]},{"b":{"c":7}}]}`, false))
+}
+
+
+func TestParseSortRejectsMalformedFieldPaths(t *testing.T) {
+	for _, spec := range []string{"", "-", " ", "   ", "-   ", ".a", "a.", "a..b"} {
+		t.Run(fmt.Sprintf("%q", spec), func(t *testing.T) {
+			_, err := ParseSort(spec)
+			require.Error(t, err, "ParseSort(%q) should reject a missing or empty field path segment", spec)
+		})
+	}
+	for _, spec := range []string{"a", "-b", "a.c"} {
+		t.Run("valid_"+spec, func(t *testing.T) {
+			_, err := ParseSort(spec)
+			require.NoError(t, err)
+		})
+	}
 }
